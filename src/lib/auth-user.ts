@@ -6,35 +6,18 @@ import { prisma } from "@/lib/prisma"
 /**
  * Returns the currently authenticated database user, or null if not logged in.
  * Memoized per request via React `cache` to avoid duplicate session/DB lookups.
- * Never falls back to another user or creates demo accounts.
+ * The JWT carries the user id; there are intentionally no name/email fallbacks
+ * (those could map a stale token to the wrong account).
  */
 export const getAuthenticatedUser = cache(async () => {
   const session = await auth()
-  if (!session?.user) {
+  if (!session?.user?.id) {
     return null
   }
 
-  if (session.user.id) {
-    const user = await prisma.user.findUnique({
-      where: { id: session.user.id },
-    })
-    if (user) return user
-  }
-
-  if (session.user.name) {
-    const user = await prisma.user.findUnique({
-      where: { username: session.user.name },
-    })
-    if (user) return user
-  }
-
-  if (session.user.email) {
-    return prisma.user.findUnique({
-      where: { email: session.user.email },
-    })
-  }
-
-  return null
+  return prisma.user.findUnique({
+    where: { id: session.user.id },
+  })
 })
 
 /**

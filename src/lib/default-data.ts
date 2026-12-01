@@ -1,0 +1,32 @@
+export const DEFAULT_STORES = [
+  "AliExpress",
+  "Amazon",
+  "Carrefour",
+  "Cash Converters",
+  "CeX",
+  "eBay",
+  "El Corte Inglés",
+  "Epic Games Store",
+  "GAME",
+  "GOG",
+  "Humble Bundle",
+  "MediaMarkt",
+  "Nintendo eShop",
+  "PS Store",
+  "Steam",
+  "Vinted",
+  "Wallapop",
+  "Xbox Store",
+]
+
+export const DEFAULT_PLANS = [
+  "Apple Arcade",
+  "EA Play",
+  "Game Pass",
+  "GeForce Now",
+  "Humble Bundle",
+  "Netflix",
+  "Nintendo Switch Online",
+  "PlayStation Plus",
+  "Ubisoft+",
+]

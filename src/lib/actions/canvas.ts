@@ -3,7 +3,8 @@
 import { getAuthenticatedUser } from "@/lib/auth-user"
 import { prisma } from "@/lib/prisma"
 import { deleteLocalUpload } from "@/lib/storage"
-import { PrivacyLevel } from "@generated/prisma/enums"
+import { isPrivacyLevel, normalizeTextInput } from "@/lib/validation"
+import type { PrivacyLevel } from "@generated/prisma/enums"
 import { revalidatePath } from "next/cache"
 
 export async function saveCanvasText(libraryEntryId: string, content: string) {
@@ -21,12 +22,14 @@ export async function saveCanvasText(libraryEntryId: string, content: string) {
       return { success: false, error: "Non tes permisos para editar este canvas." }
     }
 
+    const normalizedContent = normalizeTextInput(content) ?? ""
+
     const canvas = await prisma.gameCanvas.upsert({
       where: { libraryEntryId },
-      update: { content },
+      update: { content: normalizedContent },
       create: {
         libraryEntryId,
-        content,
+        content: normalizedContent,
       },
     })
 
@@ -58,6 +61,8 @@ export async function saveCanvasImageRecord(
       return { success: false, error: "Non tes permisos para editar este canvas." }
     }
 
+    const safePrivacy = isPrivacyLevel(privacy) ? privacy : "PRIVATE"
+
     const canvas = await prisma.gameCanvas.upsert({
       where: { libraryEntryId },
       update: {},
@@ -69,7 +74,7 @@ export async function saveCanvasImageRecord(
     const image = await prisma.canvasImage.create({
       data: {
         url,
-        privacy,
+        privacy: safePrivacy,
         canvasId: canvas.id,
       },
     })
@@ -79,6 +84,8 @@ export async function saveCanvasImageRecord(
     return { success: true, data: image }
   } catch (error) {
     console.error("Error saving canvas image record:", error)
+    // The file was uploaded in a previous step; remove it so it does not orphan
+    await deleteLocalUpload(url)
     return { success: false, error: "Error al guardar el registro de la imagen." }
   }
 }

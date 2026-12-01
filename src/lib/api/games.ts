@@ -660,6 +660,9 @@ interface IGDBGameDetails extends IGDBGame {
   }[]
 }
 
+// Re-fetch IGDB details at most every 30 days per game
+const DETAILS_SYNC_STALE_MS = 30 * 24 * 60 * 60 * 1000
+
 export async function syncGameMetadataIfMissing(gameId: string) {
   try {
     const session = await auth()
@@ -667,6 +670,16 @@ export async function syncGameMetadataIfMissing(gameId: string) {
 
     const numericId = Number(gameId)
     if (!Number.isFinite(numericId)) return null
+
+    // Skip the external fetch when details were synced recently.
+    const existing = await prisma.game.findUnique({
+      where: { id: gameId },
+      select: { detailsSyncedAt: true },
+    })
+    if (existing?.detailsSyncedAt) {
+      const ageMs = Date.now() - existing.detailsSyncedAt.getTime()
+      if (ageMs <= DETAILS_SYNC_STALE_MS) return null
+    }
 
     const token = await getIGDBToken()
     const res = await fetch("https://api.igdb.com/v4/games", {

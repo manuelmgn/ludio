@@ -10,42 +10,11 @@ if (!connectionString) {
   process.exit(1)
 }
 
+import { DEFAULT_PLANS, DEFAULT_STORES } from "../src/lib/default-data"
+
 const pool = new Pool({ connectionString })
 const adapter = new PrismaPg(pool)
 const prisma = new PrismaClient({ adapter })
-
-const DEFAULT_STORES = [
-  "AliExpress",
-  "Amazon",
-  "Carrefour",
-  "Cash Converters",
-  "CeX",
-  "eBay",
-  "El Corte Inglés",
-  "Epic Games Store",
-  "GAME",
-  "GOG",
-  "Humble Bundle",
-  "MediaMarkt",
-  "Nintendo eShop",
-  "PS Store",
-  "Steam",
-  "Vinted",
-  "Wallapop",
-  "Xbox Store",
-]
-
-const DEFAULT_PLANS = [
-  "Apple Arcade",
-  "EA Play",
-  "Game Pass",
-  "GeForce Now",
-  "Humble Bundle",
-  "Netflix",
-  "Nintendo Switch Online",
-  "PlayStation Plus",
-  "Ubisoft+",
-]
 
 async function main() {
   console.log("🌱 Inicializando base de datos...")

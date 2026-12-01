@@ -3,10 +3,16 @@
 import { getAuthenticatedUser } from "@/lib/auth-user"
 import { prisma } from "@/lib/prisma"
 import { deleteLocalUpload, uploadImage } from "@/lib/storage"
+import { isPrivacyLevel, normalizeTextInput } from "@/lib/validation"
 import type { PrivacyLevel } from "@generated/prisma/enums"
 import { revalidatePath } from "next/cache"
 
+function parsePrivacyLevel(raw: FormDataEntryValue | null): PrivacyLevel {
+  return isPrivacyLevel(raw) ? raw : "PRIVATE"
+}
+
 export async function addJournalEntry(libraryEntryId: string, formData: FormData) {
+  let uploadedUrl: string | null = null
   try {
     const user = await getAuthenticatedUser()
     if (!user) {
@@ -21,51 +27,52 @@ export async function addJournalEntry(libraryEntryId: string, formData: FormData
       return { success: false, error: "Non tes permisos para editar este diario." }
     }
 
-    const content = formData.get("content") as string | null
+    const rawContent = formData.get("content") as string | null
     const image = formData.get("image") as File | null
-    const privacyLevel = (formData.get("privacyLevel") as PrivacyLevel) || "PRIVATE"
+    const privacyLevel = parsePrivacyLevel(formData.get("privacyLevel"))
 
-    if ((!content || content.trim() === "") && (!image || image.size === 0)) {
+    const content = normalizeTextInput(rawContent)
+
+    if (!content && (!image || image.size === 0)) {
       return { success: false, error: "O diario non pode estar baleiro." }
     }
 
-    let localUrl: string | null = null
     if (image && image.size > 0) {
-      localUrl = await uploadImage(image)
+      uploadedUrl = await uploadImage(image)
     }
-
-    const existingEntry = await prisma.journalEntry.findUnique({
-      where: { libraryEntryId },
-    })
 
     const dateStr = new Date().toLocaleString("gl-ES", {
       dateStyle: "medium",
       timeStyle: "short",
     })
-    const newContentText =
-      content && content.trim() !== ""
-        ? `\n\n--- Entrada [${dateStr}] ---\n${content.trim()}`
-        : ""
+    const newContentText = content
+      ? `\n\n--- Entrada [${dateStr}] ---\n${content}`
+      : ""
 
-    let updatedContent = existingEntry ? existingEntry.content : ""
-    updatedContent += newContentText
+    const journalEntry = await prisma.$transaction(async (tx) => {
+      const existingEntry = await tx.journalEntry.findUnique({
+        where: { libraryEntryId },
+      })
 
-    const journalEntry = await prisma.journalEntry.upsert({
-      where: { libraryEntryId },
-      update: {
-        content: updatedContent.trim(),
-      },
-      create: {
-        libraryEntryId,
-        content: updatedContent.trim(),
-      },
+      const updatedContent = ((existingEntry?.content ?? "") + newContentText).trim()
+
+      return tx.journalEntry.upsert({
+        where: { libraryEntryId },
+        update: {
+          content: updatedContent,
+        },
+        create: {
+          libraryEntryId,
+          content: updatedContent,
+        },
+      })
     })
 
-    if (localUrl) {
+    if (uploadedUrl) {
       await prisma.journalImage.create({
         data: {
           journalEntryId: journalEntry.id,
-          localUrl,
+          localUrl: uploadedUrl,
           privacyLevel,
         },
       })
@@ -77,6 +84,8 @@ export async function addJournalEntry(libraryEntryId: string, formData: FormData
     return { success: true }
   } catch (error) {
     console.error("[addJournalEntry] Error:", error)
+    // Remove the uploaded file if the DB write failed so it does not orphan on disk
+    await deleteLocalUpload(uploadedUrl)
     return { success: false, error: "Erro ao gardar no diario." }
   }
 }
@@ -86,6 +95,7 @@ export async function addPlaythroughJournalEntry(
   gameId: string,
   formData: FormData
 ) {
+  let uploadedUrl: string | null = null
   try {
     const user = await getAuthenticatedUser()
     if (!user) {
@@ -100,24 +110,23 @@ export async function addPlaythroughJournalEntry(
       return { success: false, error: "Non tes permisos para editar este diario." }
     }
 
-    const content = (formData.get("content") as string | null)?.trim() || ""
+    const content = normalizeTextInput(formData.get("content") as string | null) ?? ""
     const image = formData.get("image") as File | null
-    const privacyLevel = (formData.get("privacyLevel") as PrivacyLevel) || "PRIVATE"
+    const privacyLevel = parsePrivacyLevel(formData.get("privacyLevel"))
 
     if (!content && (!image || image.size === 0)) {
       return { success: false, error: "A entrada non pode estar baleira." }
     }
 
-    let imageUrl: string | null = null
     if (image && image.size > 0) {
-      imageUrl = await uploadImage(image)
+      uploadedUrl = await uploadImage(image)
     }
 
     await prisma.playthroughJournalEntry.create({
       data: {
         playthroughId,
         content,
-        imageUrl,
+        imageUrl: uploadedUrl,
         privacyLevel,
       },
     })
@@ -128,6 +137,7 @@ export async function addPlaythroughJournalEntry(
     return { success: true }
   } catch (error) {
     console.error("[addPlaythroughJournalEntry] Error:", error)
+    await deleteLocalUpload(uploadedUrl)
     return { success: false, error: "Erro ao gardar a entrada do diario." }
   }
 }

@@ -5,6 +5,11 @@ import { getAuthenticatedUser } from "@/lib/auth-user"
 import { sortByNameAlphabetically } from "@/lib/game-utils"
 import { revalidatePath } from "next/cache"
 
+// Default stores/plans are provisioned exclusively by `prisma/seed.ts`
+// (run via `npm run db:seed` locally or the flux-init container in Docker).
+// Do not seed at request time: writing during GET renders breaks caching
+// and races across concurrent requests.
+
 // ==================== Custom Platforms ====================
 
 export async function getCustomPlatforms() {
@@ -85,57 +90,10 @@ export async function deleteCustomPlatform(platformId: string) {
 
 // ==================== Stores (Tiendas) ====================
 
-const DEFAULT_STORES = [
-  "Amazon",
-  "AliExpress",
-  "Wallapop",
-  "Vinted",
-  "GAME",
-  "PS Store",
-  "Nintendo eShop",
-  "Steam",
-  "Xbox Store",
-  "Epic Games Store",
-  "GOG",
-  "Humble Bundle",
-  "eBay",
-  "CeX",
-  "MediaMarkt",
-  "Carrefour",
-  "El Corte Inglés",
-  "Cash Converters",
-]
-
-let defaultStoresEnsured = false
-
-export async function ensureDefaultStores() {
-  if (defaultStoresEnsured) return
-
-  const existingCount = await prisma.store.count({
-    where: { isDefault: true },
-  })
-
-  if (existingCount === 0) {
-    await prisma.store.createMany({
-      data: DEFAULT_STORES.map((name) => ({
-        name,
-        isDefault: true,
-        userId: null,
-      })),
-      skipDuplicates: true,
-    })
-  }
-
-  defaultStoresEnsured = true
-}
-
 export async function getStores() {
   try {
     const user = await getAuthenticatedUser()
     if (!user) return { success: false, data: [] }
-
-    // Ensure default stores exist
-    await ensureDefaultStores()
 
     const stores = await prisma.store.findMany({
       where: {
@@ -228,47 +186,10 @@ export async function deleteStore(storeId: string) {
 
 // ==================== Plans (Planes de Subscrición) ====================
 
-const DEFAULT_PLANS = [
-  "Apple Arcade",
-  "EA Play",
-  "Game Pass",
-  "GeForce Now",
-  "Humble Bundle",
-  "Netflix",
-  "Nintendo Switch Online",
-  "PlayStation Plus",
-  "Ubisoft+",
-]
-
-let defaultPlansEnsured = false
-
-export async function ensureDefaultPlans() {
-  if (defaultPlansEnsured) return
-
-  const existingCount = await prisma.plan.count({
-    where: { isDefault: true },
-  })
-
-  if (existingCount === 0) {
-    await prisma.plan.createMany({
-      data: DEFAULT_PLANS.map((name) => ({
-        name,
-        isDefault: true,
-        userId: null,
-      })),
-      skipDuplicates: true,
-    })
-  }
-
-  defaultPlansEnsured = true
-}
-
 export async function getPlans() {
   try {
     const user = await getAuthenticatedUser()
     if (!user) return { success: false, data: [] }
-
-    await ensureDefaultPlans()
 
     const plans = await prisma.plan.findMany({
       where: {
@@ -372,6 +293,16 @@ export async function exportUserData() {
         customPlatforms: { select: { name: true } },
         stores: { select: { name: true } },
         plans: { select: { name: true } },
+        lists: {
+          select: {
+            title: true,
+            items: {
+              select: {
+                game: { select: { title: true } },
+              },
+            },
+          },
+        },
         libraryEntries: {
           select: {
             rating: true,
@@ -390,6 +321,8 @@ export async function exportUserData() {
                 platform: true,
                 startDate: true,
                 endDate: true,
+                rating: true,
+                review: true,
                 purchasePrice: true,
                 purchaseDate: true,
                 purchaseStore: { select: { name: true } },
@@ -398,17 +331,39 @@ export async function exportUserData() {
                 saleStore: { select: { name: true } },
                 includedInPlan: true,
                 plan: { select: { name: true } },
+                journalEntries: {
+                  select: {
+                    content: true,
+                    imageUrl: true,
+                    privacyLevel: true,
+                    createdAt: true,
+                  },
+                },
               },
             },
             gameCanvas: {
               select: {
                 content: true,
+                images: {
+                  select: {
+                    url: true,
+                    privacy: true,
+                    createdAt: true,
+                  },
+                },
               },
             },
             journalEntry: {
               select: {
                 content: true,
                 createdAt: true,
+                images: {
+                  select: {
+                    localUrl: true,
+                    privacyLevel: true,
+                    createdAt: true,
+                  },
+                },
               },
             },
           },

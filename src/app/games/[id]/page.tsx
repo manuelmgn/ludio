@@ -17,7 +17,6 @@ import { GlassPanel } from "@/components/ui/GlassPanel"
 import { GameHeroActions } from "@/components/game/AddToLibraryModal"
 import { GameGallery, type GalleryImageItem } from "@/components/game/GameGallery"
 import { PlaythroughsWidget } from "@/components/game/PlaythroughsWidget"
-import { ensureDefaultStores, ensureDefaultPlans } from "@/lib/actions/settings"
 import { syncGameMetadataIfMissing } from "@/lib/api/games"
 import {
   getShortPlatformName,
@@ -39,23 +38,16 @@ export default async function GamePage({ params }: GamePageProps) {
   const [initialGame, user] = await Promise.all([
     prisma.game.findUnique({ where: { id } }),
     requireAuthenticatedUser(),
-    ensureDefaultStores(),
-    ensureDefaultPlans(),
   ])
 
   let game = initialGame
 
-  // Sync rich IGDB details if not yet fetched (or if clicked before background search persist completed)
-  if (
-    !game ||
-    game.detailsSyncedAt === null ||
-    game.firstReleaseDate === null ||
-    game.igdbRating === null
-  ) {
-    const synced = await syncGameMetadataIfMissing(id)
-    if (synced) {
-      game = synced
-    }
+  // Sync rich IGDB details if never fetched or stale; the sync action itself
+  // decides freshness from detailsSyncedAt (IGDB fields can be legitimately
+  // empty, so they must not drive re-syncs).
+  const synced = await syncGameMetadataIfMissing(id)
+  if (synced) {
+    game = synced
   }
 
   if (!game) {

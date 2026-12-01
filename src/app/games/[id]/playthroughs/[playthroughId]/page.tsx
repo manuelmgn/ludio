@@ -4,7 +4,6 @@ import Link from "next/link"
 import { ArrowLeft, Palette, ChevronRight, Gamepad2 } from "lucide-react"
 import { prisma } from "@/lib/prisma"
 import { requireAuthenticatedUser } from "@/lib/auth-user"
-import { ensureDefaultStores, ensureDefaultPlans } from "@/lib/actions/settings"
 import { GlassPanel } from "@/components/ui/GlassPanel"
 import { PlaythroughJournalSection } from "@/components/game/PlaythroughJournalSection"
 import {
@@ -78,8 +77,6 @@ export default async function PlaythroughPage({ params }: PlaythroughPageProps) 
   const playthroughNumber = totalPlaythroughs - currentIndex
   const statusMeta = STATUS_META[playthrough.status]
   const dateLabel = formatPlaythroughDateLabel(playthrough.startDate, playthrough.endDate)
-
-  await Promise.all([ensureDefaultStores(), ensureDefaultPlans()])
 
   const [customPlatforms, stores, plans] = await Promise.all([
     prisma.customPlatform.findMany({

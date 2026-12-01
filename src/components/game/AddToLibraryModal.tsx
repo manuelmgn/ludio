@@ -544,7 +544,7 @@ export function GameHeroActions({
   const handleQuickWish = () => {
     startWishTransition(async () => {
       const res = await addGameToLibrary(gameId, {
-        status: "WISHED",
+        status: "WISH",
         platform: "PC",
       })
       if (res.success) {

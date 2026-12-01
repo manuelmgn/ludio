@@ -2,6 +2,13 @@
 
 import { prisma } from "@/lib/prisma"
 import { getAuthenticatedUser } from "@/lib/auth-user"
+import {
+  isPlaythroughStatus,
+  normalizeDateString,
+  normalizePrice,
+  normalizeRating,
+  normalizeTextInput,
+} from "@/lib/validation"
 import type { PlaythroughStatus } from "@generated/prisma/enums"
 import { revalidatePath } from "next/cache"
 
@@ -12,7 +19,7 @@ export interface ActionResponse {
 }
 
 export interface AddGameData {
-  status: "WISHED" | PlaythroughStatus
+  status: "WISH" | PlaythroughStatus
   platform: string
   startDate?: string
   endDate?: string
@@ -35,8 +42,38 @@ function toNullableString(value: string | null | undefined): string | null {
   return trimmed ? trimmed : null
 }
 
-function toNullableFiniteNumber(value: number | null | undefined): number | null {
-  return typeof value === "number" && Number.isFinite(value) ? value : null
+/**
+ * Verifies that the given store/plan ids either are global defaults or belong
+ * to the user, so playthroughs cannot reference other users' custom entities.
+ */
+async function validateStoreAndPlanOwnership(
+  userId: string,
+  storeIds: (string | null)[],
+  planId: string | null
+): Promise<boolean> {
+  const requestedStoreIds = storeIds.filter((id): id is string => Boolean(id))
+
+  if (requestedStoreIds.length > 0) {
+    const accessibleStores = await prisma.store.count({
+      where: {
+        id: { in: requestedStoreIds },
+        OR: [{ isDefault: true }, { userId }],
+      },
+    })
+    if (accessibleStores !== requestedStoreIds.length) return false
+  }
+
+  if (planId) {
+    const accessiblePlans = await prisma.plan.count({
+      where: {
+        id: planId,
+        OR: [{ isDefault: true }, { userId }],
+      },
+    })
+    if (accessiblePlans !== 1) return false
+  }
+
+  return true
 }
 
 export async function addGameToLibrary(gameId: string, data: AddGameData): Promise<ActionResponse> {
@@ -45,64 +82,86 @@ export async function addGameToLibrary(gameId: string, data: AddGameData): Promi
     if (!user) {
       return { success: false, error: "Debes iniciar sesión." }
     }
-    const normalizedReview = toNullableString(data.publicReview)
-    const normalizedRating = toNullableFiniteNumber(data.rating)
 
-    // 1. Find or create the LibraryEntry for this user and game
-    let libraryEntry = await prisma.libraryEntry.findUnique({
+    if (data.status !== "WISH" && !isPlaythroughStatus(data.status)) {
+      return { success: false, error: "Estado non válido." }
+    }
+
+    const game = await prisma.game.findUnique({
+      where: { id: gameId },
+      select: { id: true },
+    })
+    if (!game) {
+      return { success: false, error: "O xogo non existe no catálogo." }
+    }
+
+    const normalizedReview = normalizeTextInput(data.publicReview)
+    const normalizedRating = normalizeRating(data.rating)
+
+    const includedInPlan = Boolean(data.includedInPlan)
+    const purchaseStoreId = includedInPlan ? null : toNullableString(data.purchaseStoreId)
+    const saleStoreId = includedInPlan ? null : toNullableString(data.saleStoreId)
+    const planId = includedInPlan ? toNullableString(data.planId) : null
+
+    const ownershipOk = await validateStoreAndPlanOwnership(
+      user.id,
+      [purchaseStoreId, saleStoreId],
+      planId
+    )
+    if (!ownershipOk) {
+      return { success: false, error: "Tenda ou plan non válidos." }
+    }
+
+    // Find or create the LibraryEntry atomically; never overwrite an existing
+    // overall rating/review when adding another playthrough.
+    const libraryEntry = await prisma.libraryEntry.upsert({
       where: {
         userId_gameId: {
           userId: user.id,
           gameId,
         },
       },
+      create: {
+        userId: user.id,
+        gameId,
+        rating: normalizedRating,
+        publicReview: normalizedReview,
+      },
+      update: {},
     })
 
-    if (!libraryEntry) {
-      libraryEntry = await prisma.libraryEntry.create({
+    const shouldFillRating = libraryEntry.rating === null && normalizedRating !== null
+    const shouldFillReview = !libraryEntry.publicReview && normalizedReview !== null
+    if (shouldFillRating || shouldFillReview) {
+      await prisma.libraryEntry.update({
+        where: { id: libraryEntry.id },
         data: {
-          userId: user.id,
-          gameId,
-          rating: normalizedRating,
-          publicReview: normalizedReview,
+          ...(shouldFillRating ? { rating: normalizedRating } : {}),
+          ...(shouldFillReview ? { publicReview: normalizedReview } : {}),
         },
       })
-    } else {
-      // Never overwrite existing overall rating/review when adding another playthrough
-      const shouldFillRating = libraryEntry.rating === null && normalizedRating !== null
-      const shouldFillReview = !libraryEntry.publicReview && normalizedReview !== null
-      if (shouldFillRating || shouldFillReview) {
-        libraryEntry = await prisma.libraryEntry.update({
-          where: { id: libraryEntry.id },
-          data: {
-            ...(shouldFillRating ? { rating: normalizedRating } : {}),
-            ...(shouldFillReview ? { publicReview: normalizedReview } : {}),
-          },
-        })
-      }
     }
 
-    // 2. Create the Playthrough only if status is NOT "WISHED"
+    // 2. Create the Playthrough only if status is NOT "WISH"
     let createdPlaythroughId: string | undefined
-    if (data.status !== "WISHED") {
-      const includedInPlan = Boolean(data.includedInPlan)
+    if (data.status !== "WISH") {
       const created = await prisma.playthrough.create({
         data: {
           libraryEntryId: libraryEntry.id,
           status: data.status,
           platform: toNullableString(data.platform) || "PC",
-          startDate: toNullableString(data.startDate),
-          endDate: toNullableString(data.endDate),
+          startDate: normalizeDateString(data.startDate) ?? toNullableString(data.startDate),
+          endDate: normalizeDateString(data.endDate) ?? toNullableString(data.endDate),
           rating: normalizedRating,
           review: normalizedReview,
-          purchasePrice: includedInPlan ? null : toNullableFiniteNumber(data.purchasePrice),
-          purchaseStoreId: includedInPlan ? null : toNullableString(data.purchaseStoreId),
-          purchaseDate: includedInPlan ? null : toNullableString(data.purchaseDate),
-          salePrice: includedInPlan ? null : toNullableFiniteNumber(data.salePrice),
-          saleStoreId: includedInPlan ? null : toNullableString(data.saleStoreId),
-          saleDate: includedInPlan ? null : toNullableString(data.saleDate),
+          purchasePrice: includedInPlan ? null : normalizePrice(data.purchasePrice),
+          purchaseStoreId,
+          purchaseDate: includedInPlan ? null : normalizeDateString(data.purchaseDate) ?? toNullableString(data.purchaseDate),
+          salePrice: includedInPlan ? null : normalizePrice(data.salePrice),
+          saleStoreId,
+          saleDate: includedInPlan ? null : normalizeDateString(data.saleDate) ?? toNullableString(data.saleDate),
           includedInPlan,
-          planId: includedInPlan ? toNullableString(data.planId) : null,
+          planId,
         },
       })
       createdPlaythroughId = created.id
@@ -182,8 +241,8 @@ export async function updateLibraryReview(
     await prisma.libraryEntry.update({
       where: { id: libraryEntry.id },
       data: {
-        rating,
-        publicReview: publicReview?.trim() || null,
+        rating: normalizeRating(rating),
+        publicReview: normalizeTextInput(publicReview),
       },
     })
 
@@ -226,6 +285,10 @@ export async function updatePlaythrough(
       return { success: false, error: "Debes iniciar sesión." }
     }
 
+    if (!isPlaythroughStatus(data.status)) {
+      return { success: false, error: "Estado non válido." }
+    }
+
     const playthrough = await prisma.playthrough.findUnique({
       where: { id: playthroughId },
       include: { libraryEntry: true },
@@ -238,6 +301,31 @@ export async function updatePlaythrough(
     const nextIncludedInPlan =
       data.includedInPlan !== undefined ? data.includedInPlan : playthrough.includedInPlan
 
+    const nextPurchaseStoreId = nextIncludedInPlan
+      ? null
+      : data.purchaseStoreId !== undefined
+        ? toNullableString(data.purchaseStoreId)
+        : playthrough.purchaseStoreId
+    const nextSaleStoreId = nextIncludedInPlan
+      ? null
+      : data.saleStoreId !== undefined
+        ? toNullableString(data.saleStoreId)
+        : playthrough.saleStoreId
+    const nextPlanId = nextIncludedInPlan
+      ? data.planId !== undefined
+        ? toNullableString(data.planId)
+        : playthrough.planId
+      : null
+
+    const ownershipOk = await validateStoreAndPlanOwnership(
+      user.id,
+      [nextPurchaseStoreId, nextSaleStoreId],
+      nextPlanId
+    )
+    if (!ownershipOk) {
+      return { success: false, error: "Tenda ou plan non válidos." }
+    }
+
     await prisma.playthrough.update({
       where: { id: playthroughId },
       data: {
@@ -245,24 +333,16 @@ export async function updatePlaythrough(
         platform: toNullableString(data.platform) || playthrough.platform || "PC",
         startDate: data.startDate !== undefined ? toNullableString(data.startDate) : playthrough.startDate,
         endDate: data.endDate !== undefined ? toNullableString(data.endDate) : playthrough.endDate,
-        rating: data.rating !== undefined ? toNullableFiniteNumber(data.rating) : playthrough.rating,
-        review: data.review !== undefined ? toNullableString(data.review) : playthrough.review,
+        rating: data.rating !== undefined ? normalizeRating(data.rating) : playthrough.rating,
+        review: data.review !== undefined ? normalizeTextInput(data.review) : playthrough.review,
         includedInPlan: nextIncludedInPlan,
-        planId: nextIncludedInPlan
-          ? data.planId !== undefined
-            ? toNullableString(data.planId)
-            : playthrough.planId
-          : null,
+        planId: nextPlanId,
         purchasePrice: nextIncludedInPlan
           ? null
           : data.purchasePrice !== undefined
-            ? toNullableFiniteNumber(data.purchasePrice)
+            ? normalizePrice(data.purchasePrice)
             : playthrough.purchasePrice,
-        purchaseStoreId: nextIncludedInPlan
-          ? null
-          : data.purchaseStoreId !== undefined
-            ? toNullableString(data.purchaseStoreId)
-            : playthrough.purchaseStoreId,
+        purchaseStoreId: nextPurchaseStoreId,
         purchaseDate: nextIncludedInPlan
           ? null
           : data.purchaseDate !== undefined
@@ -271,13 +351,9 @@ export async function updatePlaythrough(
         salePrice: nextIncludedInPlan
           ? null
           : data.salePrice !== undefined
-            ? toNullableFiniteNumber(data.salePrice)
+            ? normalizePrice(data.salePrice)
             : playthrough.salePrice,
-        saleStoreId: nextIncludedInPlan
-          ? null
-          : data.saleStoreId !== undefined
-            ? toNullableString(data.saleStoreId)
-            : playthrough.saleStoreId,
+        saleStoreId: nextSaleStoreId,
         saleDate: nextIncludedInPlan
           ? null
           : data.saleDate !== undefined
@@ -320,19 +396,21 @@ export async function updatePlaythroughRating(
       return { success: false, error: "Non tes permisos para valorar esta partida." }
     }
 
+    const normalizedRating = normalizeRating(rating)
+
     await prisma.playthrough.update({
       where: { id: playthroughId },
       data: {
-        rating,
-        ...(review !== undefined ? { review: review?.trim() || null } : {}),
+        rating: normalizedRating,
+        ...(review !== undefined ? { review: normalizeTextInput(review) } : {}),
       },
     })
 
     // If the parent libraryEntry has no overall rating yet, sync it cleanly
-    if (rating !== null && playthrough.libraryEntry.rating === null) {
+    if (normalizedRating !== null && playthrough.libraryEntry.rating === null) {
       await prisma.libraryEntry.update({
         where: { id: playthrough.libraryEntryId },
-        data: { rating },
+        data: { rating: normalizedRating },
       })
     }
 
