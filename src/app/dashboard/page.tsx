@@ -53,7 +53,7 @@ export default async function DashboardPage() {
     recentEntries: [],
   }
 
-  if (user) {
+  {
     // Slim entries: only the latest playthrough per entry plus rating data.
     // Pricing totals are aggregated in the database instead of summing in JS.
     const [entries, pricingAggregate, pricingGamesCount] = await Promise.all([

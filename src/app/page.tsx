@@ -21,18 +21,16 @@ export default async function HomePage() {
   const user = await requireAuthenticatedUser()
 
   const [libraryCount, recentEntries, totalGamesCount] = await Promise.all([
-    user ? prisma.libraryEntry.count({ where: { userId: user.id } }) : 0,
-    user
-      ? prisma.libraryEntry.findMany({
-          where: { userId: user.id },
-          take: 4,
-          orderBy: { updatedAt: "desc" },
-          include: {
-            game: true,
-            playthroughs: { take: 1, orderBy: { updatedAt: "desc" } },
-          },
-        })
-      : [],
+    prisma.libraryEntry.count({ where: { userId: user.id } }),
+    prisma.libraryEntry.findMany({
+      where: { userId: user.id },
+      take: 4,
+      orderBy: { updatedAt: "desc" },
+      include: {
+        game: true,
+        playthroughs: { take: 1, orderBy: { updatedAt: "desc" } },
+      },
+    }),
     prisma.game.count(),
   ])
 

@@ -78,7 +78,9 @@ export function LanguageProvider({ children }: LanguageProviderProps) {
       if (key in currentDict) {
         return currentDict[key]
       }
-      console.warn(`[i18n] Clave no encontrada: "${key}" en el idioma "${language}"`)
+      if (process.env.NODE_ENV !== "production") {
+        console.warn(`[i18n] Clave no encontrada: "${key}" en el idioma "${language}"`)
+      }
       return key
     },
     [language]

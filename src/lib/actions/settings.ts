@@ -88,194 +88,171 @@ export async function deleteCustomPlatform(platformId: string) {
   }
 }
 
-// ==================== Stores (Tiendas) ====================
+// ==================== Stores & Plans (shared factory) ====================
+
+interface NamedEntity {
+  id: string
+  name: string
+  isDefault: boolean
+  userId: string | null
+  createdAt: Date
+  updatedAt: Date
+}
+
+interface NamedEntityDelegate {
+  findMany(args: {
+    where: { OR: [{ isDefault: boolean }, { userId: string }] }
+    orderBy: { name: "asc" }
+  }): Promise<NamedEntity[]>
+  findFirst(args: {
+    where: Record<string, unknown>
+  }): Promise<{ id: string } | null>
+  create(args: {
+    data: { name: string; isDefault: boolean; userId: string }
+  }): Promise<NamedEntity>
+  delete(args: { where: { id: string } }): Promise<unknown>
+}
+
+interface NamedEntityMessages {
+  required: string
+  alreadyExists: string
+  addError: string
+  fetchError: string
+  deleteDefaultError: string
+  deleteError: string
+  logPrefix: string
+}
+
+function createNamedEntityActions(delegate: NamedEntityDelegate, messages: NamedEntityMessages) {
+  async function getAll() {
+    try {
+      const user = await getAuthenticatedUser()
+      if (!user) return { success: false, data: [] }
+
+      const items = await delegate.findMany({
+        where: {
+          OR: [{ isDefault: true }, { userId: user.id }],
+        },
+        orderBy: { name: "asc" },
+      })
+      return { success: true, data: sortByNameAlphabetically(items) }
+    } catch (error) {
+      console.error(`${messages.logPrefix} fetch error:`, error)
+      return { success: false, data: [] }
+    }
+  }
+
+  async function add(name: string) {
+    if (!name || name.trim().length === 0) {
+      return { success: false, error: messages.required }
+    }
+
+    try {
+      const user = await getAuthenticatedUser()
+      if (!user) return { success: false, error: "Debes iniciar sesión." }
+
+      const existing = await delegate.findFirst({
+        where: {
+          name: { equals: name.trim(), mode: "insensitive" },
+          OR: [{ isDefault: true }, { userId: user.id }],
+        },
+      })
+
+      if (existing) {
+        return { success: false, error: messages.alreadyExists }
+      }
+
+      const item = await delegate.create({
+        data: {
+          name: name.trim(),
+          isDefault: false,
+          userId: user.id,
+        },
+      })
+
+      revalidatePath("/settings")
+      return { success: true, data: item }
+    } catch (error) {
+      console.error(`${messages.logPrefix} add error:`, error)
+      return { success: false, error: messages.addError }
+    }
+  }
+
+  async function remove(id: string) {
+    try {
+      const user = await getAuthenticatedUser()
+      if (!user) return { success: false, error: "Debes iniciar sesión." }
+
+      // Only allow deleting non-default (user-created) entries owned by the user
+      const item = await delegate.findFirst({
+        where: {
+          id,
+          isDefault: false,
+          userId: user.id,
+        },
+      })
+
+      if (!item) {
+        return { success: false, error: messages.deleteDefaultError }
+      }
+
+      await delegate.delete({ where: { id } })
+
+      revalidatePath("/settings")
+      return { success: true }
+    } catch (error) {
+      console.error(`${messages.logPrefix} delete error:`, error)
+      return { success: false, error: messages.deleteError }
+    }
+  }
+
+  return { getAll, add, remove }
+}
+
+const storeActions = createNamedEntityActions(
+  prisma.store as unknown as NamedEntityDelegate,
+  {
+    required: "O nome da tenda é obrigatorio.",
+    alreadyExists: "Esta tenda xa existe.",
+    addError: "Ocorreu un erro ao engadir a tenda.",
+    fetchError: "Error fetching stores",
+    deleteDefaultError: "Non se pode eliminar unha tenda predefinida.",
+    deleteError: "Erro ao eliminar a tenda.",
+    logPrefix: "[stores]",
+  }
+)
+
+const planActions = createNamedEntityActions(
+  prisma.plan as unknown as NamedEntityDelegate,
+  {
+    required: "O nome do plan é obrigatorio.",
+    alreadyExists: "Este plan xa existe.",
+    addError: "Ocorreu un erro ao engadir o plan.",
+    fetchError: "Error fetching plans",
+    deleteDefaultError: "Non se pode eliminar un plan predefinido.",
+    deleteError: "Erro ao eliminar o plan.",
+    logPrefix: "[plans]",
+  }
+)
 
 export async function getStores() {
-  try {
-    const user = await getAuthenticatedUser()
-    if (!user) return { success: false, data: [] }
-
-    const stores = await prisma.store.findMany({
-      where: {
-        OR: [
-          { isDefault: true },
-          { userId: user.id },
-        ]
-      },
-      orderBy: { name: "asc" }
-    })
-    return { success: true, data: sortByNameAlphabetically(stores) }
-  } catch (error) {
-    console.error("Error fetching stores:", error)
-    return { success: false, data: [] }
-  }
+  return storeActions.getAll()
 }
-
 export async function addStore(name: string) {
-  if (!name || name.trim().length === 0) {
-    return { success: false, error: "O nome da tenda é obrigatorio." }
-  }
-
-  try {
-    const user = await getAuthenticatedUser()
-    if (!user) return { success: false, error: "Debes iniciar sesión." }
-
-    // Check if store already exists (default or user-created)
-    const existing = await prisma.store.findFirst({
-      where: {
-        name: {
-          equals: name.trim(),
-          mode: "insensitive"
-        },
-        OR: [
-          { isDefault: true },
-          { userId: user.id },
-        ]
-      }
-    })
-
-    if (existing) {
-      return { success: false, error: "Esta tenda xa existe." }
-    }
-
-    const store = await prisma.store.create({
-      data: {
-        name: name.trim(),
-        isDefault: false,
-        userId: user.id,
-      }
-    })
-
-    revalidatePath("/settings")
-    return { success: true, data: store }
-  } catch (error) {
-    console.error("Error adding store:", error)
-    return { success: false, error: "Ocorreu un erro ao engadir a tenda." }
-  }
+  return storeActions.add(name)
 }
-
 export async function deleteStore(storeId: string) {
-  try {
-    const user = await getAuthenticatedUser()
-    if (!user) return { success: false, error: "Debes iniciar sesión." }
-
-    // Only allow deleting non-default (user-created) stores
-    const store = await prisma.store.findFirst({
-      where: {
-        id: storeId,
-        isDefault: false,
-        userId: user.id,
-      }
-    })
-
-    if (!store) {
-      return { success: false, error: "Non se pode eliminar unha tenda predefinida." }
-    }
-
-    await prisma.store.delete({
-      where: { id: storeId }
-    })
-
-    revalidatePath("/settings")
-    return { success: true }
-  } catch (error) {
-    console.error("Error deleting store:", error)
-    return { success: false, error: "Erro ao eliminar a tenda." }
-  }
+  return storeActions.remove(storeId)
 }
-
-// ==================== Plans (Planes de Subscrición) ====================
 
 export async function getPlans() {
-  try {
-    const user = await getAuthenticatedUser()
-    if (!user) return { success: false, data: [] }
-
-    const plans = await prisma.plan.findMany({
-      where: {
-        OR: [
-          { isDefault: true },
-          { userId: user.id },
-        ],
-      },
-      orderBy: { name: "asc" },
-    })
-    return { success: true, data: sortByNameAlphabetically(plans) }
-  } catch (error) {
-    console.error("Error fetching plans:", error)
-    return { success: false, data: [] }
-  }
+  return planActions.getAll()
 }
-
 export async function addPlan(name: string) {
-  if (!name || name.trim().length === 0) {
-    return { success: false, error: "O nome do plan é obrigatorio." }
-  }
-
-  try {
-    const user = await getAuthenticatedUser()
-    if (!user) return { success: false, error: "Debes iniciar sesión." }
-
-    const existing = await prisma.plan.findFirst({
-      where: {
-        name: {
-          equals: name.trim(),
-          mode: "insensitive",
-        },
-        OR: [
-          { isDefault: true },
-          { userId: user.id },
-        ],
-      },
-    })
-
-    if (existing) {
-      return { success: false, error: "Este plan xa existe." }
-    }
-
-    const plan = await prisma.plan.create({
-      data: {
-        name: name.trim(),
-        isDefault: false,
-        userId: user.id,
-      },
-    })
-
-    revalidatePath("/settings")
-    return { success: true, data: plan }
-  } catch (error) {
-    console.error("Error adding plan:", error)
-    return { success: false, error: "Ocorreu un erro ao engadir o plan." }
-  }
+  return planActions.add(name)
 }
-
 export async function deletePlan(planId: string) {
-  try {
-    const user = await getAuthenticatedUser()
-    if (!user) return { success: false, error: "Debes iniciar sesión." }
-
-    const plan = await prisma.plan.findFirst({
-      where: {
-        id: planId,
-        isDefault: false,
-        userId: user.id,
-      },
-    })
-
-    if (!plan) {
-      return { success: false, error: "Non se pode eliminar un plan predefinido." }
-    }
-
-    await prisma.plan.delete({
-      where: { id: planId },
-    })
-
-    revalidatePath("/settings")
-    return { success: true }
-  } catch (error) {
-    console.error("Error deleting plan:", error)
-    return { success: false, error: "Erro ao eliminar o plan." }
-  }
+  return planActions.remove(planId)
 }
 
 // ==================== Export Data ====================
