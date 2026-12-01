@@ -157,6 +157,8 @@ model Playthrough {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([libraryEntryId])
 }
 
 model PlaythroughJournalEntry {
@@ -170,6 +172,8 @@ model PlaythroughJournalEntry {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([playthroughId])
 }
 
 model JournalEntry {
@@ -195,6 +199,8 @@ model JournalImage {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([journalEntryId])
 }
 
 model List {
@@ -226,6 +232,8 @@ model ListItem {
   updatedAt DateTime @updatedAt
 
   @@unique([listId, gameId]) // A game can only be in a list once
+
+  @@index([listId])
 }
 
 model CustomPlatform {
@@ -235,6 +243,8 @@ model CustomPlatform {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([userId])
 }
 
 model GameCanvas {
@@ -255,6 +265,8 @@ model CanvasImage {
   canvas    GameCanvas   @relation(fields: [canvasId], references: [id], onDelete: Cascade)
   createdAt DateTime     @default(now())
   updatedAt DateTime     @updatedAt
+
+  @@index([canvasId])
 }
 
 model Store {
@@ -269,6 +281,9 @@ model Store {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@unique([name, userId])
+  @@index([userId])
 }
 
 model Plan {
@@ -282,4 +297,7 @@ model Plan {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@unique([name, userId])
+  @@index([userId])
 }

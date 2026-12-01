@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next"
 import { Suspense } from "react"
+import { Inter, JetBrains_Mono, Space_Grotesk, VT323 } from "next/font/google"
 import "./globals.css"
 import { auth } from "@/auth"
 import { LanguageProvider } from "@/contexts/LanguageContext"
@@ -22,6 +23,30 @@ const appBaseUrl =
   process.env.AUTH_URL ||
   process.env.NEXT_PUBLIC_APP_URL ||
   "http://localhost:5020"
+
+const inter = Inter({
+  subsets: ["latin"],
+  weight: ["300", "400", "500", "600", "700"],
+  variable: "--font-inter",
+})
+
+const spaceGrotesk = Space_Grotesk({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  variable: "--font-space-grotesk",
+})
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-jetbrains-mono",
+})
+
+const vt323 = VT323({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-vt323",
+})
 
 export const metadata: Metadata = {
   metadataBase: new URL(appBaseUrl),
@@ -146,16 +171,12 @@ export default async function RootLayout({
   }
 
   return (
-    <html lang="gl" className="dark">
+    <html
+      lang="gl"
+      className={`dark ${inter.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable} ${vt323.variable}`}
+    >
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link rel="preconnect" href="https://images.igdb.com" crossOrigin="anonymous" />
-        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
-        <link
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=VT323&display=swap"
-          rel="stylesheet"
-        />
       </head>
       <body className="antialiased min-h-dvh bg-background text-foreground flex flex-col font-sans relative selection:bg-primary/35 selection:text-white">
         {/* Global Obsidian Atmospheric Layer (pure radial gradients — zero GPU blur passes) */}

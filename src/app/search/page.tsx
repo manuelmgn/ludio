@@ -30,16 +30,7 @@ function isValidTypeFilter(value: string | null): value is TypeFilterOption {
 }
 
 const ITEMS_PER_PAGE = 24
-const CLIENT_CACHE_TTL_MS = 5 * 60 * 1000
-const SESSION_CACHE_KEY = "flux_search_cache_v1"
 const DEBOUNCE_MS = 350
-
-interface CachedSearchEntry {
-  data: SearchGameItem[]
-  expiresAt: number
-}
-
-const clientSearchCache = new Map<string, CachedSearchEntry>()
 
 function normalizeClientKey(term: string): string {
   return term
@@ -48,50 +39,6 @@ function normalizeClientKey(term: string): string {
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/\s+/g, " ")
-}
-
-function getClientCachedResults(term: string): SearchGameItem[] | null {
-  const key = normalizeClientKey(term)
-  const mem = clientSearchCache.get(key)
-  if (mem) {
-    if (mem.expiresAt > Date.now()) return mem.data
-    clientSearchCache.delete(key)
-  }
-  try {
-    const raw = sessionStorage.getItem(SESSION_CACHE_KEY)
-    if (!raw) return null
-    const parsed = JSON.parse(raw) as Record<string, CachedSearchEntry>
-    const entry = parsed[key]
-    if (entry && entry.expiresAt > Date.now()) {
-      clientSearchCache.set(key, entry)
-      return entry.data
-    }
-  } catch {
-    // Ignore storage errors
-  }
-  return null
-}
-
-function setClientCachedResults(term: string, data: SearchGameItem[]) {
-  const key = normalizeClientKey(term)
-  const entry: CachedSearchEntry = { data, expiresAt: Date.now() + CLIENT_CACHE_TTL_MS }
-  clientSearchCache.set(key, entry)
-  if (clientSearchCache.size > 30) {
-    const oldest = clientSearchCache.keys().next().value
-    if (oldest !== undefined) clientSearchCache.delete(oldest)
-  }
-  try {
-    const raw = sessionStorage.getItem(SESSION_CACHE_KEY)
-    const parsed: Record<string, CachedSearchEntry> = raw ? JSON.parse(raw) : {}
-    parsed[key] = entry
-    const keys = Object.keys(parsed)
-    if (keys.length > 10) {
-      delete parsed[keys[0]]
-    }
-    sessionStorage.setItem(SESSION_CACHE_KEY, JSON.stringify(parsed))
-  } catch {
-    // Ignore storage quota errors
-  }
 }
 
 interface SearchState {
@@ -178,21 +125,6 @@ function SearchContent() {
         saveRecentSearch(trimmed)
       }
 
-      // Instant client cache hit (e.g. navigating back from a game detail page)
-      const cached = getClientCachedResults(trimmed)
-      if (cached) {
-        lastExecutedKeyRef.current = normalizedKey
-        requestIdRef.current += 1
-        setIsSearching(false)
-        setState({
-          results: cached,
-          error: null,
-          hasSearched: true,
-        })
-        setCurrentPage(1)
-        return
-      }
-
       const currentRequestId = ++requestIdRef.current
       lastExecutedKeyRef.current = normalizedKey
       setIsSearching(true)
@@ -203,7 +135,6 @@ function SearchContent() {
         if (currentRequestId !== requestIdRef.current) return
 
         if (result.success) {
-          setClientCachedResults(trimmed, result.data)
           setState({
             results: result.data,
             error: null,

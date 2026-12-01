@@ -156,7 +156,6 @@ export default async function JournalPage({ params }: JournalPageProps) {
                         src={image.localUrl}
                         alt="Captura do diario"
                         fill
-                        unoptimized
                         className="object-cover group-hover:scale-105 transition-transform duration-500"
                       />
                       <div className="absolute top-2 right-2 bg-black/75 backdrop-blur-md px-2 py-0.5 rounded-md text-[10px] text-zinc-200 font-mono border border-white/15">

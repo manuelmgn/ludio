@@ -15,6 +15,7 @@ import {
   ArrowRight,
 } from "lucide-react"
 import { useLanguage } from "@/contexts/LanguageContext"
+import { igdbImageSize } from "@/lib/game-utils"
 import {
   searchUnified,
   type SearchGameItem,
@@ -257,10 +258,9 @@ export function HeaderSearch() {
                   <div className="w-9 h-12 rounded-lg overflow-hidden bg-[#0c0c14] relative shrink-0 ring-1 ring-white/10">
                     {item.coverUrl ? (
                       <Image
-                        src={item.coverUrl}
+                        src={igdbImageSize(item.coverUrl, "cover_small")!}
                         alt={item.title}
                         fill
-                        unoptimized
                         className="object-cover"
                       />
                     ) : (
@@ -318,10 +318,9 @@ export function HeaderSearch() {
                   <div className="w-9 h-12 rounded-lg overflow-hidden bg-[#0c0c14] relative shrink-0 ring-1 ring-white/10">
                     {game.coverUrl ? (
                       <Image
-                        src={game.coverUrl}
+                        src={igdbImageSize(game.coverUrl, "cover_small")!}
                         alt={game.title}
                         fill
-                        unoptimized
                         className="object-cover"
                       />
                     ) : (

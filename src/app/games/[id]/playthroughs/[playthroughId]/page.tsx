@@ -179,7 +179,6 @@ export default async function PlaythroughPage({ params }: PlaythroughPageProps) 
                   src={game.coverUrl}
                   alt={game.title}
                   fill
-                  unoptimized
                   className="object-cover"
                 />
               ) : (

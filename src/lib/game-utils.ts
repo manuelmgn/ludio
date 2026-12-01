@@ -128,3 +128,22 @@ export function getShortPlatformName(platform: string): string {
   }
   return map[platform] || platform
 }
+
+type IGDBImageSize =
+  | "micro"
+  | "thumb"
+  | "cover_small"
+  | "cover_big"
+  | "screenshot_med"
+  | "screenshot_big"
+  | "720p"
+  | "1080p"
+
+/**
+ * Swaps the IGDB image size segment (e.g. t_cover_big → t_cover_small) so small
+ * thumbnails don't download full-size artwork upstream. Returns null for null.
+ */
+export function igdbImageSize(url: string | null, size: IGDBImageSize): string | null {
+  if (!url) return null
+  return url.replace(/\/t_[a-z0-9_]+\//, `/t_${size}/`)
+}

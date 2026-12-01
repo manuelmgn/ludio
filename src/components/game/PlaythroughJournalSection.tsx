@@ -240,7 +240,6 @@ export function PlaythroughJournalSection({
                       src={entry.imageUrl}
                       alt={`Captura da sesión #${sessionNumber}`}
                       fill
-                      unoptimized
                       className="object-cover hover:scale-105 transition-transform duration-300"
                     />
                     <span className="absolute top-2 right-2 px-2 py-0.5 rounded-md bg-black/75 backdrop-blur-md text-[10px] font-mono text-zinc-200 border border-white/15">
@@ -280,7 +279,7 @@ export function PlaythroughJournalSection({
               </button>
             </div>
             <div className="relative w-full aspect-video rounded-2xl overflow-hidden border border-white/15 bg-[#0c0c14]">
-              <Image src={lightboxUrl} alt="Captura ampliada" fill unoptimized className="object-contain" />
+              <Image src={lightboxUrl} alt="Captura ampliada" fill className="object-contain" />
             </div>
           </div>
         </div>

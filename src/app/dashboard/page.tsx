@@ -54,30 +54,50 @@ export default async function DashboardPage() {
   }
 
   if (user) {
-    const entries = await prisma.libraryEntry.findMany({
-      where: { userId: user.id },
-      include: {
-        game: {
-          select: {
-            id: true,
-            title: true,
-            coverUrl: true,
-            firstReleaseDate: true,
-            igdbRating: true,
+    // Slim entries: only the latest playthrough per entry plus rating data.
+    // Pricing totals are aggregated in the database instead of summing in JS.
+    const [entries, pricingAggregate, pricingGamesCount] = await Promise.all([
+      prisma.libraryEntry.findMany({
+        where: { userId: user.id },
+        select: {
+          id: true,
+          rating: true,
+          updatedAt: true,
+          game: {
+            select: {
+              id: true,
+              title: true,
+              coverUrl: true,
+              firstReleaseDate: true,
+              igdbRating: true,
+            },
+          },
+          playthroughs: {
+            take: 1,
+            orderBy: { updatedAt: "desc" },
+            select: {
+              status: true,
+              platform: true,
+            },
           },
         },
-        playthroughs: {
-          orderBy: { updatedAt: "desc" },
-          select: {
-            status: true,
-            platform: true,
-            purchasePrice: true,
-            salePrice: true,
+        orderBy: { updatedAt: "desc" },
+      }),
+      prisma.playthrough.aggregate({
+        where: { libraryEntry: { userId: user.id } },
+        _sum: { purchasePrice: true, salePrice: true },
+      }),
+      prisma.libraryEntry.count({
+        where: {
+          userId: user.id,
+          playthroughs: {
+            some: {
+              OR: [{ purchasePrice: { not: null } }, { salePrice: { not: null } }],
+            },
           },
         },
-      },
-      orderBy: { updatedAt: "desc" },
-    })
+      }),
+    ])
 
     const totalGames = entries.length
     let playingCount = 0
@@ -88,43 +108,24 @@ export default async function DashboardPage() {
     let ratingSum = 0
     let ratedGamesCount = 0
 
-    let totalSpent = 0
-    let totalEarned = 0
-    let pricingGamesCount = 0
-
     for (const entry of entries) {
       if (entry.rating) {
         ratingSum += entry.rating
         ratedGamesCount++
       }
 
-      let hasPricing = false
-      for (const pt of entry.playthroughs) {
-        if (pt.purchasePrice != null) {
-          totalSpent += pt.purchasePrice
-          hasPricing = true
-        }
-        if (pt.salePrice != null) {
-          totalEarned += pt.salePrice
-          hasPricing = true
-        }
-      }
-      if (hasPricing) {
-        pricingGamesCount++
-      }
-
-      if (entry.playthroughs.length === 0) {
+      const latest = entry.playthroughs[0]
+      if (!latest) {
         wishlistCount++
-      } else {
-        const latest = entry.playthroughs[0]
-        if (latest.status === "PLAYING") playingCount++
-        else if (latest.status === "COMPLETED") completedCount++
-        else if (latest.status === "ON_HOLD") onHoldCount++
-        else if (latest.status === "ABANDONED") abandonedCount++
-      }
+      } else if (latest.status === "PLAYING") playingCount++
+      else if (latest.status === "COMPLETED") completedCount++
+      else if (latest.status === "ON_HOLD") onHoldCount++
+      else if (latest.status === "ABANDONED") abandonedCount++
     }
 
     const averageRating = ratedGamesCount > 0 ? Number((ratingSum / ratedGamesCount).toFixed(1)) : null
+    const totalSpent = pricingAggregate._sum.purchasePrice ?? 0
+    const totalEarned = pricingAggregate._sum.salePrice ?? 0
     const netBalance = Number((totalEarned - totalSpent).toFixed(2))
 
     const recentEntries = entries.slice(0, 5).map((e) => ({

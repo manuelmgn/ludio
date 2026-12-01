@@ -476,7 +476,6 @@ export function CanvasEditor({
                       alt="Canvas image"
                       fill
                       className="object-cover transition-transform duration-500 ease-out group-hover:scale-105"
-                      unoptimized
                     />
                     <span className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors flex items-center justify-center">
                       <Maximize2
@@ -552,7 +551,6 @@ export function CanvasEditor({
                 alt="Captura ampliada"
                 fill
                 className="object-contain"
-                unoptimized
               />
             </div>
           </div>

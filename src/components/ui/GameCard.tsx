@@ -55,7 +55,6 @@ export const GameCard = memo(function GameCard({
             src={coverUrl}
             alt={title}
             fill
-            unoptimized
             loading={deferRender ? "lazy" : undefined}
             className="object-cover transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105"
             onError={() => setImgError(true)}

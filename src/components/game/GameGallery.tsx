@@ -128,7 +128,6 @@ export function GameGallery({ officialImages, userImages }: GameGalleryProps) {
                 src={img.url}
                 alt={img.alt}
                 fill
-                unoptimized
                 className="object-cover group-hover:scale-105 transition-transform duration-300"
               />
               {img.isMine && (
@@ -181,7 +180,6 @@ export function GameGallery({ officialImages, userImages }: GameGalleryProps) {
                 src={activeItem.url}
                 alt={activeItem.alt}
                 fill
-                unoptimized
                 className="object-contain"
               />
 

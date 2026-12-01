@@ -75,26 +75,47 @@ export default async function GamePage({ params }: GamePageProps) {
           include: {
             playthroughs: {
               orderBy: { createdAt: "desc" },
-              include: {
-                purchaseStore: true,
-                saleStore: true,
-                plan: true,
+              select: {
+                id: true,
+                status: true,
+                platform: true,
+                startDate: true,
+                endDate: true,
+                rating: true,
+                purchasePrice: true,
+                salePrice: true,
+                includedInPlan: true,
+                plan: { select: { name: true } },
                 journalEntries: {
                   orderBy: { createdAt: "desc" },
+                  select: {
+                    id: true,
+                    imageUrl: true,
+                    content: true,
+                  },
                 },
               },
             },
             journalEntry: {
-              include: {
+              select: {
+                content: true,
                 images: {
                   orderBy: { createdAt: "desc" },
+                  select: {
+                    id: true,
+                    localUrl: true,
+                  },
                 },
               },
             },
             gameCanvas: {
-              include: {
+              select: {
                 images: {
                   orderBy: { createdAt: "desc" },
+                  select: {
+                    id: true,
+                    url: true,
+                  },
                 },
               },
             },
@@ -250,7 +271,6 @@ export default async function GamePage({ params }: GamePageProps) {
             src={backdropUrl}
             alt=""
             fill
-            unoptimized
             className="object-cover scale-105 opacity-25 blur-[2px] saturate-125"
           />
           <div className="absolute inset-0 bg-gradient-to-b from-[#08080d]/45 via-[#08080d]/80 to-[#08080d]" />
@@ -286,7 +306,6 @@ export default async function GamePage({ params }: GamePageProps) {
                 src={game.coverUrl}
                 alt={game.title}
                 fill
-                unoptimized
                 priority
                 fetchPriority="high"
                 className="object-cover"
