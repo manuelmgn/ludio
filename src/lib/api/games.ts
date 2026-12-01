@@ -431,6 +431,11 @@ function evaluateGameRelevance(
 }
 
 export async function searchGames(query: string): Promise<SearchResult> {
+  const session = await auth()
+  if (!session?.user) {
+    return { success: false, error: "Debes iniciar sesión." }
+  }
+
   const trimmed = query.trim()
 
   if (trimmed.length < 2) {
@@ -657,6 +662,9 @@ interface IGDBGameDetails extends IGDBGame {
 
 export async function syncGameMetadataIfMissing(gameId: string) {
   try {
+    const session = await auth()
+    if (!session?.user) return null
+
     const numericId = Number(gameId)
     if (!Number.isFinite(numericId)) return null
 
