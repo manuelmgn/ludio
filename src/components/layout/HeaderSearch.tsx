@@ -117,18 +117,28 @@ export function HeaderSearch() {
     const reqId = ++requestIdRef.current
 
     const timer = setTimeout(async () => {
-      const res = await searchUnified(trimmed)
-      if (reqId !== requestIdRef.current) return
+      try {
+        const res = await searchUnified(trimmed)
+        if (reqId !== requestIdRef.current) return
 
-      if (res.success) {
-        setLibraryHits(res.library)
-        setCatalogHits(res.catalog)
-      } else {
+        if (res.success) {
+          setLibraryHits(res.library)
+          setCatalogHits(res.catalog)
+        } else {
+          setLibraryHits([])
+          setCatalogHits([])
+        }
+        setHasSearched(true)
+      } catch {
+        if (reqId !== requestIdRef.current) return
         setLibraryHits([])
         setCatalogHits([])
+        setHasSearched(true)
+      } finally {
+        if (reqId === requestIdRef.current) {
+          setIsLoading(false)
+        }
       }
-      setHasSearched(true)
-      setIsLoading(false)
     }, DEBOUNCE_MS)
 
     return () => clearTimeout(timer)
@@ -158,8 +168,8 @@ export function HeaderSearch() {
         role="search"
         className={`flex items-center h-9 rounded-xl border transition-[width,background-color,border-color,box-shadow,padding] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] overflow-hidden ${
           expanded
-            ? "w-[13.5rem] sm:w-[16.5rem] lg:w-[18.5rem] px-2.5 gap-2 bg-[#0b0b14]/90 border-primary/55 ring-2 ring-primary/20 shadow-[0_8px_28px_-6px_rgba(168,85,247,0.35)]"
-            : "w-9 justify-center bg-white/[0.06] hover:bg-white/[0.12] border-white/[0.1] hover:border-white/20"
+            ? "w-[min(calc(100vw-8.5rem),14rem)] sm:w-[16.5rem] lg:w-[18.5rem] px-2.5 gap-2 bg-[#0b0b14]/90 border-primary/55 ring-2 ring-primary/20 shadow-[0_8px_28px_-6px_rgba(168,85,247,0.35)]"
+            : "w-9 lg:w-auto lg:px-2.5 lg:gap-2 justify-center bg-white/[0.06] hover:bg-white/[0.12] border-white/[0.1] hover:border-white/20"
         }`}
       >
         <button
@@ -174,12 +184,17 @@ export function HeaderSearch() {
           aria-label={t("search")}
           aria-expanded={expanded}
           title={`${t("search")} (⌘K)`}
-          className="flex items-center justify-center w-6 h-6 text-zinc-300 hover:text-white transition-colors shrink-0 cursor-pointer"
+          className="flex items-center justify-center gap-1.5 min-w-[24px] h-6 text-zinc-300 hover:text-white transition-colors shrink-0 cursor-pointer"
         >
           {isLoading ? (
             <Loader2 className="w-4 h-4 animate-spin text-primary-hover" aria-hidden="true" />
           ) : (
             <Search className="w-4 h-4" aria-hidden="true" />
+          )}
+          {!expanded && (
+            <kbd className="hidden lg:inline-flex items-center rounded-md border border-white/12 bg-white/[0.05] px-1.5 py-0.5 text-[10px] font-mono text-zinc-400">
+              ⌘K
+            </kbd>
           )}
         </button>
 

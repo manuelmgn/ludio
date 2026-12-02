@@ -1,8 +1,8 @@
 "use client"
 
-import { useActionState } from "react"
+import { useActionState, useState } from "react"
 import Link from "next/link"
-import { Gamepad2, Mail, User, Lock, AlertCircle } from "lucide-react"
+import { Gamepad2, Mail, User, Lock, AlertCircle, Eye, EyeOff } from "lucide-react"
 import { registerUser } from "../actions/register"
 import { GlassPanel } from "@/components/ui/GlassPanel"
 import { Button } from "@/components/ui/Button"
@@ -12,6 +12,7 @@ import { useLanguage } from "@/contexts/LanguageContext"
 export default function RegisterPage() {
   const { t } = useLanguage()
   const [state, formAction, isPending] = useActionState(registerUser, null)
+  const [showPassword, setShowPassword] = useState(false)
 
   return (
     <div className="flex flex-1 items-center justify-center p-4">
@@ -30,7 +31,10 @@ export default function RegisterPage() {
         </div>
 
         {state?.error && (
-          <div className="p-3 bg-rose-500/10 text-rose-200 border border-rose-500/30 rounded-xl text-xs flex items-center gap-2">
+          <div
+            role="alert"
+            className="p-3 bg-rose-500/10 text-rose-200 border border-rose-500/30 rounded-xl text-xs flex items-center gap-2"
+          >
             <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" aria-hidden="true" />
             <span>{state.error}</span>
           </div>
@@ -65,12 +69,27 @@ export default function RegisterPage() {
             id="register-password"
             label={t("password_label")}
             name="password"
-            type="password"
+            type={showPassword ? "text" : "password"}
             autoComplete="new-password"
             required
+            minLength={8}
             placeholder="••••••••"
             disabled={isPending}
             icon={<Lock className="w-4 h-4" aria-hidden="true" />}
+            endAdornment={
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? "Ocultar contrasinal" : "Mostrar contrasinal"}
+                className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.08] transition-colors cursor-pointer"
+              >
+                {showPassword ? (
+                  <EyeOff className="w-4 h-4" aria-hidden="true" />
+                ) : (
+                  <Eye className="w-4 h-4" aria-hidden="true" />
+                )}
+              </button>
+            }
           />
 
           <Button type="submit" disabled={isPending} className="mt-2 w-full">

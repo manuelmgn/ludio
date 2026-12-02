@@ -16,7 +16,7 @@ export function BottomNav() {
     { href: "/", label: t("home"), icon: Home },
     { href: "/search", label: t("search"), icon: Search },
     { href: "/library", label: t("library"), icon: Library },
-    { href: "/dashboard", label: t("dashboard"), icon: LayoutDashboard },
+    { href: "/dashboard", label: t("dashboard_short"), icon: LayoutDashboard },
     { href: "/settings", label: t("settings"), icon: Settings },
   ]
 

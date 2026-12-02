@@ -6,6 +6,8 @@
   "login": "Iniciar sessão",
   "register": "Criar conta",
   "dashboard": "Painel de controlo",
+  "dashboard_short": "Painel",
+  "session_expired_notice": "A tua sessão expirou ou foi reiniciada. Inicia sessão novamente.",
   "settings": "Definições",
   "language": "Idioma",
   "logout": "Terminar sessão",

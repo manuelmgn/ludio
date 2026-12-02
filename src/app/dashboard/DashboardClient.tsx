@@ -95,7 +95,7 @@ export function DashboardClient({ user, stats, signOutAction }: DashboardClientP
             <div className="flex items-center gap-4">
               <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-purple-600 via-primary to-cyan-400 p-[2px] shadow-[0_0_26px_rgba(168,85,247,0.4)] shrink-0">
                 <div className="w-full h-full rounded-[14px] bg-[#0b0b13] flex items-center justify-center text-2xl font-pixel text-purple-100 tracking-wider">
-                  {user?.name ? user.name.slice(0, 2).toUpperCase() : "LU"}
+                  {user?.name ? user.name.slice(0, 2).toUpperCase() : "DX"}
                 </div>
               </div>
               <div>
@@ -244,9 +244,10 @@ export function DashboardClient({ user, stats, signOutAction }: DashboardClientP
 
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
             {distributionSegments.map((seg, idx) => (
-              <div
+              <Link
                 key={seg.key}
-                className={`flex items-center justify-between p-3 rounded-xl border text-xs font-sans ${seg.tileClass} ${
+                href={`/library?status=${seg.key}`}
+                className={`flex items-center justify-between p-3 rounded-xl border text-xs font-sans transition-[transform,filter,border-color] duration-200 hover:-translate-y-0.5 hover:brightness-115 active:scale-[0.98] ${seg.tileClass} ${
                   idx === 4 ? "col-span-2 sm:col-span-1" : ""
                 }`}
               >
@@ -257,7 +258,7 @@ export function DashboardClient({ user, stats, signOutAction }: DashboardClientP
                 <strong className="text-white font-mono text-sm tabular-nums ml-2">
                   {seg.count}
                 </strong>
-              </div>
+              </Link>
             ))}
           </div>
         </GlassPanel>

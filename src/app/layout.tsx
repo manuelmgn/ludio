@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next"
 import { Suspense } from "react"
 import { Inter, JetBrains_Mono, Space_Grotesk, VT323 } from "next/font/google"
 import "./globals.css"
-import { auth } from "@/auth"
+import { getAuthenticatedUser } from "@/lib/auth-user"
 import { LanguageProvider } from "@/contexts/LanguageContext"
 import { PwaProvider } from "@/contexts/PwaContext"
 import { Navbar } from "@/components/layout/Navbar"
@@ -164,8 +164,8 @@ export default async function RootLayout({
 }>) {
   let isAuthenticated = false
   try {
-    const session = await auth()
-    isAuthenticated = Boolean(session?.user)
+    const user = await getAuthenticatedUser()
+    isAuthenticated = Boolean(user)
   } catch {
     isAuthenticated = false
   }

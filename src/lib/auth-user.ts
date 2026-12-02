@@ -21,12 +21,22 @@ export const getAuthenticatedUser = cache(async () => {
 })
 
 /**
- * Requires an authenticated user in Server Components; redirects to `/login` otherwise.
+ * Requires an authenticated user in Server Components.
+ * - If no JWT session exists, redirects to `/login`.
+ * - If a JWT session exists but the user no longer exists in the database
+ *   (e.g. after a DB reset or account deletion), redirects to
+ *   `/api/auth/clear-session` to clear the stale cookie and avoid a
+ *   `/dashboard` <-> `/login` redirect loop.
  */
 export async function requireAuthenticatedUser() {
+  const session = await auth()
+  if (!session?.user?.id) {
+    redirect("/login")
+  }
+
   const user = await getAuthenticatedUser()
   if (!user) {
-    redirect("/login")
+    redirect("/api/auth/clear-session")
   }
   return user
 }

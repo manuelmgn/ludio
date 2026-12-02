@@ -6,6 +6,8 @@
   "login": "Iniciar sesión",
   "register": "Rexistrarse",
   "dashboard": "Panel de control",
+  "dashboard_short": "Panel",
+  "session_expired_notice": "A túa sesión caducou ou foi reiniciada. Inicia sesión de novo.",
   "settings": "Axustes",
   "language": "Idioma",
   "logout": "Pechar sesión",

@@ -58,11 +58,15 @@ export interface LibraryEntryWithDetails {
 
 interface LibraryFilterProps {
   entries: LibraryEntryWithDetails[]
+  initialStatus?: FilterTab
 }
 
-export function LibraryFilter({ entries }: LibraryFilterProps) {
+export function LibraryFilter({
+  entries,
+  initialStatus = "ALL",
+}: LibraryFilterProps) {
   const { t } = useLanguage()
-  const [activeTab, setActiveTab] = useState<FilterTab>("ALL")
+  const [activeTab, setActiveTab] = useState<FilterTab>(initialStatus)
   const [searchQuery, setSearchQuery] = useState("")
   const deferredSearchQuery = useDeferredValue(searchQuery)
   const [selectedPlatform, setSelectedPlatform] = useState("ALL")

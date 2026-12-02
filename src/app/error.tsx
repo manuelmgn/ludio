@@ -32,9 +32,9 @@ export default function GlobalError({
         <p className="text-sm font-sans text-zinc-300 leading-relaxed">
           Produciuse un erro inesperado. Podes tentalo de novo ou volver ao inicio.
         </p>
-        {error.message && (
-          <p className="text-xs font-mono text-rose-300 bg-rose-950/40 p-3 rounded-xl w-full break-all border border-rose-500/25">
-            {error.message}
+        {error.digest && (
+          <p className="text-[11px] font-mono text-zinc-400 bg-white/[0.04] px-3 py-1.5 rounded-lg border border-white/10">
+            Código: {error.digest}
           </p>
         )}
         <div className="flex items-center gap-3 mt-3">
