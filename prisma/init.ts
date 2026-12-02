@@ -15,21 +15,28 @@ if (!connectionString) {
 
 const pool = new Pool({ connectionString })
 
-async function isResetAlreadyApplied(): Promise<boolean> {
+async function hasMarkerInTable(qualifiedTable: string): Promise<boolean> {
   try {
     const result = await pool.query<{ marker: string }>(
-      "SELECT marker FROM dex_internal.init_markers WHERE marker = $1 LIMIT 1",
+      `SELECT marker FROM ${qualifiedTable} WHERE marker = $1 LIMIT 1`,
       [RESET_MARKER]
     )
     return (result.rowCount ?? 0) > 0
   } catch (error) {
     const code = (error as { code?: string }).code
-    // 3F000 = invalid_schema_name, 42P01 = undefined_table
-    if (code === "3F000" || code === "42P01") {
+    // 3F000 = invalid_schema_name, 42P01 = undefined_table, 42501 = insufficient_privilege
+    if (code === "3F000" || code === "42P01" || code === "42501") {
       return false
     }
     throw error
   }
+}
+
+async function isResetAlreadyApplied(): Promise<boolean> {
+  if (await hasMarkerInTable("dex_internal.init_markers")) {
+    return true
+  }
+  return hasMarkerInTable("public._dex_init_markers")
 }
 
 async function wipePublicSchema(): Promise<void> {
@@ -78,15 +85,35 @@ function wipeUploadsDirectory(): void {
 }
 
 async function markResetApplied(): Promise<void> {
-  await pool.query("CREATE SCHEMA IF NOT EXISTS dex_internal")
+  try {
+    await pool.query("CREATE SCHEMA IF NOT EXISTS dex_internal")
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS dex_internal.init_markers (
+        marker TEXT PRIMARY KEY,
+        applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `)
+    await pool.query(
+      "INSERT INTO dex_internal.init_markers (marker) VALUES ($1) ON CONFLICT (marker) DO NOTHING",
+      [RESET_MARKER]
+    )
+    return
+  } catch (error) {
+    const code = (error as { code?: string }).code
+    if (code !== "42501") {
+      throw error
+    }
+  }
+
+  // Fallback for restricted DB roles that cannot CREATE SCHEMA
   await pool.query(`
-    CREATE TABLE IF NOT EXISTS dex_internal.init_markers (
+    CREATE TABLE IF NOT EXISTS public._dex_init_markers (
       marker TEXT PRIMARY KEY,
       applied_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `)
   await pool.query(
-    "INSERT INTO dex_internal.init_markers (marker) VALUES ($1) ON CONFLICT (marker) DO NOTHING",
+    "INSERT INTO public._dex_init_markers (marker) VALUES ($1) ON CONFLICT (marker) DO NOTHING",
     [RESET_MARKER]
   )
 }
