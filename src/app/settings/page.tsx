@@ -32,6 +32,7 @@ export default async function SettingsPage() {
 
   return (
     <SettingsClient
+      initialAccount={{ username: user.username, email: user.email }}
       initialPlatforms={sortByNameAlphabetically(platforms)}
       initialStores={sortByNameAlphabetically(stores)}
       initialPlans={sortByNameAlphabetically(plans)}

@@ -87,13 +87,22 @@ function PasswordField({
   )
 }
 
-export function SettingsAccountSection() {
+export interface SettingsAccountSectionProps {
+  initialUsername?: string
+  initialEmail?: string
+}
+
+export function SettingsAccountSection({
+  initialUsername,
+  initialEmail,
+}: SettingsAccountSectionProps = {}) {
   const { t } = useLanguage()
 
-  const [currentUsername, setCurrentUsername] = useState("")
-  const [email, setEmail] = useState("")
-  const [usernameInput, setUsernameInput] = useState("")
-  const [isLoadingAccount, setIsLoadingAccount] = useState(true)
+  const hasInitialAccount = initialUsername !== undefined
+  const [currentUsername, setCurrentUsername] = useState(initialUsername ?? "")
+  const [email, setEmail] = useState(initialEmail ?? "")
+  const [usernameInput, setUsernameInput] = useState(initialUsername ?? "")
+  const [isLoadingAccount, setIsLoadingAccount] = useState(!hasInitialAccount)
   const [isUsernamePending, startUsernameTransition] = useTransition()
   const [usernameFeedback, setUsernameFeedback] = useState<{
     type: "success" | "error"
@@ -110,6 +119,7 @@ export function SettingsAccountSection() {
   } | null>(null)
 
   useEffect(() => {
+    if (hasInitialAccount) return
     let isMounted = true
     getCurrentAccount().then((res) => {
       if (!isMounted) return
@@ -123,7 +133,7 @@ export function SettingsAccountSection() {
     return () => {
       isMounted = false
     }
-  }, [])
+  }, [hasInitialAccount])
 
   const resolveError = (errorCode?: AccountErrorCode, fallback?: string) => {
     if (errorCode && ERROR_CODE_KEYS[errorCode]) {
