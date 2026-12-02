@@ -51,14 +51,14 @@ const vt323 = VT323({
 export const metadata: Metadata = {
   metadataBase: new URL(appBaseUrl),
   title: {
-    default: "Flux — Diario e Colección de Videoxogos",
-    template: "%s · Flux",
+    default: "Dex — Diario e Colección de Videoxogos",
+    template: "%s · Dex",
   },
-  applicationName: "Flux",
+  applicationName: "Dex",
   description:
     "O teu santuario persoal de videoxogos: biblioteca, partidas, caderno canvas e diario.",
   keywords: [
-    "Flux",
+    "Dex",
     "videoxogos",
     "diario gamer",
     "colección de videoxogos",
@@ -73,7 +73,7 @@ export const metadata: Metadata = {
   },
   appleWebApp: {
     capable: true,
-    title: "Flux",
+    title: "Dex",
     statusBarStyle: "black-translucent",
     startupImage: [
       {
@@ -144,14 +144,14 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "gl_ES",
-    siteName: "Flux",
-    title: "Flux — Diario e Colección de Videoxogos",
+    siteName: "Dex",
+    title: "Dex — Diario e Colección de Videoxogos",
     description:
       "O teu santuario persoal de videoxogos: biblioteca, partidas, caderno canvas e diario.",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Flux — Diario e Colección de Videoxogos",
+    title: "Dex — Diario e Colección de Videoxogos",
     description:
       "O teu santuario persoal de videoxogos: biblioteca, partidas, caderno canvas e diario.",
   },

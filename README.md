@@ -1,4 +1,4 @@
-# Flux
+# Dex
 
 Aplicación web construida con Next.js, Prisma 7, Auth.js y PostgreSQL.
 
@@ -55,11 +55,11 @@ La app estará disponible en [http://localhost:3000](http://localhost:3000).
 
 ## Producción con Docker
 
-Flux **no levanta su propia base de datos PostgreSQL** en producción: se conecta a la instancia PostgreSQL compartida (`db_postgres:5432`) a través de la red Docker externa `dab_db`, usando `DATABASE_URL` desde `.env`.
+Dex **no levanta su propia base de datos PostgreSQL** en producción: se conecta a la instancia PostgreSQL compartida (`db_postgres:5432`) a través de la red Docker externa `dab_db`, usando `DATABASE_URL` desde `.env`.
 
 El archivo `docker-compose.yml` orquesta dos servicios:
-1. **`flux-init`**: Contenedor de inicialización que aplica las migraciones y el seed contra `DATABASE_URL` (`npx prisma migrate deploy && npm run db:seed`).
-2. **`app`** (`flux_app`): Servidor Next.js (`output: "standalone"`) que arranca automáticamente cuando `flux-init` finaliza con éxito, persistiendo las imágenes subidas en el volumen `flux_uploads`.
+1. **`dex-init`**: Contenedor de inicialización que aplica las migraciones y el seed contra `DATABASE_URL` (`npx prisma migrate deploy && npm run db:seed`).
+2. **`app`** (`dex_app`): Servidor Next.js (`output: "standalone"`) que arranca automáticamente cuando `dex-init` finaliza con éxito, persistiendo las imágenes subidas en el volumen `dex_uploads`.
 
 Para construir y levantar el stack en producción:
 
@@ -74,5 +74,5 @@ docker compose up -d --build
 Para ver los logs de inicialización o de la aplicación:
 
 ```bash
-docker compose logs -f flux-init app
+docker compose logs -f dex-init app
 ```

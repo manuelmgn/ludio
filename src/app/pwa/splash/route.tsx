@@ -50,7 +50,7 @@ export async function GET(request: NextRequest) {
             color: "#ffffff",
           }}
         >
-          F
+          D
         </div>
         <div
           style={{
@@ -60,7 +60,7 @@ export async function GET(request: NextRequest) {
             color: "#ffffff",
           }}
         >
-          FLUX
+          DEX
         </div>
       </div>
     ),

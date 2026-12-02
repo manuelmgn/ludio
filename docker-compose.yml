@@ -1,10 +1,10 @@
 services:
-  flux-init:
+  dex-init:
     build:
       context: .
       dockerfile: Dockerfile
       target: init
-    container_name: flux_init
+    container_name: dex_init
     env_file:
       - .env
     networks:
@@ -16,7 +16,7 @@ services:
       context: .
       dockerfile: Dockerfile
       target: runner
-    container_name: flux_app
+    container_name: dex_app
     restart: unless-stopped
     env_file:
       - .env
@@ -26,15 +26,15 @@ services:
     ports:
       - "${PORT:-5020}:${PORT:-5020}"
     volumes:
-      - flux_uploads:/app/public/uploads
+      - dex_uploads:/app/public/uploads
     networks:
       - dab_db
     depends_on:
-      flux-init:
+      dex-init:
         condition: service_completed_successfully
 
 volumes:
-  flux_uploads:
+  dex_uploads:
 
 networks:
   dab_db:

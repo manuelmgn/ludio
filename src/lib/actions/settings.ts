@@ -6,7 +6,7 @@ import { sortByNameAlphabetically } from "@/lib/game-utils"
 import { revalidatePath } from "next/cache"
 
 // Default stores/plans are provisioned exclusively by `prisma/seed.ts`
-// (run via `npm run db:seed` locally or the flux-init container in Docker).
+// (run via `npm run db:seed` locally or the dex-init container in Docker).
 // Do not seed at request time: writing during GET renders breaks caching
 // and races across concurrent requests.
 

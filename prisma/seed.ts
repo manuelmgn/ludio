@@ -48,9 +48,9 @@ async function main() {
   }
 
   // 2. Usuario administrador / inicial
-  const adminEmail = (process.env.ADMIN_EMAIL || "admin@flux.app").trim()
+  const adminEmail = (process.env.ADMIN_EMAIL || "admin@dex.app").trim()
   const adminUsername = (process.env.ADMIN_USERNAME || "admin").trim()
-  const adminPassword = process.env.ADMIN_PASSWORD || "flux_admin_123"
+  const adminPassword = process.env.ADMIN_PASSWORD || "dex_admin_123"
 
   const existingUser = await prisma.user.findFirst({
     where: {
