@@ -1,4 +1,6 @@
+import { ViewTransition } from "react"
 import { notFound } from "next/navigation"
+import { after } from "next/server"
 import Image from "next/image"
 import Link from "next/link"
 import {
@@ -32,6 +34,13 @@ interface GamePageProps {
   }>
 }
 
+const DETAILS_SYNC_STALE_MS = 30 * 24 * 60 * 60 * 1000
+
+function isMetadataStale(detailsSyncedAt: Date | null | undefined): boolean {
+  if (!detailsSyncedAt) return false
+  return Date.now() - detailsSyncedAt.getTime() > DETAILS_SYNC_STALE_MS
+}
+
 export default async function GamePage({ params }: GamePageProps) {
   const { id } = await params
 
@@ -40,15 +49,95 @@ export default async function GamePage({ params }: GamePageProps) {
     requireAuthenticatedUser(),
   ])
 
-  let game = initialGame
+  const needsInitialSync = !initialGame || !initialGame.detailsSyncedAt
+  const isStaleSync = isMetadataStale(initialGame?.detailsSyncedAt)
 
-  // Sync rich IGDB details if never fetched or stale; the sync action itself
-  // decides freshness from detailsSyncedAt (IGDB fields can be legitimately
-  // empty, so they must not drive re-syncs).
-  const synced = await syncGameMetadataIfMissing(id)
-  if (synced) {
-    game = synced
+  if (isStaleSync) {
+    after(async () => {
+      await syncGameMetadataIfMissing(id)
+    })
   }
+
+  const [synced, libraryEntry, customPlatforms, stores, plans] = await Promise.all([
+    needsInitialSync ? syncGameMetadataIfMissing(id) : Promise.resolve(null),
+    prisma.libraryEntry.findUnique({
+      where: {
+        userId_gameId: {
+          userId: user.id,
+          gameId: id,
+        },
+      },
+      include: {
+        playthroughs: {
+          orderBy: { createdAt: "desc" },
+          select: {
+            id: true,
+            status: true,
+            platform: true,
+            startDate: true,
+            endDate: true,
+            rating: true,
+            purchasePrice: true,
+            salePrice: true,
+            includedInPlan: true,
+            plan: { select: { name: true } },
+            journalEntries: {
+              orderBy: { createdAt: "desc" },
+              select: {
+                id: true,
+                imageUrl: true,
+                content: true,
+              },
+            },
+          },
+        },
+        journalEntry: {
+          select: {
+            content: true,
+            images: {
+              orderBy: { createdAt: "desc" },
+              select: {
+                id: true,
+                localUrl: true,
+              },
+            },
+          },
+        },
+        gameCanvas: {
+          select: {
+            images: {
+              orderBy: { createdAt: "desc" },
+              select: {
+                id: true,
+                url: true,
+              },
+            },
+          },
+        },
+      },
+    }),
+    prisma.customPlatform.findMany({
+      where: { userId: user.id },
+      select: { name: true },
+      orderBy: { name: "asc" },
+    }),
+    prisma.store.findMany({
+      where: {
+        OR: [{ isDefault: true }, { userId: user.id }],
+      },
+      select: { id: true, name: true },
+      orderBy: { name: "asc" },
+    }),
+    prisma.plan.findMany({
+      where: {
+        OR: [{ isDefault: true }, { userId: user.id }],
+      },
+      select: { id: true, name: true },
+      orderBy: { name: "asc" },
+    }),
+  ])
+
+  const game = synced ?? initialGame
 
   if (!game) {
     notFound()
@@ -62,88 +151,6 @@ export default async function GamePage({ params }: GamePageProps) {
         year: "numeric",
       })
     : null
-
-  const [libraryEntry, customPlatforms, stores, plans] = await Promise.all([
-    user
-      ? prisma.libraryEntry.findUnique({
-          where: {
-            userId_gameId: {
-              userId: user.id,
-              gameId: id,
-            },
-          },
-          include: {
-            playthroughs: {
-              orderBy: { createdAt: "desc" },
-              select: {
-                id: true,
-                status: true,
-                platform: true,
-                startDate: true,
-                endDate: true,
-                rating: true,
-                purchasePrice: true,
-                salePrice: true,
-                includedInPlan: true,
-                plan: { select: { name: true } },
-                journalEntries: {
-                  orderBy: { createdAt: "desc" },
-                  select: {
-                    id: true,
-                    imageUrl: true,
-                    content: true,
-                  },
-                },
-              },
-            },
-            journalEntry: {
-              select: {
-                content: true,
-                images: {
-                  orderBy: { createdAt: "desc" },
-                  select: {
-                    id: true,
-                    localUrl: true,
-                  },
-                },
-              },
-            },
-            gameCanvas: {
-              select: {
-                images: {
-                  orderBy: { createdAt: "desc" },
-                  select: {
-                    id: true,
-                    url: true,
-                  },
-                },
-              },
-            },
-          },
-        })
-      : Promise.resolve(null),
-    user
-      ? prisma.customPlatform.findMany({
-          where: { userId: user.id },
-          select: { name: true },
-          orderBy: { name: "asc" },
-        })
-      : Promise.resolve([]),
-    prisma.store.findMany({
-      where: {
-        OR: [{ isDefault: true }, ...(user ? [{ userId: user.id }] : [])],
-      },
-      select: { id: true, name: true },
-      orderBy: { name: "asc" },
-    }),
-    prisma.plan.findMany({
-      where: {
-        OR: [{ isDefault: true }, ...(user ? [{ userId: user.id }] : [])],
-      },
-      select: { id: true, name: true },
-      orderBy: { name: "asc" },
-    }),
-  ])
 
   const customPlatformNames = sortAlphabetically(customPlatforms.map((p) => p.name))
   const storeOptions = sortByNameAlphabetically(stores.map((s) => ({ id: s.id, name: s.name })))
@@ -271,6 +278,7 @@ export default async function GamePage({ params }: GamePageProps) {
             src={backdropUrl}
             alt=""
             fill
+            sizes="100vw"
             className="object-cover scale-105 opacity-25 blur-[2px] saturate-125"
           />
           <div className="absolute inset-0 bg-gradient-to-b from-[#08080d]/45 via-[#08080d]/80 to-[#08080d]" />
@@ -300,25 +308,28 @@ export default async function GamePage({ params }: GamePageProps) {
         {/* HERO */}
         <section className="flex flex-col sm:flex-row gap-6 items-start">
           {/* Cover */}
-          <div className="w-36 sm:w-44 shrink-0 aspect-[3/4] rounded-2xl overflow-hidden bg-[#0c0c14] relative shadow-2xl ring-1 ring-white/15">
-            {game.coverUrl ? (
-              <Image
-                src={game.coverUrl}
-                alt={game.title}
-                fill
-                priority
-                fetchPriority="high"
-                className="object-cover"
-              />
-            ) : (
-              <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-purple-950/90 via-[#1b1030] to-[#0c0c16] p-4 border border-primary/25">
-                <Gamepad2 className="w-9 h-9 text-primary-hover/60" aria-hidden="true" />
-                <span className="text-purple-100 text-center font-medium line-clamp-3 text-xs">
-                  {game.title}
-                </span>
-              </div>
-            )}
-          </div>
+          <ViewTransition name={`game-cover-${game.id}`} share="game-cover-morph" default="none">
+            <div className="w-36 sm:w-44 shrink-0 aspect-[3/4] rounded-2xl overflow-hidden bg-[#0c0c14] relative shadow-2xl ring-1 ring-white/15">
+              {game.coverUrl ? (
+                <Image
+                  src={game.coverUrl}
+                  alt={game.title}
+                  fill
+                  sizes="(max-width: 640px) 144px, 176px"
+                  priority
+                  fetchPriority="high"
+                  className="object-cover"
+                />
+              ) : (
+                <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-purple-950/90 via-[#1b1030] to-[#0c0c16] p-4 border border-primary/25">
+                  <Gamepad2 className="w-9 h-9 text-primary-hover/60" aria-hidden="true" />
+                  <span className="text-purple-100 text-center font-medium line-clamp-3 text-xs">
+                    {game.title}
+                  </span>
+                </div>
+              )}
+            </div>
+          </ViewTransition>
 
           {/* Info + Primary Actions */}
           <div className="flex-1 min-w-0 flex flex-col justify-between gap-4 pt-0.5">

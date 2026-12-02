@@ -1,6 +1,6 @@
 "use client"
 
-import { memo, useState } from "react"
+import { ViewTransition, memo, useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { BookOpen, FileText, Gamepad2, Palette, Star } from "lucide-react"
@@ -48,17 +48,19 @@ export const GameCard = memo(function GameCard({
   const hasFooterOrHover = Boolean(footer) || showHoverActions
 
   const coverContent = (
-    <div className="w-full aspect-[3/4] rounded-xl overflow-hidden bg-[#0c0c14] relative ring-1 ring-white/[0.08]">
-      {coverUrl && !imgError ? (
-        <>
-          <Image
-            src={coverUrl}
-            alt={title}
-            fill
-            loading={deferRender ? "lazy" : undefined}
-            className="object-cover transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105"
-            onError={() => setImgError(true)}
-          />
+    <ViewTransition name={`game-cover-${id}`} share="game-cover-morph" default="none">
+      <div className="w-full aspect-[3/4] rounded-xl overflow-hidden bg-[#0c0c14] relative ring-1 ring-white/[0.08]">
+        {coverUrl && !imgError ? (
+          <>
+            <Image
+              src={coverUrl}
+              alt={title}
+              fill
+              sizes="(max-width: 640px) 46vw, (max-width: 768px) 31vw, (max-width: 1024px) 23vw, 210px"
+              loading={deferRender ? "lazy" : undefined}
+              className="object-cover transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105"
+              onError={() => setImgError(true)}
+            />
           <div
             aria-hidden="true"
             className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/80 via-black/20 to-transparent pointer-events-none"
@@ -156,7 +158,8 @@ export const GameCard = memo(function GameCard({
           </div>
         </>
       )}
-    </div>
+      </div>
+    </ViewTransition>
   )
 
   if (!hasFooterOrHover) {

@@ -244,52 +244,67 @@ body {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  /* Shared-element morphing for game covers (list/grid/dashboard <-> detail/playthrough) */
+  ::view-transition-group(.game-cover-morph) {
+    animation-duration: 280ms;
+    animation-timing-function: var(--ease-fluid);
+    z-index: 50;
+  }
+
+  ::view-transition-old(.game-cover-morph),
+  ::view-transition-new(.game-cover-morph) {
+    height: 100%;
+    object-fit: cover;
+    border-radius: 1rem;
+    overflow: hidden;
+  }
+
   /* Default unified page transition (peer routes / lateral navigation) */
   ::view-transition-old(.page-transition) {
     animation:
-      140ms ease-out both vt-fade reverse,
-      140ms ease-out both vt-drop-out;
+      110ms ease-out both vt-fade reverse,
+      110ms ease-out both vt-drop-out;
   }
 
   ::view-transition-new(.page-transition) {
     animation:
-      220ms var(--ease-fluid) 70ms both vt-fade,
-      300ms var(--ease-fluid) both vt-lift-in;
+      190ms var(--ease-fluid) 35ms both vt-fade,
+      230ms var(--ease-fluid) both vt-lift-in;
   }
 
   /* Directional forward navigation (drilling deeper: list -> detail -> sub-view) */
   ::view-transition-old(.nav-forward) {
-    --vt-slide-offset: -36px;
+    --vt-slide-offset: -28px;
     animation:
-      140ms ease-in both vt-fade reverse,
-      280ms var(--ease-fluid) both vt-slide-x reverse;
+      120ms ease-out both vt-fade reverse,
+      210ms var(--ease-fluid) both vt-slide-x reverse;
   }
 
   ::view-transition-new(.nav-forward) {
-    --vt-slide-offset: 36px;
+    --vt-slide-offset: 28px;
     animation:
-      210ms var(--ease-fluid) 80ms both vt-fade,
-      320ms var(--ease-fluid) both vt-slide-x;
+      190ms var(--ease-fluid) 35ms both vt-fade,
+      240ms var(--ease-fluid) both vt-slide-x;
   }
 
   /* Directional back navigation (returning to parent view) */
   ::view-transition-old(.nav-back) {
-    --vt-slide-offset: 36px;
+    --vt-slide-offset: 28px;
     animation:
-      140ms ease-in both vt-fade reverse,
-      280ms var(--ease-fluid) both vt-slide-x reverse;
+      120ms ease-out both vt-fade reverse,
+      210ms var(--ease-fluid) both vt-slide-x reverse;
   }
 
   ::view-transition-new(.nav-back) {
-    --vt-slide-offset: -36px;
+    --vt-slide-offset: -28px;
     animation:
-      210ms var(--ease-fluid) 80ms both vt-fade,
-      320ms var(--ease-fluid) both vt-slide-x;
+      190ms var(--ease-fluid) 35ms both vt-fade,
+      240ms var(--ease-fluid) both vt-slide-x;
   }
 
   /* Suspense loading skeleton -> real content handoff */
   ::view-transition-old(.skeleton-exit) {
-    animation: 150ms ease-out both vt-skeleton-out;
+    animation: 120ms ease-out both vt-skeleton-out;
   }
 }
 
@@ -328,7 +343,9 @@ body {
   }
 }
 
-/* Delayed gentle fade-in for loading skeletons so cached/instant navigations never flash */
+/* Gentle fade-in for loading skeletons only when View Transitions are unavailable.
+   With View Transitions active, delaying opacity causes the browser to snapshot an
+   invisible frame and flash black before the skeleton appears. */
 @keyframes skeleton-reveal {
   from {
     opacity: 0;
@@ -338,9 +355,11 @@ body {
   }
 }
 
-.skeleton-delay-enter {
-  @media (prefers-reduced-motion: no-preference) {
-    animation: skeleton-reveal 0.2s var(--ease-fluid) 80ms backwards;
+@supports not (view-transition-name: none) {
+  .skeleton-delay-enter {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: skeleton-reveal 0.16s var(--ease-fluid) backwards;
+    }
   }
 }
 
@@ -400,7 +419,7 @@ dialog::backdrop {
 }
 
 /* Shimmer loading skeleton */
-@keyframes flux-shimmer {
+@keyframes dex-shimmer {
   0% {
     background-position: -200% 0;
   }
@@ -419,7 +438,7 @@ dialog::backdrop {
       rgba(255, 255, 255, 0.03) 75%
     );
     background-size: 200% 100%;
-    animation: flux-shimmer 1.8s ease-in-out infinite;
+    animation: dex-shimmer 1.8s ease-in-out infinite;
   }
 }
 

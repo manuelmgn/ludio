@@ -21,6 +21,7 @@ import { PageContainer, PageHeader } from "@/components/ui/PageShell"
 import { searchGames, type SearchGameItem } from "@/lib/api/games"
 import { GAME_TYPE_ORDER, GAME_TYPE_STYLES, type GameType } from "@/lib/game-types"
 import { GameCard } from "@/components/ui/GameCard"
+import { PageLoadingShell } from "@/components/ui/PageLoadingShell"
 
 type SortOption = "relevance" | "release_desc" | "release_asc" | "rating_desc" | "title_asc"
 type TypeFilterOption = "all" | GameType
@@ -76,7 +77,7 @@ function SearchContent() {
   useEffect(() => {
     const timer = setTimeout(() => {
       try {
-        const saved = localStorage.getItem("flux_recent_searches")
+        const saved = localStorage.getItem("dex_recent_searches")
         if (saved) {
           setRecentSearches(JSON.parse(saved))
         }
@@ -94,7 +95,7 @@ function SearchContent() {
       setRecentSearches((prev) => {
         const filtered = prev.filter((s) => s.toLowerCase() !== trimmed.toLowerCase())
         const next = [trimmed, ...filtered].slice(0, 6)
-        localStorage.setItem("flux_recent_searches", JSON.stringify(next))
+        localStorage.setItem("dex_recent_searches", JSON.stringify(next))
         return next
       })
     } catch {
@@ -104,7 +105,7 @@ function SearchContent() {
 
   const clearRecentSearches = () => {
     try {
-      localStorage.removeItem("flux_recent_searches")
+      localStorage.removeItem("dex_recent_searches")
       setRecentSearches([])
     } catch {
       // Ignore
@@ -699,11 +700,7 @@ function SearchContent() {
 export default function SearchPage() {
   return (
     <Suspense
-      fallback={
-        <div className="p-12 text-zinc-400 text-center font-mono text-xs">
-          Cargando busca...
-        </div>
-      }
+      fallback={<PageLoadingShell variant="search" label="Cargando busca..." />}
     >
       <SearchContent />
     </Suspense>

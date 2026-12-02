@@ -1,3 +1,4 @@
+import { ViewTransition } from "react"
 import { notFound } from "next/navigation"
 import Image from "next/image"
 import Link from "next/link"
@@ -34,51 +35,31 @@ export default async function PlaythroughPage({ params }: PlaythroughPageProps) 
 
   const user = await requireAuthenticatedUser()
 
-  const game = await prisma.game.findUnique({
-    where: { id },
-  })
-  if (!game) {
-    notFound()
-  }
-
-  const libraryEntry = await prisma.libraryEntry.findUnique({
-    where: {
-      userId_gameId: {
-        userId: user.id,
-        gameId: id,
+  const [game, libraryEntry, customPlatforms, stores, plans] = await Promise.all([
+    prisma.game.findUnique({
+      where: { id },
+    }),
+    prisma.libraryEntry.findUnique({
+      where: {
+        userId_gameId: {
+          userId: user.id,
+          gameId: id,
+        },
       },
-    },
-    include: {
-      playthroughs: {
-        orderBy: { createdAt: "desc" },
-        include: {
-          purchaseStore: true,
-          saleStore: true,
-          plan: true,
-          journalEntries: {
-            orderBy: { createdAt: "desc" },
+      include: {
+        playthroughs: {
+          orderBy: { createdAt: "desc" },
+          include: {
+            purchaseStore: true,
+            saleStore: true,
+            plan: true,
+            journalEntries: {
+              orderBy: { createdAt: "desc" },
+            },
           },
         },
       },
-    },
-  })
-
-  if (!libraryEntry) {
-    notFound()
-  }
-
-  const totalPlaythroughs = libraryEntry.playthroughs.length
-  const currentIndex = libraryEntry.playthroughs.findIndex((p) => p.id === playthroughId)
-  if (currentIndex === -1) {
-    notFound()
-  }
-
-  const playthrough = libraryEntry.playthroughs[currentIndex]
-  const playthroughNumber = totalPlaythroughs - currentIndex
-  const statusMeta = STATUS_META[playthrough.status]
-  const dateLabel = formatPlaythroughDateLabel(playthrough.startDate, playthrough.endDate)
-
-  const [customPlatforms, stores, plans] = await Promise.all([
+    }),
     prisma.customPlatform.findMany({
       where: { userId: user.id },
       orderBy: { name: "asc" },
@@ -96,6 +77,21 @@ export default async function PlaythroughPage({ params }: PlaythroughPageProps) 
       orderBy: { name: "asc" },
     }),
   ])
+
+  if (!game || !libraryEntry) {
+    notFound()
+  }
+
+  const totalPlaythroughs = libraryEntry.playthroughs.length
+  const currentIndex = libraryEntry.playthroughs.findIndex((p) => p.id === playthroughId)
+  if (currentIndex === -1) {
+    notFound()
+  }
+
+  const playthrough = libraryEntry.playthroughs[currentIndex]
+  const playthroughNumber = totalPlaythroughs - currentIndex
+  const statusMeta = STATUS_META[playthrough.status]
+  const dateLabel = formatPlaythroughDateLabel(playthrough.startDate, playthrough.endDate)
 
   const customPlatformNames = sortAlphabetically(customPlatforms.map((p) => p.name))
   const storeOptions = sortByNameAlphabetically(stores.map((s) => ({ id: s.id, name: s.name })))
@@ -172,20 +168,25 @@ export default async function PlaythroughPage({ params }: PlaythroughPageProps) 
             <Link
               href={`/games/${id}`}
               transitionTypes={["nav-back"]}
-              className="w-12 h-16 rounded-xl overflow-hidden shrink-0 ring-1 ring-white/15 bg-[#0c0c14] relative"
+              className="shrink-0"
             >
-              {game.coverUrl ? (
-                <Image
-                  src={game.coverUrl}
-                  alt={game.title}
-                  fill
-                  className="object-cover"
-                />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center bg-purple-950/60">
-                  <Gamepad2 className="w-5 h-5 text-primary-hover/70" aria-hidden="true" />
+              <ViewTransition name={`game-cover-${game.id}`} share="game-cover-morph" default="none">
+                <div className="w-12 h-16 rounded-xl overflow-hidden ring-1 ring-white/15 bg-[#0c0c14] relative">
+                  {game.coverUrl ? (
+                    <Image
+                      src={game.coverUrl}
+                      alt={game.title}
+                      fill
+                      sizes="48px"
+                      className="object-cover"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center bg-purple-950/60">
+                      <Gamepad2 className="w-5 h-5 text-primary-hover/70" aria-hidden="true" />
+                    </div>
+                  )}
                 </div>
-              )}
+              </ViewTransition>
             </Link>
 
             <div className="min-w-0 space-y-1">

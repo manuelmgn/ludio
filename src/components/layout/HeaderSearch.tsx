@@ -22,6 +22,7 @@ import {
   type UnifiedLibraryHit,
 } from "@/lib/api/games"
 import { StatusBadge } from "@/components/ui/StatusBadge"
+import { notifyNavigationStart } from "@/components/layout/NavigationProgress"
 
 const DEBOUNCE_MS = 260
 
@@ -136,6 +137,7 @@ export function HeaderSearch() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     const trimmed = query.trim()
+    notifyNavigationStart()
     if (trimmed.length >= 2) {
       router.push(`/search?q=${encodeURIComponent(trimmed)}`)
       collapse()
@@ -261,6 +263,7 @@ export function HeaderSearch() {
                         src={igdbImageSize(item.coverUrl, "cover_small")!}
                         alt={item.title}
                         fill
+                        sizes="36px"
                         className="object-cover"
                       />
                     ) : (
@@ -321,6 +324,7 @@ export function HeaderSearch() {
                         src={igdbImageSize(game.coverUrl, "cover_small")!}
                         alt={game.title}
                         fill
+                        sizes="36px"
                         className="object-cover"
                       />
                     ) : (

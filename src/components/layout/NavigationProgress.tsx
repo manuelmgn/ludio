@@ -3,9 +3,19 @@
 import { useEffect, useRef, useState } from "react"
 import { usePathname, useSearchParams } from "next/navigation"
 
-const SHOW_DELAY_MS = 120
-const FINISH_HIDE_DELAY_MS = 240
+const SHOW_DELAY_MS = 80
+const FINISH_HIDE_DELAY_MS = 180
 const FAILSAFE_TIMEOUT_MS = 12000
+const NAV_START_EVENT = "app:nav-start"
+
+/**
+ * Notify the global progress bar when initiating a programmatic `router.push()`.
+ */
+export function notifyNavigationStart() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(NAV_START_EVENT))
+  }
+}
 
 type ProgressPhase = "idle" | "loading" | "finishing"
 
@@ -151,10 +161,12 @@ export function NavigationProgress() {
 
     document.addEventListener("click", handleClick, true)
     window.addEventListener("popstate", handlePopState)
+    window.addEventListener(NAV_START_EVENT, startNavigation)
 
     return () => {
       document.removeEventListener("click", handleClick, true)
       window.removeEventListener("popstate", handlePopState)
+      window.removeEventListener(NAV_START_EVENT, startNavigation)
       clearAllTimers()
     }
   }, [])

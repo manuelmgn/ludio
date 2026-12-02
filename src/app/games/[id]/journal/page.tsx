@@ -31,29 +31,30 @@ export default async function JournalPage({ params }: JournalPageProps) {
 
   const user = await requireAuthenticatedUser()
 
-  const game = await prisma.game.findUnique({
-    where: { id },
-  })
-
-  if (!game) return notFound()
-
-  const libraryEntry = await prisma.libraryEntry.findUnique({
-    where: {
-      userId_gameId: {
-        userId: user.id,
-        gameId: id,
+  const [game, libraryEntry] = await Promise.all([
+    prisma.game.findUnique({
+      where: { id },
+    }),
+    prisma.libraryEntry.findUnique({
+      where: {
+        userId_gameId: {
+          userId: user.id,
+          gameId: id,
+        },
       },
-    },
-    include: {
-      journalEntry: {
-        include: {
-          images: {
-            orderBy: { createdAt: "desc" },
+      include: {
+        journalEntry: {
+          include: {
+            images: {
+              orderBy: { createdAt: "desc" },
+            },
           },
         },
       },
-    },
-  })
+    }),
+  ])
+
+  if (!game) return notFound()
 
   if (!libraryEntry) {
     return (

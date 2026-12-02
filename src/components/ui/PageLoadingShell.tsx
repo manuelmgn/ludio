@@ -18,7 +18,7 @@ interface PageLoadingShellProps {
 }
 
 /**
- * Unified loading skeleton system for all Flux routes (existing and future).
+ * Unified loading skeleton system for all Dex routes (existing and future).
  * - Wrapped in `<ViewTransition exit="skeleton-exit" default="none">` so the skeleton
  *   hands off smoothly to the real page content when Suspense resolves.
  * - Uses `skeleton-delay-enter` (80ms delay) so cached/fast navigations never flash.
@@ -90,11 +90,15 @@ function GenericSkeleton() {
 
 function HomeSkeleton() {
   return (
-    <div className="w-full max-w-5xl flex flex-col items-center gap-6 py-4">
+    <div className="w-full max-w-6xl flex flex-col items-center gap-6 py-4">
       <div className="h-7 w-44 rounded-full skeleton-shimmer" />
-      <div className="h-16 sm:h-20 w-64 sm:w-80 rounded-2xl skeleton-shimmer" />
-      <div className="h-14 w-full max-w-2xl rounded-2xl skeleton-shimmer" />
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 w-full mt-6">
+      <div className="h-16 sm:h-24 w-64 sm:w-80 rounded-2xl skeleton-shimmer" />
+      <div className="h-12 w-full max-w-xl rounded-xl skeleton-shimmer" />
+      <div className="flex items-center gap-3 mt-1">
+        <div className="h-11 w-36 rounded-xl skeleton-shimmer" />
+        <div className="h-11 w-40 rounded-xl skeleton-shimmer" />
+      </div>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-5 w-full mt-10">
         {[1, 2, 3, 4].map((i) => (
           <GlassPanel key={i} variant="card" className="p-2.5 flex flex-col gap-3">
             <div className="w-full aspect-[3/4] rounded-xl skeleton-shimmer" />
@@ -140,15 +144,20 @@ function LibrarySkeleton() {
 
 function SearchSkeleton() {
   return (
-    <div className="w-full max-w-6xl flex flex-col items-center">
-      <div className="h-6 w-36 rounded-full skeleton-shimmer mb-4" />
-      <div className="h-10 w-44 rounded-xl skeleton-shimmer mb-2" />
-      <div className="h-4 w-72 rounded skeleton-shimmer mb-8" />
-      <GlassPanel className="w-full max-w-2xl mb-8 p-2.5">
-        <div className="h-11 w-full rounded-xl skeleton-shimmer" />
-      </GlassPanel>
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 w-full">
-        {Array.from({ length: 12 }).map((_, i) => (
+    <div className="w-full max-w-6xl flex flex-col gap-6">
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center gap-3">
+          <div className="h-10 w-10 rounded-xl skeleton-shimmer" />
+          <div className="h-8 w-36 rounded-xl skeleton-shimmer" />
+          <div className="h-5 w-24 rounded-full skeleton-shimmer" />
+        </div>
+        <div className="h-4 w-80 max-w-full rounded skeleton-shimmer" />
+      </div>
+      <div className="w-full p-2 rounded-2xl liquid-glass-pill">
+        <div className="h-[42px] w-full rounded-xl skeleton-shimmer" />
+      </div>
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 w-full">
+        {Array.from({ length: 10 }).map((_, i) => (
           <GlassPanel key={i} variant="card" className="p-2.5 flex flex-col gap-2.5">
             <div className="w-full aspect-[3/4] rounded-xl skeleton-shimmer" />
             <div className="h-3.5 w-3/4 rounded skeleton-shimmer" />
@@ -161,17 +170,17 @@ function SearchSkeleton() {
 
 function DashboardSkeleton() {
   return (
-    <div className="w-full max-w-6xl flex flex-col gap-6">
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="h-11 w-11 rounded-2xl skeleton-shimmer" />
+    <div className="w-full max-w-6xl flex flex-col gap-7">
+      <GlassPanel variant="elevated" className="p-5 sm:p-6 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <div className="h-16 w-16 rounded-2xl skeleton-shimmer shrink-0" />
           <div className="flex flex-col gap-2">
             <div className="h-7 w-44 rounded-lg skeleton-shimmer" />
             <div className="h-3.5 w-56 rounded skeleton-shimmer" />
           </div>
         </div>
-        <div className="h-9 w-28 rounded-xl skeleton-shimmer" />
-      </div>
+        <div className="h-9 w-28 rounded-xl skeleton-shimmer hidden sm:block" />
+      </GlassPanel>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {Array.from({ length: 4 }).map((_, i) => (
@@ -196,7 +205,7 @@ function DashboardSkeleton() {
 
 function DetailSkeleton() {
   return (
-    <div className="w-full max-w-5xl flex flex-col gap-7">
+    <div className="w-full max-w-6xl flex flex-col gap-7">
       <div className="flex items-center justify-between">
         <div className="h-5 w-36 rounded-lg skeleton-shimmer" />
         <div className="h-5 w-24 rounded-lg skeleton-shimmer" />
@@ -290,23 +299,25 @@ function SettingsSkeleton() {
   return (
     <div className="w-full max-w-6xl flex flex-col gap-6">
       <div className="flex items-center gap-3">
-        <div className="h-11 w-11 rounded-2xl skeleton-shimmer" />
+        <div className="h-10 w-10 rounded-xl skeleton-shimmer" />
         <div className="flex flex-col gap-2">
           <div className="h-7 w-40 rounded-lg skeleton-shimmer" />
           <div className="h-3.5 w-64 rounded skeleton-shimmer" />
         </div>
       </div>
-      {[1, 2, 3].map((i) => (
-        <GlassPanel key={i} className="p-6 flex flex-col gap-4">
-          <div className="h-5 w-44 rounded-lg skeleton-shimmer" />
-          <div className="h-11 w-full rounded-xl skeleton-shimmer" />
-          <div className="flex flex-wrap gap-2">
-            <div className="h-8 w-24 rounded-xl skeleton-shimmer" />
-            <div className="h-8 w-28 rounded-xl skeleton-shimmer" />
-            <div className="h-8 w-20 rounded-xl skeleton-shimmer" />
-          </div>
-        </GlassPanel>
-      ))}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+        {[1, 2, 3, 4].map((i) => (
+          <GlassPanel key={i} className="p-6 flex flex-col gap-4">
+            <div className="h-5 w-44 rounded-lg skeleton-shimmer" />
+            <div className="h-11 w-full rounded-xl skeleton-shimmer" />
+            <div className="flex flex-wrap gap-2">
+              <div className="h-8 w-24 rounded-xl skeleton-shimmer" />
+              <div className="h-8 w-28 rounded-xl skeleton-shimmer" />
+              <div className="h-8 w-20 rounded-xl skeleton-shimmer" />
+            </div>
+          </GlassPanel>
+        ))}
+      </div>
     </div>
   )
 }

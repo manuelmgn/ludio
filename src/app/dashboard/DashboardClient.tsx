@@ -1,5 +1,6 @@
 "use client"
 
+import { ViewTransition } from "react"
 import Link from "next/link"
 import Image from "next/image"
 import {
@@ -344,20 +345,29 @@ export function DashboardClient({ user, stats, signOutAction }: DashboardClientP
                     <Link
                       href={`/games/${entry.game.id}`}
                       transitionTypes={["nav-forward"]}
-                      className="w-16 h-20 rounded-xl overflow-hidden bg-[#0c0c14] relative shrink-0 ring-1 ring-white/[0.08]"
+                      className="shrink-0"
                     >
-                      {entry.game.coverUrl ? (
-                        <Image
-                          src={entry.game.coverUrl}
-                          alt={entry.game.title}
-                          fill
-                          className="object-cover group-hover:scale-105 transition-transform duration-300"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-purple-950 to-[#11111a] p-1">
-                          <Gamepad2 className="w-5 h-5 text-primary-hover/60" aria-hidden="true" />
+                      <ViewTransition
+                        name={`game-cover-${entry.game.id}`}
+                        share="game-cover-morph"
+                        default="none"
+                      >
+                        <div className="w-16 h-20 rounded-xl overflow-hidden bg-[#0c0c14] relative ring-1 ring-white/[0.08]">
+                          {entry.game.coverUrl ? (
+                            <Image
+                              src={entry.game.coverUrl}
+                              alt={entry.game.title}
+                              fill
+                              sizes="64px"
+                              className="object-cover group-hover:scale-105 transition-transform duration-300"
+                            />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-purple-950 to-[#11111a] p-1">
+                              <Gamepad2 className="w-5 h-5 text-primary-hover/60" aria-hidden="true" />
+                            </div>
+                          )}
                         </div>
-                      )}
+                      </ViewTransition>
                     </Link>
 
                     <div className="flex flex-col flex-1 min-w-0">

@@ -21,30 +21,30 @@ export default async function CanvasPage({ params }: CanvasPageProps) {
 
   const user = await requireAuthenticatedUser()
 
-  const game = await prisma.game.findUnique({
-    where: { id: gameId },
-  })
-
-  if (!game) return notFound()
-
-  const libraryEntry = await prisma.libraryEntry.findUnique({
-    where: {
-      userId_gameId: {
-        userId: user.id,
-        gameId: gameId,
+  const [game, libraryEntry] = await Promise.all([
+    prisma.game.findUnique({
+      where: { id: gameId },
+    }),
+    prisma.libraryEntry.findUnique({
+      where: {
+        userId_gameId: {
+          userId: user.id,
+          gameId: gameId,
+        },
       },
-    },
-    include: {
-      game: true,
-      gameCanvas: {
-        include: {
-          images: {
-            orderBy: { createdAt: "desc" },
+      include: {
+        gameCanvas: {
+          include: {
+            images: {
+              orderBy: { createdAt: "desc" },
+            },
           },
         },
       },
-    },
-  })
+    }),
+  ])
+
+  if (!game) return notFound()
 
   if (!libraryEntry) {
     return (
@@ -85,7 +85,7 @@ export default async function CanvasPage({ params }: CanvasPageProps) {
         >
           <ArrowLeft className="w-4 h-4" aria-hidden="true" />
           <span>
-            Volver ao xogo: <strong className="text-zinc-200">{libraryEntry.game.title}</strong>
+            Volver ao xogo: <strong className="text-zinc-200">{game.title}</strong>
           </span>
         </Link>
 
@@ -104,17 +104,17 @@ export default async function CanvasPage({ params }: CanvasPageProps) {
             <Palette className="w-5 h-5" aria-hidden="true" />
           </span>
           <h1 className="text-2xl sm:text-3xl font-display font-bold text-white tracking-tight">
-            Canvas: {libraryEntry.game.title}
+            Canvas: {game.title}
           </h1>
-          {libraryEntry.game.firstReleaseDate && (
+          {game.firstReleaseDate && (
             <span className="text-xs font-mono text-zinc-300 bg-white/[0.05] border border-white/10 px-2.5 py-0.5 rounded-full">
-              {libraryEntry.game.firstReleaseDate.getFullYear()}
+              {game.firstReleaseDate.getFullYear()}
             </span>
           )}
-          {libraryEntry.game.igdbRating !== null && (
+          {game.igdbRating !== null && (
             <span className="inline-flex items-center gap-1 text-xs font-mono text-amber-300 bg-amber-950/40 border border-amber-500/30 px-2.5 py-0.5 rounded-full">
               <Star className="w-3 h-3 fill-amber-400 text-amber-400" aria-hidden="true" />
-              <span>{libraryEntry.game.igdbRating}</span>
+              <span>{game.igdbRating}</span>
             </span>
           )}
         </div>
@@ -126,7 +126,7 @@ export default async function CanvasPage({ params }: CanvasPageProps) {
       <CanvasEditor
         libraryEntryId={libraryEntry.id}
         gameId={libraryEntry.gameId}
-        gameTitle={libraryEntry.game.title}
+        gameTitle={game.title}
         initialContent={initialContent}
         images={images}
       />
