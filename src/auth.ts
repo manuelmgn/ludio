@@ -8,7 +8,7 @@ import { authConfig } from "./auth.config"
 // so login timing cannot reveal whether an account is registered.
 const DUMMY_HASH = bcrypt.hashSync("timing-equalizer", 10)
 
-export const { handlers, auth, signIn, signOut } = NextAuth({
+export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
   ...authConfig,
   // No adapter: credentials + JWT sessions never persist Account/Session rows
   session: { strategy: "jwt" },

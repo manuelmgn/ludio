@@ -49,3 +49,16 @@ describe("authorized callback", () => {
     expect(callAuthorized("/games/123/journal", true)).toBe(true)
   })
 })
+
+describe("jwt callback", () => {
+  it("updates token name on session update trigger", async () => {
+    const jwt = authConfig.callbacks?.jwt
+    expect(jwt).toBeDefined()
+    const updated = await jwt!({
+      token: { id: "u1", name: "old_name", email: "u@example.com" },
+      trigger: "update",
+      session: { user: { name: "new_name" } },
+    } as never)
+    expect(updated?.name).toBe("new_name")
+  })
+})

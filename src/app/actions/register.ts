@@ -2,13 +2,15 @@
 
 import { prisma } from "@/lib/prisma"
 import { rateLimit } from "@/lib/rate-limit"
+import {
+  USERNAME_REGEX,
+  MIN_PASSWORD_LENGTH,
+  MAX_PASSWORD_LENGTH,
+} from "@/lib/validation"
 import bcrypt from "bcryptjs"
 import { redirect } from "next/navigation"
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-const USERNAME_REGEX = /^[a-zA-Z0-9_-]{3,20}$/
-const MIN_PASSWORD_LENGTH = 8
-const MAX_PASSWORD_LENGTH = 72 // bcrypt truncates beyond 72 bytes
 
 export async function registerUser(prevState: unknown, formData: FormData) {
   const email = (formData.get("email") as string | null)?.trim().toLowerCase() ?? ""

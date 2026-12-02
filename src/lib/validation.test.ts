@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import {
   isPlaythroughStatus,
   isPrivacyLevel,
+  isValidUsername,
   normalizeDateString,
   normalizePrice,
   normalizeRating,
@@ -79,5 +80,20 @@ describe("normalizeDateString", () => {
     expect(normalizeDateString("not a date")).toBeNull()
     expect(normalizeDateString("")).toBeNull()
     expect(normalizeDateString(null)).toBeNull()
+  })
+})
+
+describe("isValidUsername", () => {
+  it("accepts valid 3-20 alphanumeric/underscore/hyphen usernames", () => {
+    expect(isValidUsername("abc")).toBe(true)
+    expect(isValidUsername("Player_01-x")).toBe(true)
+    expect(isValidUsername("a".repeat(20))).toBe(true)
+  })
+
+  it("rejects too short, too long, or invalid characters", () => {
+    expect(isValidUsername("ab")).toBe(false)
+    expect(isValidUsername("a".repeat(21))).toBe(false)
+    expect(isValidUsername("user name")).toBe(false)
+    expect(isValidUsername("user@name")).toBe(false)
   })
 })

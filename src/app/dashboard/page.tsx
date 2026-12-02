@@ -1,4 +1,4 @@
-import { auth, signOut } from "@/auth"
+import { signOut } from "@/auth"
 import { prisma } from "@/lib/prisma"
 import { requireAuthenticatedUser } from "@/lib/auth-user"
 import { DashboardClient } from "./DashboardClient"
@@ -35,7 +35,7 @@ export interface UserStats {
 }
 
 export default async function DashboardPage() {
-  const [session, user] = await Promise.all([auth(), requireAuthenticatedUser()])
+  const user = await requireAuthenticatedUser()
 
   let stats: UserStats = {
     totalGames: 0,
@@ -161,7 +161,7 @@ export default async function DashboardPage() {
 
   return (
     <DashboardClient
-      user={session?.user}
+      user={{ name: user.username, email: user.email }}
       stats={stats}
       signOutAction={handleSignOut}
     />

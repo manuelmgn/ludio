@@ -32,11 +32,14 @@ export const authConfig = {
 
       return true
     },
-    jwt({ token, user }) {
+    jwt({ token, user, trigger, session }) {
       if (user) {
         token.id = user.id
         token.name = user.name
         token.email = user.email
+      }
+      if (trigger === "update" && typeof session?.user?.name === "string" && session.user.name.trim()) {
+        token.name = session.user.name.trim()
       }
       return token
     },

@@ -3,8 +3,16 @@ import { PrivacyLevel, PlaythroughStatus } from "@generated/prisma/enums"
 export const PLAYTHROUGH_STATUSES = Object.values(PlaythroughStatus) as string[]
 export const PRIVACY_LEVELS = Object.values(PrivacyLevel) as string[]
 
+export const USERNAME_REGEX = /^[a-zA-Z0-9_-]{3,20}$/
+export const MIN_PASSWORD_LENGTH = 8
+export const MAX_PASSWORD_LENGTH = 72 // bcrypt truncates beyond 72 bytes
+
 const MAX_TEXT_LENGTH = 10_000
 const MAX_PRICE = 1_000_000
+
+export function isValidUsername(value: string): boolean {
+  return USERNAME_REGEX.test(value)
+}
 
 /** Clamps a rating to the 0–5 range; returns null for non-finite input. */
 export function normalizeRating(value: number | null | undefined): number | null {
