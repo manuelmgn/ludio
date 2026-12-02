@@ -20,8 +20,9 @@ RUN npx prisma generate
 FROM prisma-gen AS init
 COPY prisma/migrations ./prisma/migrations
 COPY prisma/seed.ts ./prisma/seed.ts
+COPY prisma/init.ts ./prisma/init.ts
 COPY src/lib/default-data.ts ./src/lib/default-data.ts
-CMD ["sh", "-c", "npx prisma migrate deploy && npm run db:seed"]
+CMD ["npm", "run", "db:init"]
 
 # 4. Build de Next.js (standalone) reutilizando node_modules sin copiarlos
 FROM prisma-gen AS builder
