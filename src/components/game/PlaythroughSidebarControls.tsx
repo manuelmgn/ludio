@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useTransition } from "react"
+import { useState, useTransition, useId } from "react"
 import { useRouter } from "next/navigation"
 import { Pencil, Check, X, Trash2, AlertTriangle, Loader2, Euro, Layers } from "lucide-react"
 import type { PlaythroughStatus } from "@generated/prisma/enums"
@@ -12,6 +12,7 @@ import {
 import {
   STANDARD_PLATFORMS,
   STATUS_META,
+  formatCurrency,
   sortAlphabetically,
   sortByNameAlphabetically,
 } from "@/lib/game-utils"
@@ -213,6 +214,8 @@ export function PlaythroughDetailsCard({
   customPlatforms,
 }: PlaythroughDetailsCardProps) {
   const router = useRouter()
+  const { language, t } = useLanguage()
+  const formId = useId()
   const [isEditing, setIsEditing] = useState(false)
   const [acquisitionMode, setAcquisitionMode] = useState<"price" | "plan">(
     playthrough.includedInPlan ? "plan" : "price"
@@ -305,14 +308,14 @@ export function PlaythroughDetailsCard({
   }
 
   const inputClass =
-    "w-full rounded-xl border border-white/10 bg-[#0b0b12]/90 px-2.5 py-1.5 text-xs text-zinc-100 outline-none focus:border-primary/60"
+    "w-full rounded-xl border border-white/10 bg-[#0b0b12]/90 px-2.5 py-1.5 text-xs text-zinc-100 focus:outline-2 focus:outline-transparent focus:border-primary/60"
 
   if (isEditing) {
     return (
       <GlassPanel className="p-5 border-primary/35">
         <div className="flex items-center justify-between mb-3.5">
           <h3 className="text-xs font-mono uppercase tracking-wider text-purple-200">
-            Editar partida
+            {t("edit_playthrough")}
           </h3>
           <button
             type="button"
@@ -320,30 +323,34 @@ export function PlaythroughDetailsCard({
             className="text-xs text-zinc-400 hover:text-white inline-flex items-center gap-1 cursor-pointer"
           >
             <X className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Cancelar</span>
+            <span>{t("cancel")}</span>
           </button>
         </div>
 
         {error && (
-          <div className="p-2.5 mb-3 bg-rose-500/10 border border-rose-500/30 rounded-xl text-rose-200 text-xs">
+          <div role="alert" className="p-2.5 mb-3 bg-rose-500/10 border border-rose-500/30 rounded-xl text-rose-200 text-xs">
             {error}
           </div>
         )}
 
         <form onSubmit={handleSave} className="flex flex-col gap-3 text-xs">
           <div className="flex flex-col gap-1">
-            <label className="text-[11px] text-zinc-400">Estado</label>
-            <select name="status" defaultValue={playthrough.status} className={inputClass}>
-              <option value="PLAYING">Xogando</option>
-              <option value="COMPLETED">Completado</option>
-              <option value="ON_HOLD">En Pausa</option>
-              <option value="ABANDONED">Abandonado</option>
+            <label htmlFor={`${formId}-status`} className="text-[11px] text-zinc-400">
+              {t("status_label")}
+            </label>
+            <select id={`${formId}-status`} name="status" defaultValue={playthrough.status} className={inputClass}>
+              <option value="PLAYING">{t("status_playing")}</option>
+              <option value="COMPLETED">{t("status_completed")}</option>
+              <option value="ON_HOLD">{t("status_on_hold")}</option>
+              <option value="ABANDONED">{t("status_abandoned")}</option>
             </select>
           </div>
 
           <div className="flex flex-col gap-1">
-            <label className="text-[11px] text-zinc-400">Plataforma</label>
-            <select name="platform" defaultValue={playthrough.platform} className={inputClass}>
+            <label htmlFor={`${formId}-platform`} className="text-[11px] text-zinc-400">
+              {t("platform_label")}
+            </label>
+            <select id={`${formId}-platform`} name="platform" defaultValue={playthrough.platform} className={inputClass}>
               {allPlatforms.map((p) => (
                 <option key={p} value={p}>
                   {p}
@@ -354,8 +361,11 @@ export function PlaythroughDetailsCard({
 
           <div className="grid grid-cols-2 gap-2">
             <div className="flex flex-col gap-1">
-              <label className="text-[11px] text-zinc-400">Inicio</label>
+              <label htmlFor={`${formId}-start`} className="text-[11px] text-zinc-400">
+                {t("start_date")}
+              </label>
               <input
+                id={`${formId}-start`}
                 type="date"
                 name="startDate"
                 defaultValue={playthrough.startDate || ""}
@@ -363,8 +373,11 @@ export function PlaythroughDetailsCard({
               />
             </div>
             <div className="flex flex-col gap-1">
-              <label className="text-[11px] text-zinc-400">Fin</label>
+              <label htmlFor={`${formId}-end`} className="text-[11px] text-zinc-400">
+                {t("end_date")}
+              </label>
               <input
+                id={`${formId}-end`}
                 type="date"
                 name="endDate"
                 defaultValue={playthrough.endDate || ""}
@@ -388,7 +401,7 @@ export function PlaythroughDetailsCard({
                 }`}
               >
                 <Euro className="w-3 h-3" aria-hidden="true" />
-                <span>Compra / Venda</span>
+                <span>{t("acquisition_price_tab")}</span>
               </button>
               <button
                 type="button"
@@ -402,21 +415,25 @@ export function PlaythroughDetailsCard({
                 }`}
               >
                 <Layers className="w-3 h-3" aria-hidden="true" />
-                <span>Incluído nun plan</span>
+                <span>{t("acquisition_plan_tab")}</span>
               </button>
             </div>
 
             {acquisitionMode === "plan" ? (
               <div className="flex flex-col gap-1.5">
-                <label className="text-[11px] font-mono uppercase tracking-wider text-purple-200">
-                  Plan de subscrición (opcional)
+                <label
+                  htmlFor={`${formId}-plan`}
+                  className="text-[11px] font-mono uppercase tracking-wider text-purple-200"
+                >
+                  {t("plan_label")}
                 </label>
                 <select
+                  id={`${formId}-plan`}
                   name="planId"
                   defaultValue={playthrough.planId || ""}
                   className={inputClass}
                 >
-                  <option value="">Sen especificar (calquera plan)</option>
+                  <option value="">{t("select_plan_optional")}</option>
                   {sortedPlans.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.name}
@@ -424,13 +441,13 @@ export function PlaythroughDetailsCard({
                   ))}
                 </select>
                 <p className="text-[11px] text-zinc-400 leading-relaxed">
-                  Marcarase como xogado dentro dun plan de subscrición sen contabilizar prezo.
+                  {t("plan_included_hint")}
                 </p>
               </div>
             ) : (
               <>
                 <span className="text-[11px] font-mono uppercase tracking-wider text-amber-300">
-                  Compra
+                  {t("purchase_label")}
                 </span>
                 <div className="grid grid-cols-2 gap-2">
                   <input
@@ -438,16 +455,18 @@ export function PlaythroughDetailsCard({
                     step="0.01"
                     min="0"
                     name="purchasePrice"
-                    placeholder="Prezo (€)"
+                    placeholder={t("price_label")}
+                    aria-label={`${t("purchase_label")} ${t("price_label")}`}
                     defaultValue={playthrough.purchasePrice ?? ""}
                     className={inputClass}
                   />
                   <select
                     name="purchaseStoreId"
+                    aria-label={`${t("purchase_label")} ${t("store_label")}`}
                     defaultValue={playthrough.purchaseStoreId || ""}
                     className={inputClass}
                   >
-                    <option value="">Tenda...</option>
+                    <option value="">{t("select_store")}</option>
                     {sortedStores.map((s) => (
                       <option key={s.id} value={s.id}>
                         {s.name}
@@ -458,12 +477,13 @@ export function PlaythroughDetailsCard({
                 <input
                   type="date"
                   name="purchaseDate"
+                  aria-label={`${t("purchase_label")} ${t("date_label")}`}
                   defaultValue={playthrough.purchaseDate || ""}
                   className={inputClass}
                 />
 
                 <span className="text-[11px] font-mono uppercase tracking-wider text-emerald-300 pt-1">
-                  Venda
+                  {t("sale_label")}
                 </span>
                 <div className="grid grid-cols-2 gap-2">
                   <input
@@ -471,16 +491,18 @@ export function PlaythroughDetailsCard({
                     step="0.01"
                     min="0"
                     name="salePrice"
-                    placeholder="Prezo (€)"
+                    placeholder={t("price_label")}
+                    aria-label={`${t("sale_label")} ${t("price_label")}`}
                     defaultValue={playthrough.salePrice ?? ""}
                     className={inputClass}
                   />
                   <select
                     name="saleStoreId"
+                    aria-label={`${t("sale_label")} ${t("store_label")}`}
                     defaultValue={playthrough.saleStoreId || ""}
                     className={inputClass}
                   >
-                    <option value="">Tenda...</option>
+                    <option value="">{t("select_store")}</option>
                     {sortedStores.map((s) => (
                       <option key={s.id} value={s.id}>
                         {s.name}
@@ -491,6 +513,7 @@ export function PlaythroughDetailsCard({
                 <input
                   type="date"
                   name="saleDate"
+                  aria-label={`${t("sale_label")} ${t("date_label")}`}
                   defaultValue={playthrough.saleDate || ""}
                   className={inputClass}
                 />
@@ -502,12 +525,12 @@ export function PlaythroughDetailsCard({
             {isPending ? (
               <>
                 <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-                <span>Gardando...</span>
+                <span>{t("saving")}</span>
               </>
             ) : (
               <>
                 <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Gardar cambios</span>
+                <span>{t("save")}</span>
               </>
             )}
           </Button>
@@ -522,7 +545,7 @@ export function PlaythroughDetailsCard({
       <GlassPanel className="p-5 flex flex-col gap-3.5">
         <div className="flex items-center justify-between">
           <h3 className="text-xs font-mono uppercase tracking-wider text-zinc-400">
-            Información da partida
+            {t("edit_playthrough")}
           </h3>
           <button
             type="button"
@@ -530,30 +553,30 @@ export function PlaythroughDetailsCard({
             className="inline-flex items-center gap-1 text-xs font-mono text-primary-hover hover:text-white transition-colors cursor-pointer"
           >
             <Pencil className="w-3 h-3" aria-hidden="true" />
-            <span>Editar</span>
+            <span>{t("canvas_edit")}</span>
           </button>
         </div>
 
         <dl className="flex flex-col gap-2.5 text-xs">
           <div className="flex justify-between pb-2 border-b border-white/[0.06]">
-            <dt className="text-zinc-500">Estado</dt>
+            <dt className="text-zinc-400">{t("status_label")}</dt>
             <dd className="text-zinc-100 font-medium inline-flex items-center gap-1.5">
               <span className={`w-1.5 h-1.5 rounded-full ${meta.dot}`} />
-              <span>{meta.label}</span>
+              <span>{t(meta.i18nKey)}</span>
             </dd>
           </div>
           <div className="flex justify-between pb-2 border-b border-white/[0.06]">
-            <dt className="text-zinc-500">Plataforma</dt>
+            <dt className="text-zinc-400">{t("platform_label")}</dt>
             <dd className="text-zinc-200">{playthrough.platform}</dd>
           </div>
           <div className="flex justify-between pb-2 border-b border-white/[0.06]">
-            <dt className="text-zinc-500">Inicio</dt>
+            <dt className="text-zinc-400">{t("start_date")}</dt>
             <dd className="font-mono text-zinc-200">{playthrough.startDate || "—"}</dd>
           </div>
           <div className="flex justify-between">
-            <dt className="text-zinc-500">Fin</dt>
+            <dt className="text-zinc-400">{t("end_date")}</dt>
             <dd className="font-mono text-zinc-200">
-              {playthrough.endDate || (playthrough.status === "PLAYING" ? "En curso" : "—")}
+              {playthrough.endDate || (playthrough.status === "PLAYING" ? t("status_playing") : "—")}
             </dd>
           </div>
         </dl>
@@ -567,7 +590,7 @@ export function PlaythroughDetailsCard({
               playthrough.includedInPlan ? "text-purple-300" : "text-amber-300/90"
             }`}
           >
-            {playthrough.includedInPlan ? "Plan de subscrición" : "Compra e venda"}
+            {playthrough.includedInPlan ? t("acquisition_plan_tab") : t("acquisition_price_tab")}
           </h3>
           {!playthrough.includedInPlan &&
             playthrough.purchasePrice == null &&
@@ -577,7 +600,7 @@ export function PlaythroughDetailsCard({
                 onClick={openEditMode}
                 className="text-[11px] font-mono text-zinc-400 hover:text-white cursor-pointer"
               >
-                + Engadir
+                + {t("canvas_edit")}
               </button>
             )}
         </div>
@@ -586,17 +609,16 @@ export function PlaythroughDetailsCard({
           <div className="flex items-center justify-between gap-2 text-xs">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-purple-500/15 border border-purple-400/30 text-purple-100 font-medium">
               <Layers className="w-3.5 h-3.5 text-purple-300" aria-hidden="true" />
-              <span>{playthrough.planName || "Incluído nun plan"}</span>
+              <span>{playthrough.planName || t("included_in_plan_unspecified")}</span>
             </span>
-            <span className="text-[11px] font-mono text-zinc-500">Sen prezo</span>
           </div>
         ) : (
           <div className="flex flex-col gap-2.5 text-xs">
             <div className="flex items-start justify-between">
               <div>
-                <div className="text-zinc-400">Compra</div>
+                <div className="text-zinc-400">{t("purchase_label")}</div>
                 {(playthrough.purchaseStoreName || playthrough.purchaseDate) && (
-                  <div className="text-[11px] text-zinc-500">
+                  <div className="text-[11px] text-zinc-400">
                     {[playthrough.purchaseStoreName, playthrough.purchaseDate]
                       .filter(Boolean)
                       .join(" · ")}
@@ -604,13 +626,15 @@ export function PlaythroughDetailsCard({
                 )}
               </div>
               <span className="font-mono text-zinc-100 tabular-nums">
-                {playthrough.purchasePrice != null ? `${playthrough.purchasePrice.toFixed(2)}€` : "—"}
+                {playthrough.purchasePrice != null
+                  ? formatCurrency(playthrough.purchasePrice, language)
+                  : "—"}
               </span>
             </div>
 
             <div className="flex items-start justify-between pt-2 border-t border-white/[0.06]">
               <div>
-                <div className="text-zinc-400">Venda</div>
+                <div className="text-zinc-400">{t("sale_label")}</div>
                 {(playthrough.saleStoreName || playthrough.saleDate) && (
                   <div className="text-[11px] text-zinc-500">
                     {[playthrough.saleStoreName, playthrough.saleDate].filter(Boolean).join(" · ")}
@@ -619,12 +643,12 @@ export function PlaythroughDetailsCard({
               </div>
               <span
                 className={`font-mono tabular-nums ${
-                  playthrough.salePrice != null ? "text-emerald-300" : "text-zinc-500"
+                  playthrough.salePrice != null ? "text-emerald-300" : "text-zinc-400"
                 }`}
               >
                 {playthrough.salePrice != null
-                  ? `${playthrough.salePrice.toFixed(2)}€`
-                  : "Non vendida"}
+                  ? formatCurrency(playthrough.salePrice, language)
+                  : "—"}
               </span>
             </div>
 

@@ -118,11 +118,20 @@ export function LibraryFilter({
 
   const counts = useMemo(() => {
     const total = entries.length
-    const playing = entries.filter((e) => e.playthroughs.some((p) => p.status === "PLAYING")).length
-    const completed = entries.filter((e) => e.playthroughs.some((p) => p.status === "COMPLETED")).length
-    const onHold = entries.filter((e) => e.playthroughs.some((p) => p.status === "ON_HOLD")).length
-    const abandoned = entries.filter((e) => e.playthroughs.some((p) => p.status === "ABANDONED")).length
-    const wish = entries.filter((e) => e.playthroughs.length === 0).length
+    let playing = 0
+    let completed = 0
+    let onHold = 0
+    let abandoned = 0
+    let wish = 0
+
+    for (const e of entries) {
+      const latestStatus = e.playthroughs[0]?.status ?? "WISH"
+      if (latestStatus === "PLAYING") playing++
+      else if (latestStatus === "COMPLETED") completed++
+      else if (latestStatus === "ON_HOLD") onHold++
+      else if (latestStatus === "ABANDONED") abandoned++
+      else wish++
+    }
 
     return { total, playing, completed, onHold, abandoned, wish }
   }, [entries])
@@ -176,10 +185,9 @@ export function LibraryFilter({
         }
       }
 
-      if (activeTab === "WISH") {
-        if (entry.playthroughs.length !== 0) return false
-      } else if (activeTab !== "ALL") {
-        if (!entry.playthroughs.some((p) => p.status === activeTab)) return false
+      const latestStatus = entry.playthroughs[0]?.status ?? "WISH"
+      if (activeTab !== "ALL" && latestStatus !== activeTab) {
+        return false
       }
 
       if (selectedPlatform !== "ALL") {

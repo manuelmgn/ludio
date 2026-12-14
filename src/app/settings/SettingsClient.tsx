@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useTransition } from "react"
+import { useState, useTransition, useRef, useEffect } from "react"
 import {
   Settings,
   Globe,
@@ -88,6 +88,17 @@ export function SettingsClient({
 
   const [isExporting, setIsExporting] = useState(false)
   const [exportError, setExportError] = useState<string | null>(null)
+  const platformTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const storeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const planTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (platformTimerRef.current) clearTimeout(platformTimerRef.current)
+      if (storeTimerRef.current) clearTimeout(storeTimerRef.current)
+      if (planTimerRef.current) clearTimeout(planTimerRef.current)
+    }
+  }, [])
 
   const handleExportData = async () => {
     setIsExporting(true)
@@ -121,6 +132,7 @@ export function SettingsClient({
     e.preventDefault()
     if (!platformName.trim()) return
 
+    if (platformTimerRef.current) clearTimeout(platformTimerRef.current)
     setMessage(null)
     startTransition(async () => {
       try {
@@ -131,7 +143,7 @@ export function SettingsClient({
             sortByNameAlphabetically([...prev, { id: result.data.id, name: result.data.name }])
           )
           setPlatformName("")
-          setTimeout(() => setMessage(null), 3000)
+          platformTimerRef.current = setTimeout(() => setMessage(null), 3000)
         } else {
           setMessage({ type: "error", text: result.error || t("platform_add_error") })
         }
@@ -162,6 +174,7 @@ export function SettingsClient({
     e.preventDefault()
     if (!storeName.trim()) return
 
+    if (storeTimerRef.current) clearTimeout(storeTimerRef.current)
     setStoreMessage(null)
     startStoreTransition(async () => {
       try {
@@ -179,7 +192,7 @@ export function SettingsClient({
             ])
           )
           setStoreName("")
-          setTimeout(() => setStoreMessage(null), 3000)
+          storeTimerRef.current = setTimeout(() => setStoreMessage(null), 3000)
         } else {
           setStoreMessage({ type: "error", text: result.error || t("store_add_error") })
         }
@@ -210,6 +223,7 @@ export function SettingsClient({
     e.preventDefault()
     if (!planName.trim()) return
 
+    if (planTimerRef.current) clearTimeout(planTimerRef.current)
     setPlanMessage(null)
     startPlanTransition(async () => {
       try {
@@ -227,7 +241,7 @@ export function SettingsClient({
             ])
           )
           setPlanName("")
-          setTimeout(() => setPlanMessage(null), 3000)
+          planTimerRef.current = setTimeout(() => setPlanMessage(null), 3000)
         } else {
           setPlanMessage({ type: "error", text: result.error || t("plan_add_error") })
         }

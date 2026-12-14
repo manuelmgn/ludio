@@ -1,6 +1,6 @@
 "use client"
 
-import { ViewTransition } from "react"
+import { ViewTransition, useState } from "react"
 import { useFormStatus } from "react-dom"
 import Link from "next/link"
 import Image from "next/image"
@@ -50,6 +50,7 @@ interface DashboardClientProps {
 
 export function DashboardClient({ user, stats, signOutAction }: DashboardClientProps) {
   const { language, t } = useLanguage()
+  const [failedCovers, setFailedCovers] = useState<Record<string, true>>({})
 
   const completionPct =
     stats.totalGames > 0 ? Math.round((stats.completedCount / stats.totalGames) * 100) : 0
@@ -359,13 +360,16 @@ export function DashboardClient({ user, stats, signOutAction }: DashboardClientP
                         default="none"
                       >
                         <div className="w-16 h-20 rounded-xl overflow-hidden bg-[#0c0c14] relative ring-1 ring-white/[0.08]">
-                          {entry.game.coverUrl ? (
+                          {entry.game.coverUrl && !failedCovers[entry.game.id] ? (
                             <Image
                               src={entry.game.coverUrl}
                               alt={entry.game.title}
                               fill
                               sizes="64px"
                               className="object-cover group-hover:scale-105 transition-transform duration-300"
+                              onError={() =>
+                                setFailedCovers((prev) => ({ ...prev, [entry.game.id]: true }))
+                              }
                             />
                           ) : (
                             <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-purple-950 to-[#11111a] p-1">

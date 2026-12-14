@@ -13,6 +13,7 @@ import {
 } from "lucide-react"
 import { prisma } from "@/lib/prisma"
 import { requireAuthenticatedUser } from "@/lib/auth-user"
+import { getServerI18n } from "@/lib/i18n-server"
 import { GlassPanel } from "@/components/ui/GlassPanel"
 import { buttonVariants } from "@/components/ui/Button"
 import { PageContainer } from "@/components/ui/PageShell"
@@ -29,7 +30,10 @@ interface JournalPageProps {
 export default async function JournalPage({ params }: JournalPageProps) {
   const { id } = await params
 
-  const user = await requireAuthenticatedUser()
+  const [user, { t }] = await Promise.all([
+    requireAuthenticatedUser(),
+    getServerI18n(),
+  ])
 
   const [game, libraryEntry] = await Promise.all([
     prisma.game.findUnique({
@@ -94,7 +98,7 @@ export default async function JournalPage({ params }: JournalPageProps) {
           >
             <ArrowLeft className="w-4 h-4" aria-hidden="true" />
             <span>
-              Volver ao xogo: <strong className="text-zinc-200">{game.title}</strong>
+              {t("back_to_game")}: <strong className="text-zinc-200">{game.title}</strong>
             </span>
           </Link>
 
@@ -103,7 +107,7 @@ export default async function JournalPage({ params }: JournalPageProps) {
             className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider px-3.5 py-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-purple-200 border border-primary/30 transition-colors"
           >
             <Palette className="w-3.5 h-3.5 text-primary-hover" aria-hidden="true" />
-            <span>Abrir Canvas</span>
+            <span>{t("open_canvas")}</span>
           </Link>
         </div>
 
@@ -163,10 +167,10 @@ export default async function JournalPage({ params }: JournalPageProps) {
                       />
                       <div className="absolute top-2 right-2 bg-black/75 backdrop-blur-md px-2 py-0.5 rounded-md text-[10px] text-zinc-200 font-mono border border-white/15">
                         {image.privacyLevel === "PRIVATE"
-                          ? "Privado"
+                          ? t("privacy_private")
                           : image.privacyLevel === "FOLLOWERS"
-                          ? "Seguidores"
-                          : "Público"}
+                          ? t("privacy_followers")
+                          : t("privacy_public")}
                       </div>
                     </div>
                   ))}

@@ -189,6 +189,15 @@ export function CanvasEditor({
 
   const [textMessage, setTextMessage] = useState<{ type: "success" | "error"; text: string } | null>(null)
   const [imgMessage, setImgMessage] = useState<{ type: "success" | "error"; text: string } | null>(null)
+  const textMsgTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const imgMsgTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (textMsgTimerRef.current) clearTimeout(textMsgTimerRef.current)
+      if (imgMsgTimerRef.current) clearTimeout(imgMsgTimerRef.current)
+    }
+  }, [])
 
   const hasUnsavedChanges = content !== lastSavedContent
 
@@ -206,6 +215,7 @@ export function CanvasEditor({
     if (isSavingTextRef.current) return
     isSavingTextRef.current = true
     const contentToSave = content
+    if (textMsgTimerRef.current) clearTimeout(textMsgTimerRef.current)
     setTextMessage(null)
     startTransitionText(async () => {
       try {
@@ -214,7 +224,7 @@ export function CanvasEditor({
           setLastSavedContent(contentToSave)
           setTextMessage({ type: "success", text: t("save") + " ✓" })
           router.refresh()
-          setTimeout(() => setTextMessage(null), 3000)
+          textMsgTimerRef.current = setTimeout(() => setTextMessage(null), 3000)
         } else {
           setTextMessage({ type: "error", text: result.error || t("canvas_save_error") })
         }
@@ -278,6 +288,7 @@ export function CanvasEditor({
     e.preventDefault()
     if (!file) return
 
+    if (imgMsgTimerRef.current) clearTimeout(imgMsgTimerRef.current)
     setImgMessage(null)
     startTransitionImage(async () => {
       try {
@@ -291,7 +302,7 @@ export function CanvasEditor({
           const fileInput = document.getElementById("canvas-file-input") as HTMLInputElement | null
           if (fileInput) fileInput.value = ""
           setImages((prev) => [result.data as CanvasImage, ...prev])
-          setTimeout(() => setImgMessage(null), 3000)
+          imgMsgTimerRef.current = setTimeout(() => setImgMessage(null), 3000)
         } else {
           setImgMessage({ type: "error", text: result.error || t("canvas_upload_error") })
         }

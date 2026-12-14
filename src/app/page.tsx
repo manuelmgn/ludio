@@ -10,6 +10,7 @@ import {
 } from "lucide-react"
 import { prisma } from "@/lib/prisma"
 import { requireAuthenticatedUser } from "@/lib/auth-user"
+import { getServerI18n } from "@/lib/i18n-server"
 import { GlassPanel } from "@/components/ui/GlassPanel"
 import { GameCard } from "@/components/ui/GameCard"
 import { EmptyState } from "@/components/ui/PageShell"
@@ -18,7 +19,10 @@ import { buttonVariants } from "@/components/ui/Button"
 export const dynamic = "force-dynamic"
 
 export default async function HomePage() {
-  const user = await requireAuthenticatedUser()
+  const [user, { t }] = await Promise.all([
+    requireAuthenticatedUser(),
+    getServerI18n(),
+  ])
 
   const [libraryCount, recentEntries, totalGamesCount] = await Promise.all([
     prisma.libraryEntry.count({ where: { userId: user.id } }),
@@ -50,8 +54,8 @@ export default async function HomePage() {
           <Sparkles className="w-3.5 h-3.5 text-primary-hover" aria-hidden="true" />
           <span className="text-[11px] font-mono uppercase tracking-widest text-purple-200">
             {totalGamesCount > 0
-              ? `${totalGamesCount} xogos indexados`
-              : "Diario & Colección Gamer"}
+              ? `${totalGamesCount} ${totalGamesCount === 1 ? t("game_singular") : t("game_plural")}`
+              : t("hero_badge")}
           </span>
         </div>
 
@@ -60,7 +64,7 @@ export default async function HomePage() {
         </h1>
 
         <p className="max-w-2xl text-base sm:text-lg text-zinc-300/90 font-sans leading-relaxed mb-8">
-          O teu santuario persoal de videoxogos. Rexistra as túas partidas, anota estratexias no teu caderno e garda as túas memorias gamer para sempre.
+          {t("hero_description")}
         </p>
 
         {/* Action Buttons */}
@@ -70,7 +74,7 @@ export default async function HomePage() {
             className={buttonVariants({ variant: "primary", size: "lg" })}
           >
             <Library className="w-4 h-4" aria-hidden="true" />
-            <span>Biblioteca</span>
+            <span>{t("hero_cta_library")}</span>
             {libraryCount > 0 && (
               <span className="ml-0.5 px-2 py-0.5 rounded-full text-[11px] font-mono bg-black/25 text-purple-100 tabular-nums">
                 {libraryCount}
@@ -82,7 +86,7 @@ export default async function HomePage() {
             className={buttonVariants({ variant: "glass", size: "lg" })}
           >
             <Compass className="w-4 h-4 text-primary-hover" aria-hidden="true" />
-            <span>Explorar Xogos</span>
+            <span>{t("hero_cta_search")}</span>
           </Link>
         </div>
       </section>
@@ -95,14 +99,14 @@ export default async function HomePage() {
               <Gamepad2 className="w-4 h-4" aria-hidden="true" />
             </span>
             <h2 className="text-xl sm:text-2xl font-display font-semibold text-white tracking-tight">
-              {recentEntries.length > 0 ? "As túas partidas recentes" : "Descubre xogos en Dex"}
+              {recentEntries.length > 0 ? t("dashboard_recent") : t("hero_cta_search")}
             </h2>
           </div>
           <Link
             href={recentEntries.length > 0 ? "/library" : "/search"}
             className="inline-flex items-center gap-1 text-xs font-mono text-primary-hover hover:text-white transition-colors"
           >
-            <span>Ver todos</span>
+            <span>{recentEntries.length > 0 ? t("library") : t("search")}</span>
             <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
           </Link>
         </div>
@@ -127,7 +131,7 @@ export default async function HomePage() {
                       className="inline-flex items-center gap-1 text-primary-hover hover:text-white transition-colors"
                     >
                       <Palette className="w-3 h-3" aria-hidden="true" />
-                      <span>Canvas</span>
+                      <span>{t("canvas")}</span>
                     </Link>
                     <Link
                       href={`/games/${entry.game.id}/journal`}
@@ -135,7 +139,7 @@ export default async function HomePage() {
                       className="inline-flex items-center gap-1 text-zinc-400 hover:text-white transition-colors"
                     >
                       <BookOpen className="w-3 h-3" aria-hidden="true" />
-                      <span>Diario</span>
+                      <span>{t("journal")}</span>
                     </Link>
                   </div>
                 }
@@ -158,14 +162,14 @@ export default async function HomePage() {
         ) : (
           <EmptyState
             icon={<Gamepad2 className="w-6 h-6" aria-hidden="true" />}
-            title="Aínda non tes xogos na túa biblioteca."
-            description="Comeza buscando o teu xogo favorito desde a lupa da cabeceira ou explora o catálogo global."
+            title={t("library_empty")}
+            description={t("library_desc")}
             action={
               <Link
                 href="/search"
                 className={buttonVariants({ variant: "primary", size: "sm" })}
               >
-                <span>Buscar Xogos</span>
+                <span>{t("library_explore_cta")}</span>
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
               </Link>
             }
@@ -180,10 +184,10 @@ export default async function HomePage() {
             <Library className="w-5 h-5" aria-hidden="true" />
           </div>
           <h3 className="text-lg font-display font-semibold text-white tracking-tight">
-            Biblioteca Intelixente
+            {t("feature_library_title")}
           </h3>
           <p className="text-xs text-zinc-400 font-sans leading-relaxed">
-            Filtra en tempo real por Xogando, Completados, Desexados ou en Pausa. Valora do 1 ao 5 con estrelas e garda a plataforma e economía exacta de cada partida.
+            {t("feature_library_desc")}
           </p>
         </GlassPanel>
 
@@ -192,10 +196,10 @@ export default async function HomePage() {
             <Palette className="w-5 h-5" aria-hidden="true" />
           </div>
           <h3 className="text-lg font-display font-semibold text-white tracking-tight">
-            Caderno Canvas & Capturas
+            {t("feature_canvas_title")}
           </h3>
           <p className="text-xs text-zinc-400 font-sans leading-relaxed">
-            Un lenzo libre con formato Markdown para tomar apuntamentos de estratexia, códigos, listas de misións e subir capturas locais de pantalla.
+            {t("feature_canvas_desc")}
           </p>
         </GlassPanel>
 
@@ -204,32 +208,32 @@ export default async function HomePage() {
             <BookOpen className="w-5 h-5" aria-hidden="true" />
           </div>
           <h3 className="text-lg font-display font-semibold text-white tracking-tight">
-            Diario de Crónicas
+            {t("feature_journal_title")}
           </h3>
           <p className="text-xs text-zinc-400 font-sans leading-relaxed">
-            Inmortaliza as túas sesións de xogo con marcas temporais automáticas. Escribe as túas sensacións tras derrotar un xefe difícil ou rematar unha historia.
+            {t("feature_journal_desc")}
           </p>
         </GlassPanel>
       </section>
 
       {/* Footer */}
-      <footer className="w-full max-w-6xl py-6 border-t border-white/[0.08] flex flex-col sm:flex-row items-center justify-between text-xs text-zinc-500 font-mono gap-4">
+      <footer className="w-full max-w-6xl py-6 border-t border-white/[0.08] flex flex-col sm:flex-row items-center justify-between text-xs text-zinc-400 font-mono gap-4">
         <div className="flex items-center gap-2">
           <Gamepad2 className="w-3.5 h-3.5 text-primary-hover" aria-hidden="true" />
-          <span>DEX © 2026 — O teu santuario gamer</span>
+          <span>DEX © 2026 — {t("tagline")}</span>
         </div>
         <div className="flex items-center gap-5">
           <Link href="/library" className="hover:text-zinc-200 transition-colors">
-            Biblioteca
+            {t("library")}
           </Link>
           <Link href="/search" className="hover:text-zinc-200 transition-colors">
-            Buscar
+            {t("search")}
           </Link>
           <Link href="/dashboard" className="hover:text-zinc-200 transition-colors">
-            Panel de control
+            {t("dashboard")}
           </Link>
           <Link href="/settings" className="hover:text-zinc-200 transition-colors">
-            Axustes
+            {t("settings")}
           </Link>
         </div>
       </footer>

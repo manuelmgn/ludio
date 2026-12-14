@@ -15,6 +15,7 @@ import {
   STATUS_META,
   formatPlaythroughDateLabel,
 } from "@/lib/game-utils"
+import { useLanguage } from "@/contexts/LanguageContext"
 
 export interface PlaythroughSummaryItem {
   id: string
@@ -48,6 +49,7 @@ export function PlaythroughsWidget({
   stores,
   plans,
 }: PlaythroughsWidgetProps) {
+  const { t } = useLanguage()
   const [modalOpen, setModalOpen] = useState(false)
 
   if (playthroughs.length === 0) {
@@ -55,10 +57,10 @@ export function PlaythroughsWidget({
       <>
         <GlassPanel className="p-6 text-center flex flex-col items-center gap-3">
           <p className="text-sm text-zinc-200 font-medium">
-            Este xogo está na túa lista de Desexados
+            {t("filter_wish")}
           </p>
           <p className="text-xs text-zinc-400 max-w-md leading-relaxed">
-            Aínda non tes ningunha partida rexistrada. Cando comeces a xogalo, engade a túa primeira partida para levar o diario, a valoración e os prezos.
+            {t("playthrough_none")}
           </p>
           <Button
             type="button"
@@ -68,7 +70,7 @@ export function PlaythroughsWidget({
             className="mt-1"
           >
             <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Rexistrar primeira partida</span>
+            <span>{t("playthrough_new")}</span>
           </Button>
         </GlassPanel>
 
@@ -103,7 +105,7 @@ export function PlaythroughsWidget({
             className="inline-flex items-center gap-1 text-xs font-medium text-primary-hover hover:text-white transition-colors cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Nova partida</span>
+            <span>{t("playthrough_new")}</span>
           </button>
         </div>
 
@@ -111,6 +113,7 @@ export function PlaythroughsWidget({
           {playthroughs.map((pt) => {
             const meta = STATUS_META[pt.status] || {
               label: pt.status,
+              i18nKey: pt.status,
               dot: "bg-zinc-400",
             }
             const dateLabel = formatPlaythroughDateLabel(pt.startDate, pt.endDate)
@@ -126,19 +129,19 @@ export function PlaythroughsWidget({
                   <div className="flex items-center gap-2.5">
                     <span className={`w-2 h-2 rounded-full shrink-0 ${meta.dot}`} />
                     <span className="text-sm font-medium text-zinc-100 group-hover:text-white truncate">
-                      Partida #{pt.number} · {pt.platform}
+                      #{pt.number} · {pt.platform}
                     </span>
                   </div>
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pl-4.5 text-xs text-zinc-400">
-                    <span>{meta.label}</span>
+                    <span>{t(meta.i18nKey)}</span>
                     <span className="text-zinc-600">·</span>
-                    <span className="font-mono text-[11px] text-zinc-500">{dateLabel}</span>
+                    <span className="font-mono text-[11px] text-zinc-400">{dateLabel}</span>
                     {pt.includedInPlan && (
                       <>
                         <span className="text-zinc-600">·</span>
                         <span className="inline-flex items-center gap-1 text-[11px] font-mono text-purple-300">
                           <Layers className="w-3 h-3" aria-hidden="true" />
-                          <span>{pt.planName || "Plan"}</span>
+                          <span>{pt.planName || t("included_in_plan_badge")}</span>
                         </span>
                       </>
                     )}

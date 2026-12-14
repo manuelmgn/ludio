@@ -66,10 +66,12 @@ export function AddToLibraryModal({
   const platformId = `${idPrefix}-platform`
   const startDateId = `${idPrefix}-startDate`
   const endDateId = `${idPrefix}-endDate`
+  const planIdFieldId = `${idPrefix}-planId`
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [isPending, startTransition] = useTransition()
   const [status, setStatus] = useState<PlaythroughStatus>("PLAYING")
   const [selectedRating, setSelectedRating] = useState<number>(0)
+  const [reviewText, setReviewText] = useState("")
   const [showPricing, setShowPricing] = useState(false)
   const [acquisitionMode, setAcquisitionMode] = useState<"price" | "plan">("price")
   const [error, setError] = useState<string | null>(null)
@@ -139,7 +141,7 @@ export function AddToLibraryModal({
     const platform = (formData.get("platform") as string)?.trim()
     const startDate = (formData.get("startDate") as string)?.trim()
     const endDate = (formData.get("endDate") as string)?.trim()
-    const publicReview = (formData.get("publicReview") as string)?.trim()
+    const publicReview = status === "COMPLETED" ? reviewText.trim() : ""
 
     const isPlan = showPricing && acquisitionMode === "plan"
     const planId = (formData.get("planId") as string)?.trim()
@@ -222,6 +224,7 @@ export function AddToLibraryModal({
     }
     setStatus("PLAYING")
     setSelectedRating(0)
+    setReviewText("")
     setShowPricing(false)
     setAcquisitionMode("price")
     setError(null)
@@ -272,7 +275,7 @@ export function AddToLibraryModal({
           {/* Status */}
           <div className="flex flex-col gap-2">
             <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
-              Estado da partida
+              {t("status_label")}
             </span>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {statusOptions.map((opt) => {
@@ -301,7 +304,7 @@ export function AddToLibraryModal({
           {/* Platform */}
           <div className="flex flex-col gap-1.5">
             <label htmlFor={platformId} className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
-              Plataforma
+              {t("platform_label")}
             </label>
             <select
               id={platformId}
@@ -323,7 +326,7 @@ export function AddToLibraryModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="flex flex-col gap-1.5">
               <label htmlFor={startDateId} className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
-                Data de inicio (opcional)
+                {t("start_date")}
               </label>
               <input
                 id={startDateId}
@@ -335,7 +338,7 @@ export function AddToLibraryModal({
             </div>
             <div className="flex flex-col gap-1.5">
               <label htmlFor={endDateId} className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
-                Data de fin (opcional)
+                {t("end_date")}
               </label>
               <input
                 id={endDateId}
@@ -351,7 +354,7 @@ export function AddToLibraryModal({
           <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/[0.08] flex flex-col gap-3">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
-                Valoración desta partida (opcional)
+                {t("rating_label")}
               </span>
               {selectedRating > 0 && (
                 <span className="text-xs font-mono text-amber-300">{selectedRating}/5</span>
@@ -366,9 +369,12 @@ export function AddToLibraryModal({
             {status === "COMPLETED" && (
               <textarea
                 name="publicReview"
+                value={reviewText}
+                onChange={(e) => setReviewText(e.target.value)}
                 rows={2}
                 disabled={isPending}
-                placeholder="Opinión ou crítica rápida desta partida (opcional)..."
+                placeholder={t("review_placeholder")}
+                aria-label={t("review_textarea_aria")}
                 className={inputClass}
               />
             )}
@@ -391,7 +397,7 @@ export function AddToLibraryModal({
               ) : (
                 <Euro className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
               )}
-              <span>Prezo ou plan de subscrición (opcional)</span>
+              <span>{t("pricing_or_plan_toggle")}</span>
             </button>
 
             {showPricing && (
@@ -415,7 +421,7 @@ export function AddToLibraryModal({
                     }`}
                   >
                     <Euro className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Compra / Venda</span>
+                    <span>{t("acquisition_price_tab")}</span>
                   </button>
                   <button
                     type="button"
@@ -429,17 +435,20 @@ export function AddToLibraryModal({
                     }`}
                   >
                     <Layers className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Incluído nun plan</span>
+                    <span>{t("acquisition_plan_tab")}</span>
                   </button>
                 </div>
 
                 {acquisitionMode === "plan" ? (
                   <div className="space-y-2">
-                    <label className="text-[11px] font-mono text-purple-200 uppercase tracking-wider block">
-                      Plan de subscrición (opcional)
+                    <label
+                      htmlFor={planIdFieldId}
+                      className="text-[11px] font-mono text-purple-200 uppercase tracking-wider block"
+                    >
+                      {t("plan_label")}
                     </label>
-                    <select name="planId" disabled={isPending} className={inputClass}>
-                      <option value="">Sen especificar (calquera plan)</option>
+                    <select id={planIdFieldId} name="planId" disabled={isPending} className={inputClass}>
+                      <option value="">{t("select_plan_optional")}</option>
                       {sortedPlans.map((p) => (
                         <option key={p.id} value={p.id}>
                           {p.name}
@@ -447,56 +456,84 @@ export function AddToLibraryModal({
                       ))}
                     </select>
                     <p className="text-[11px] text-zinc-400 leading-relaxed">
-                      Marcarase como xogado dentro dun plan de subscrición sen contabilizar prezo.
+                      {t("plan_included_hint")}
                     </p>
                   </div>
                 ) : (
                   <>
                     <div className="space-y-1.5">
-                      <span className="text-[11px] font-mono text-zinc-400 uppercase tracking-wider">Compra</span>
+                      <span className="text-[11px] font-mono text-zinc-400 uppercase tracking-wider">
+                        {t("purchase_label")}
+                      </span>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                         <input
                           type="number"
                           step="0.01"
                           min="0"
                           name="purchasePrice"
-                          placeholder="Prezo (€)"
+                          placeholder={t("price_label")}
+                          aria-label={`${t("purchase_label")} ${t("price_label")}`}
                           disabled={isPending}
                           className={inputClass}
                         />
-                        <select name="purchaseStoreId" disabled={isPending} className={inputClass}>
-                          <option value="">Tenda...</option>
+                        <select
+                          name="purchaseStoreId"
+                          aria-label={`${t("purchase_label")} ${t("store_label")}`}
+                          disabled={isPending}
+                          className={inputClass}
+                        >
+                          <option value="">{t("select_store")}</option>
                           {sortedStores.map((s) => (
                             <option key={s.id} value={s.id}>
                               {s.name}
                             </option>
                           ))}
                         </select>
-                        <input type="date" name="purchaseDate" disabled={isPending} className={inputClass} />
+                        <input
+                          type="date"
+                          name="purchaseDate"
+                          aria-label={`${t("purchase_label")} ${t("date_label")}`}
+                          disabled={isPending}
+                          className={inputClass}
+                        />
                       </div>
                     </div>
 
                     <div className="space-y-1.5 pt-2.5 border-t border-white/[0.06]">
-                      <span className="text-[11px] font-mono text-zinc-400 uppercase tracking-wider">Venda</span>
+                      <span className="text-[11px] font-mono text-zinc-400 uppercase tracking-wider">
+                        {t("sale_label")}
+                      </span>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                         <input
                           type="number"
                           step="0.01"
                           min="0"
                           name="salePrice"
-                          placeholder="Prezo (€)"
+                          placeholder={t("price_label")}
+                          aria-label={`${t("sale_label")} ${t("price_label")}`}
                           disabled={isPending}
                           className={inputClass}
                         />
-                        <select name="saleStoreId" disabled={isPending} className={inputClass}>
-                          <option value="">Tenda...</option>
+                        <select
+                          name="saleStoreId"
+                          aria-label={`${t("sale_label")} ${t("store_label")}`}
+                          disabled={isPending}
+                          className={inputClass}
+                        >
+                          <option value="">{t("select_store")}</option>
                           {sortedStores.map((s) => (
                             <option key={s.id} value={s.id}>
                               {s.name}
                             </option>
                           ))}
                         </select>
-                        <input type="date" name="saleDate" disabled={isPending} className={inputClass} />
+                        <input
+                          type="date"
+                          name="saleDate"
+                          aria-label={`${t("sale_label")} ${t("date_label")}`}
+                          disabled={isPending}
+                          className={inputClass}
+                        />
                       </div>
                     </div>
                   </>
@@ -507,7 +544,7 @@ export function AddToLibraryModal({
 
           <div className="flex items-center justify-end gap-2 pt-3 border-t border-white/10">
             <Button type="button" variant="ghost" size="sm" onClick={onClose} disabled={isPending}>
-              Cancelar
+              {t("cancel")}
             </Button>
             <Button type="submit" size="sm" disabled={isPending}>
               {isPending ? (

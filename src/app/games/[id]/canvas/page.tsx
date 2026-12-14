@@ -3,6 +3,7 @@ import Link from "next/link"
 import { ArrowLeft, BookOpen, Palette, Star, ArrowRight } from "lucide-react"
 import { prisma } from "@/lib/prisma"
 import { requireAuthenticatedUser } from "@/lib/auth-user"
+import { getServerI18n } from "@/lib/i18n-server"
 import { GlassPanel } from "@/components/ui/GlassPanel"
 import { buttonVariants } from "@/components/ui/Button"
 import { PageContainer } from "@/components/ui/PageShell"
@@ -19,7 +20,10 @@ interface CanvasPageProps {
 export default async function CanvasPage({ params }: CanvasPageProps) {
   const { id: gameId } = await params
 
-  const user = await requireAuthenticatedUser()
+  const [user, { t }] = await Promise.all([
+    requireAuthenticatedUser(),
+    getServerI18n(),
+  ])
 
   const [game, libraryEntry] = await Promise.all([
     prisma.game.findUnique({
@@ -86,7 +90,7 @@ export default async function CanvasPage({ params }: CanvasPageProps) {
         >
           <ArrowLeft className="w-4 h-4" aria-hidden="true" />
           <span>
-            Volver ao xogo: <strong className="text-zinc-200">{game.title}</strong>
+            {t("back_to_game")}: <strong className="text-zinc-200">{game.title}</strong>
           </span>
         </Link>
 
@@ -95,7 +99,7 @@ export default async function CanvasPage({ params }: CanvasPageProps) {
           className="inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider px-3.5 py-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-purple-200 border border-primary/30 transition-colors"
         >
           <BookOpen className="w-3.5 h-3.5 text-primary-hover" aria-hidden="true" />
-          <span>Abrir Diario</span>
+          <span>{t("open_journal")}</span>
         </Link>
       </div>
 

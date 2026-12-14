@@ -1,6 +1,7 @@
 "use server"
 
 import { getAuthenticatedUser } from "@/lib/auth-user"
+import { getServerI18n } from "@/lib/i18n-server"
 import { prisma } from "@/lib/prisma"
 import { deleteLocalUpload, uploadImage } from "@/lib/storage"
 import { isPrivacyLevel, normalizeTextInput } from "@/lib/validation"
@@ -41,7 +42,8 @@ export async function addJournalEntry(libraryEntryId: string, formData: FormData
       uploadedUrl = await uploadImage(image)
     }
 
-    const dateStr = new Date().toLocaleString("gl-ES", {
+    const { locale } = await getServerI18n()
+    const dateStr = new Date().toLocaleString(locale, {
       dateStyle: "medium",
       timeStyle: "short",
     })

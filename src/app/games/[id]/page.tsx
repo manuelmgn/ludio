@@ -14,6 +14,7 @@ import {
 } from "lucide-react"
 import { prisma } from "@/lib/prisma"
 import { requireAuthenticatedUser } from "@/lib/auth-user"
+import { getServerI18n } from "@/lib/i18n-server"
 import { ReviewEditor } from "@/components/library/LibraryEntryControls"
 import { GlassPanel } from "@/components/ui/GlassPanel"
 import { GameHeroActions } from "@/components/game/AddToLibraryModal"
@@ -21,6 +22,7 @@ import { GameGallery, type GalleryImageItem } from "@/components/game/GameGaller
 import { PlaythroughsWidget } from "@/components/game/PlaythroughsWidget"
 import { syncGameMetadataIfMissing } from "@/lib/api/games"
 import {
+  formatCurrency,
   getShortPlatformName,
   sortAlphabetically,
   sortByNameAlphabetically,
@@ -44,9 +46,10 @@ function isMetadataStale(detailsSyncedAt: Date | null | undefined): boolean {
 export default async function GamePage({ params }: GamePageProps) {
   const { id } = await params
 
-  const [initialGame, user] = await Promise.all([
+  const [initialGame, user, { language, locale }] = await Promise.all([
     prisma.game.findUnique({ where: { id } }),
     requireAuthenticatedUser(),
+    getServerI18n(),
   ])
 
   const needsInitialSync = !initialGame || !initialGame.detailsSyncedAt
@@ -145,7 +148,7 @@ export default async function GamePage({ params }: GamePageProps) {
 
   const releaseYear = game.firstReleaseDate ? game.firstReleaseDate.getFullYear() : null
   const formattedReleaseDate = game.firstReleaseDate
-    ? game.firstReleaseDate.toLocaleDateString("gl-ES", {
+    ? game.firstReleaseDate.toLocaleDateString(locale, {
         day: "numeric",
         month: "short",
         year: "numeric",
@@ -535,7 +538,7 @@ export default async function GamePage({ params }: GamePageProps) {
                       Investido ({purchasesCount} {purchasesCount === 1 ? "compra" : "compras"})
                     </span>
                     <span className="font-mono text-zinc-200 tabular-nums">
-                      {totalSpent.toFixed(2)}€
+                      {formatCurrency(totalSpent, language)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
@@ -543,13 +546,14 @@ export default async function GamePage({ params }: GamePageProps) {
                       Recuperado ({salesCount} {salesCount === 1 ? "venda" : "vendas"})
                     </span>
                     <span className="font-mono text-emerald-300 tabular-nums">
-                      {totalEarned.toFixed(2)}€
+                      {formatCurrency(totalEarned, language)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between pt-2.5 border-t border-white/[0.07]">
                     <span className="text-zinc-300 font-medium">Custo neto</span>
                     <span className="font-mono font-semibold text-white tabular-nums">
-                      {netBalance > 0 ? `+${netBalance.toFixed(2)}€` : `${netBalance.toFixed(2)}€`}
+                      {netBalance > 0 ? "+" : ""}
+                      {formatCurrency(netBalance, language)}
                     </span>
                   </div>
                 </div>

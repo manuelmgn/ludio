@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState, useTransition } from "react"
+import { useEffect, useRef, useState, useTransition } from "react"
 import { User, KeyRound, Eye, EyeOff, Check, Mail } from "lucide-react"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { GlassPanel } from "@/components/ui/GlassPanel"
@@ -116,6 +116,15 @@ export function SettingsAccountSection({
     type: "success" | "error"
     text: string
   } | null>(null)
+  const usernameTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const passwordTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (usernameTimerRef.current) clearTimeout(usernameTimerRef.current)
+      if (passwordTimerRef.current) clearTimeout(passwordTimerRef.current)
+    }
+  }, [])
 
   useEffect(() => {
     if (hasInitialAccount) return
@@ -146,6 +155,7 @@ export function SettingsAccountSection({
     const trimmed = usernameInput.trim()
     if (!trimmed) return
 
+    if (usernameTimerRef.current) clearTimeout(usernameTimerRef.current)
     setUsernameFeedback(null)
     startUsernameTransition(async () => {
       const result = await updateUsername(trimmed)
@@ -153,7 +163,7 @@ export function SettingsAccountSection({
         setCurrentUsername(result.data.username)
         setUsernameInput(result.data.username)
         setUsernameFeedback({ type: "success", text: t("account_username_updated") })
-        setTimeout(() => setUsernameFeedback(null), 4000)
+        usernameTimerRef.current = setTimeout(() => setUsernameFeedback(null), 4000)
       } else {
         setUsernameFeedback({
           type: "error",
@@ -165,6 +175,7 @@ export function SettingsAccountSection({
 
   const handlePasswordSubmit = (e: React.FormEvent) => {
     e.preventDefault()
+    if (passwordTimerRef.current) clearTimeout(passwordTimerRef.current)
     setPasswordFeedback(null)
 
     if (!currentPassword || !newPassword || !confirmPassword) {
@@ -200,7 +211,7 @@ export function SettingsAccountSection({
         setNewPassword("")
         setConfirmPassword("")
         setPasswordFeedback({ type: "success", text: t("account_password_updated") })
-        setTimeout(() => setPasswordFeedback(null), 4000)
+        passwordTimerRef.current = setTimeout(() => setPasswordFeedback(null), 4000)
       } else {
         setPasswordFeedback({
           type: "error",

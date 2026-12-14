@@ -13,9 +13,9 @@ const baseStyles =
   "inline-flex items-center justify-center gap-2 rounded-xl font-sans font-medium transition-[transform,background-color,border-color,box-shadow,color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.97] disabled:opacity-45 disabled:pointer-events-none cursor-pointer"
 
 const sizes: Record<ButtonSize, string> = {
-  sm: "px-3.5 py-2 text-xs",
-  md: "px-4 py-2.5 text-sm",
-  lg: "px-6 py-3 text-sm",
+  sm: "min-h-[38px] sm:min-h-0 px-3.5 py-2 text-xs",
+  md: "min-h-[44px] sm:min-h-0 px-4 py-2.5 text-sm",
+  lg: "min-h-[44px] sm:min-h-0 px-6 py-3 text-sm",
 }
 
 const variants: Record<ButtonVariant, string> = {

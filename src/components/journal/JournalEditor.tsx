@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useTransition, useRef } from "react"
+import { useState, useTransition, useRef, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { PenLine, Save, CheckCircle2, AlertCircle } from "lucide-react"
 import { GlassPanel } from "@/components/ui/GlassPanel"
@@ -21,10 +21,18 @@ export function JournalEditor({ libraryEntryId }: JournalEditorProps) {
   const [content, setContent] = useState("")
   const [hasFile, setHasFile] = useState(false)
   const formRef = useRef<HTMLFormElement>(null)
+  const successTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (successTimerRef.current) clearTimeout(successTimerRef.current)
+    }
+  }, [])
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     if (!content.trim() && !hasFile) return
+    if (successTimerRef.current) clearTimeout(successTimerRef.current)
     setError(null)
     setSuccess(false)
 
@@ -40,7 +48,7 @@ export function JournalEditor({ libraryEntryId }: JournalEditorProps) {
           setHasFile(false)
           setSuccess(true)
           router.refresh()
-          setTimeout(() => setSuccess(false), 3000)
+          successTimerRef.current = setTimeout(() => setSuccess(false), 3000)
         } else {
           setError(result.error || t("journal_entry_save_error"))
         }
