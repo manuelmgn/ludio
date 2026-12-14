@@ -3,6 +3,7 @@ import {
   isPlaythroughStatus,
   isPrivacyLevel,
   isValidDateRange,
+  isValidEmail,
   isValidUsername,
   normalizeDateString,
   normalizePartialDateString,
@@ -10,6 +11,7 @@ import {
   normalizeRating,
   normalizeTextInput,
   parseOptionalPrice,
+  parsePrivacyLevel,
 } from "./validation"
 
 describe("normalizeRating", () => {
@@ -142,5 +144,29 @@ describe("isValidDateRange", () => {
 
   it("rejects endDate before startDate", () => {
     expect(isValidDateRange("2025-06-15", "2025-01-01")).toBe(false)
+  })
+})
+
+describe("isValidEmail", () => {
+  it("accepts standard email addresses", () => {
+    expect(isValidEmail("user@example.com")).toBe(true)
+    expect(isValidEmail("first.last+tag@sub.domain.org")).toBe(true)
+  })
+
+  it("rejects malformed email addresses", () => {
+    expect(isValidEmail("")).toBe(false)
+    expect(isValidEmail("not-an-email")).toBe(false)
+    expect(isValidEmail("user@domain")).toBe(false)
+    expect(isValidEmail("user @domain.com")).toBe(false)
+  })
+})
+
+describe("parsePrivacyLevel", () => {
+  it("returns valid privacy levels and falls back for invalid input", () => {
+    expect(parsePrivacyLevel("PUBLIC")).toBe("PUBLIC")
+    expect(parsePrivacyLevel("PRIVATE")).toBe("PRIVATE")
+    expect(parsePrivacyLevel("INVALID")).toBe("PRIVATE")
+    expect(parsePrivacyLevel(null)).toBe("PRIVATE")
+    expect(parsePrivacyLevel(undefined)).toBe("PRIVATE")
   })
 })

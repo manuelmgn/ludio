@@ -10,6 +10,7 @@ import {
 import { prisma } from "@/lib/prisma"
 import { requireAuthenticatedUser } from "@/lib/auth-user"
 import { getServerI18n } from "@/lib/i18n-server"
+import { GAME_SUBPAGE_SELECT } from "@/lib/prisma-selects"
 import { PRIVACY_I18N_KEY } from "@/lib/game-utils"
 import { GlassPanel } from "@/components/ui/GlassPanel"
 import { PageContainer } from "@/components/ui/PageShell"
@@ -35,6 +36,7 @@ export default async function JournalPage({ params }: JournalPageProps) {
   const [game, libraryEntry] = await Promise.all([
     prisma.game.findUnique({
       where: { id },
+      select: GAME_SUBPAGE_SELECT,
     }),
     prisma.libraryEntry.findUnique({
       where: {

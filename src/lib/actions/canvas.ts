@@ -1,26 +1,25 @@
 "use server"
 
-import { getAuthenticatedUser } from "@/lib/auth-user"
+import { requireActionUser, verifyOwnedLibraryEntry } from "@/lib/action-helpers"
 import { prisma } from "@/lib/prisma"
+import { revalidateGameSubpage } from "@/lib/revalidate"
 import { deleteLocalUpload, uploadImage } from "@/lib/storage"
-import { isPrivacyLevel, normalizeTextInput } from "@/lib/validation"
+import { normalizeTextInput, parsePrivacyLevel } from "@/lib/validation"
 import type { PrivacyLevel } from "@generated/prisma/enums"
-import { revalidatePath } from "next/cache"
+
+const FORBIDDEN_CANVAS_ERROR = "Non tes permisos para editar este canvas."
 
 export async function saveCanvasText(libraryEntryId: string, content: string) {
   try {
-    const user = await getAuthenticatedUser()
-    if (!user) {
-      return { success: false, error: "Debes iniciar sesión." }
-    }
-    const libraryEntry = await prisma.libraryEntry.findUnique({
-      where: { id: libraryEntryId },
-      select: { userId: true, gameId: true },
-    })
+    const authResult = await requireActionUser()
+    if (!authResult.ok) return { success: false, error: authResult.error }
 
-    if (!libraryEntry || libraryEntry.userId !== user.id) {
-      return { success: false, error: "Non tes permisos para editar este canvas." }
-    }
+    const ownership = await verifyOwnedLibraryEntry(
+      libraryEntryId,
+      authResult.user.id,
+      FORBIDDEN_CANVAS_ERROR
+    )
+    if (!ownership.ok) return { success: false, error: ownership.error }
 
     const normalizedContent = normalizeTextInput(content) ?? ""
 
@@ -33,8 +32,7 @@ export async function saveCanvasText(libraryEntryId: string, content: string) {
       },
     })
 
-    revalidatePath(`/games/${libraryEntry.gameId}/canvas`)
-    revalidatePath(`/games/${libraryEntry.gameId}`)
+    revalidateGameSubpage(ownership.entry.gameId, "canvas")
     return { success: true, data: canvas }
   } catch (error) {
     console.error("Error saving canvas text:", error)
@@ -49,19 +47,15 @@ export async function uploadAndSaveCanvasImage(
 ) {
   let uploadedUrl: string | null = null
   try {
-    const user = await getAuthenticatedUser()
-    if (!user) {
-      return { success: false, error: "Debes iniciar sesión." }
-    }
+    const authResult = await requireActionUser()
+    if (!authResult.ok) return { success: false, error: authResult.error }
 
-    const libraryEntry = await prisma.libraryEntry.findUnique({
-      where: { id: libraryEntryId },
-      select: { userId: true, gameId: true },
-    })
-
-    if (!libraryEntry || libraryEntry.userId !== user.id) {
-      return { success: false, error: "Non tes permisos para editar este canvas." }
-    }
+    const ownership = await verifyOwnedLibraryEntry(
+      libraryEntryId,
+      authResult.user.id,
+      FORBIDDEN_CANVAS_ERROR
+    )
+    if (!ownership.ok) return { success: false, error: ownership.error }
 
     const file = formData.get("file") as File | null
     if (!file || file.size === 0) {
@@ -69,14 +63,12 @@ export async function uploadAndSaveCanvasImage(
     }
 
     uploadedUrl = await uploadImage(file)
-    const safePrivacy = isPrivacyLevel(privacy) ? privacy : "PRIVATE"
+    const safePrivacy = parsePrivacyLevel(privacy)
 
     const canvas = await prisma.gameCanvas.upsert({
       where: { libraryEntryId },
       update: {},
-      create: {
-        libraryEntryId,
-      },
+      create: { libraryEntryId },
     })
 
     const image = await prisma.canvasImage.create({
@@ -87,8 +79,7 @@ export async function uploadAndSaveCanvasImage(
       },
     })
 
-    revalidatePath(`/games/${libraryEntry.gameId}/canvas`)
-    revalidatePath(`/games/${libraryEntry.gameId}`)
+    revalidateGameSubpage(ownership.entry.gameId, "canvas")
     return { success: true, data: image }
   } catch (error) {
     console.error("Error uploading canvas image:", error)
@@ -99,10 +90,9 @@ export async function uploadAndSaveCanvasImage(
 
 export async function deleteCanvasImage(imageId: string, libraryEntryId: string) {
   try {
-    const user = await getAuthenticatedUser()
-    if (!user) {
-      return { success: false, error: "Debes iniciar sesión." }
-    }
+    const authResult = await requireActionUser()
+    if (!authResult.ok) return { success: false, error: authResult.error }
+
     const image = await prisma.canvasImage.findUnique({
       where: { id: imageId },
       select: {
@@ -122,17 +112,14 @@ export async function deleteCanvasImage(imageId: string, libraryEntryId: string)
       return { success: false, error: "Imaxe non atopada." }
     }
 
-    if (image.canvas.libraryEntry.userId !== user.id) {
+    if (image.canvas.libraryEntry.userId !== authResult.user.id) {
       return { success: false, error: "Non tes permisos para eliminar esta imaxe." }
     }
 
-    await prisma.canvasImage.delete({
-      where: { id: imageId },
-    })
+    await prisma.canvasImage.delete({ where: { id: imageId } })
     await deleteLocalUpload(image.url)
 
-    revalidatePath(`/games/${image.canvas.libraryEntry.gameId}/canvas`)
-    revalidatePath(`/games/${image.canvas.libraryEntry.gameId}`)
+    revalidateGameSubpage(image.canvas.libraryEntry.gameId, "canvas")
     return { success: true }
   } catch (error) {
     console.error("Error deleting canvas image:", error)

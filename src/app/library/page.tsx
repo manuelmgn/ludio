@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma"
 import { requireAuthenticatedUser } from "@/lib/auth-user"
+import { GAME_CARD_SELECT } from "@/lib/prisma-selects"
 import { PageContainer } from "@/components/ui/PageShell"
 import { LibraryFilter, type LibraryEntryWithDetails } from "./LibraryFilter"
 
@@ -41,15 +42,7 @@ export default async function LibraryPage({
   const entries: LibraryEntryWithDetails[] = await prisma.libraryEntry.findMany({
     where: { userId: user.id },
     include: {
-      game: {
-        select: {
-          id: true,
-          title: true,
-          coverUrl: true,
-          firstReleaseDate: true,
-          igdbRating: true,
-        },
-      },
+      game: { select: GAME_CARD_SELECT },
       playthroughs: {
         select: {
           status: true,

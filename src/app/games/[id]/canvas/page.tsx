@@ -3,6 +3,7 @@ import { BookOpen, Palette } from "lucide-react"
 import { prisma } from "@/lib/prisma"
 import { requireAuthenticatedUser } from "@/lib/auth-user"
 import { getServerI18n } from "@/lib/i18n-server"
+import { GAME_SUBPAGE_SELECT } from "@/lib/prisma-selects"
 import { PageContainer } from "@/components/ui/PageShell"
 import { GameSubpageHeader, NotInLibraryState } from "@/components/game/GameSubpageHeader"
 import { CanvasEditor } from "./CanvasEditor"
@@ -26,6 +27,7 @@ export default async function CanvasPage({ params }: CanvasPageProps) {
   const [game, libraryEntry] = await Promise.all([
     prisma.game.findUnique({
       where: { id: gameId },
+      select: GAME_SUBPAGE_SELECT,
     }),
     prisma.libraryEntry.findUnique({
       where: {

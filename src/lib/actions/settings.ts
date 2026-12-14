@@ -1,10 +1,9 @@
 "use server"
 
+import { requireActionUser } from "@/lib/action-helpers"
 import { isPrismaUniqueConstraintError, prisma } from "@/lib/prisma"
-import { getAuthenticatedUser } from "@/lib/auth-user"
-import { sortByNameAlphabetically } from "@/lib/game-utils"
+import { revalidateSettingsPaths } from "@/lib/revalidate"
 import { MAX_ENTITY_NAME_LENGTH } from "@/lib/validation"
-import { revalidatePath } from "next/cache"
 
 // Default stores/plans are provisioned exclusively by `prisma/seed.ts`
 // (run via `npm run db:seed` locally or the dex-init container in Docker).
@@ -12,21 +11,6 @@ import { revalidatePath } from "next/cache"
 // and races across concurrent requests.
 
 // ==================== Custom Platforms ====================
-
-export async function getCustomPlatforms() {
-  try {
-    const user = await getAuthenticatedUser()
-    if (!user) return { success: false, data: [] }
-    const platforms = await prisma.customPlatform.findMany({
-      where: { userId: user.id },
-      orderBy: { name: "asc" },
-    })
-    return { success: true, data: sortByNameAlphabetically(platforms) }
-  } catch (error) {
-    console.error("Error fetching custom platforms:", error)
-    return { success: false, data: [] }
-  }
-}
 
 export async function addCustomPlatform(name: string) {
   const trimmed = typeof name === "string" ? name.trim() : ""
@@ -41,17 +25,13 @@ export async function addCustomPlatform(name: string) {
   }
 
   try {
-    const user = await getAuthenticatedUser()
-    if (!user) return { success: false, error: "Debes iniciar sesión." }
+    const authResult = await requireActionUser()
+    if (!authResult.ok) return { success: false, error: authResult.error }
 
-    // Check if a platform with the same name already exists for this user
     const existing = await prisma.customPlatform.findFirst({
       where: {
-        userId: user.id,
-        name: {
-          equals: trimmed,
-          mode: "insensitive",
-        },
+        userId: authResult.user.id,
+        name: { equals: trimmed, mode: "insensitive" },
       },
       select: { id: true },
     })
@@ -61,17 +41,15 @@ export async function addCustomPlatform(name: string) {
     }
 
     const platform = await prisma.customPlatform.create({
-      data: {
-        name: trimmed,
-        userId: user.id,
-      },
+      data: { name: trimmed, userId: authResult.user.id },
     })
 
-    revalidatePath("/settings")
-    revalidatePath("/library")
-
+    revalidateSettingsPaths()
     return { success: true, data: platform }
   } catch (error) {
+    if (isPrismaUniqueConstraintError(error)) {
+      return { success: false, error: "Esta plataforma xa existe." }
+    }
     console.error("Error adding custom platform:", error)
     return { success: false, error: "Ocorreu un erro ao engadir a plataforma." }
   }
@@ -79,21 +57,18 @@ export async function addCustomPlatform(name: string) {
 
 export async function deleteCustomPlatform(platformId: string) {
   try {
-    const user = await getAuthenticatedUser()
-    if (!user) return { success: false, error: "Debes iniciar sesión." }
+    const authResult = await requireActionUser()
+    if (!authResult.ok) return { success: false, error: authResult.error }
+
     const deleted = await prisma.customPlatform.deleteMany({
-      where: {
-        id: platformId,
-        userId: user.id,
-      },
+      where: { id: platformId, userId: authResult.user.id },
     })
 
     if (deleted.count === 0) {
       return { success: false, error: "Plataforma non atopada." }
     }
 
-    revalidatePath("/settings")
-    revalidatePath("/library")
+    revalidateSettingsPaths()
     return { success: true }
   } catch (error) {
     console.error("Error deleting custom platform:", error)
@@ -113,10 +88,6 @@ interface NamedEntity {
 }
 
 interface NamedEntityDelegate {
-  findMany(args: {
-    where: { OR: [{ isDefault: boolean }, { userId: string }] }
-    orderBy: { name: "asc" }
-  }): Promise<NamedEntity[]>
   findFirst(args: {
     where: Record<string, unknown>
   }): Promise<{ id: string } | null>
@@ -132,31 +103,12 @@ interface NamedEntityMessages {
   required: string
   alreadyExists: string
   addError: string
-  fetchError: string
   deleteDefaultError: string
   deleteError: string
   logPrefix: string
 }
 
 function createNamedEntityActions(delegate: NamedEntityDelegate, messages: NamedEntityMessages) {
-  async function getAll() {
-    try {
-      const user = await getAuthenticatedUser()
-      if (!user) return { success: false, data: [] }
-
-      const items = await delegate.findMany({
-        where: {
-          OR: [{ isDefault: true }, { userId: user.id }],
-        },
-        orderBy: { name: "asc" },
-      })
-      return { success: true, data: sortByNameAlphabetically(items) }
-    } catch (error) {
-      console.error(`${messages.logPrefix} fetch error:`, error)
-      return { success: false, data: [] }
-    }
-  }
-
   async function add(name: string) {
     const trimmed = typeof name === "string" ? name.trim() : ""
     if (!trimmed) {
@@ -170,13 +122,13 @@ function createNamedEntityActions(delegate: NamedEntityDelegate, messages: Named
     }
 
     try {
-      const user = await getAuthenticatedUser()
-      if (!user) return { success: false, error: "Debes iniciar sesión." }
+      const authResult = await requireActionUser()
+      if (!authResult.ok) return { success: false, error: authResult.error }
 
       const existing = await delegate.findFirst({
         where: {
           name: { equals: trimmed, mode: "insensitive" },
-          OR: [{ isDefault: true }, { userId: user.id }],
+          OR: [{ isDefault: true }, { userId: authResult.user.id }],
         },
       })
 
@@ -188,12 +140,11 @@ function createNamedEntityActions(delegate: NamedEntityDelegate, messages: Named
         data: {
           name: trimmed,
           isDefault: false,
-          userId: user.id,
+          userId: authResult.user.id,
         },
       })
 
-      revalidatePath("/settings")
-      revalidatePath("/library")
+      revalidateSettingsPaths()
       return { success: true, data: item }
     } catch (error) {
       if (isPrismaUniqueConstraintError(error)) {
@@ -206,15 +157,15 @@ function createNamedEntityActions(delegate: NamedEntityDelegate, messages: Named
 
   async function remove(id: string) {
     try {
-      const user = await getAuthenticatedUser()
-      if (!user) return { success: false, error: "Debes iniciar sesión." }
+      const authResult = await requireActionUser()
+      if (!authResult.ok) return { success: false, error: authResult.error }
 
       // Atomically delete only non-default (user-created) entries owned by the user
       const deleted = await delegate.deleteMany({
         where: {
           id,
           isDefault: false,
-          userId: user.id,
+          userId: authResult.user.id,
         },
       })
 
@@ -222,8 +173,7 @@ function createNamedEntityActions(delegate: NamedEntityDelegate, messages: Named
         return { success: false, error: messages.deleteDefaultError }
       }
 
-      revalidatePath("/settings")
-      revalidatePath("/library")
+      revalidateSettingsPaths()
       return { success: true }
     } catch (error) {
       console.error(`${messages.logPrefix} delete error:`, error)
@@ -231,7 +181,7 @@ function createNamedEntityActions(delegate: NamedEntityDelegate, messages: Named
     }
   }
 
-  return { getAll, add, remove }
+  return { add, remove }
 }
 
 const storeActions = createNamedEntityActions(
@@ -240,7 +190,6 @@ const storeActions = createNamedEntityActions(
     required: "O nome da tenda é obrigatorio.",
     alreadyExists: "Esta tenda xa existe.",
     addError: "Ocorreu un erro ao engadir a tenda.",
-    fetchError: "Error fetching stores",
     deleteDefaultError: "Non se pode eliminar unha tenda predefinida.",
     deleteError: "Erro ao eliminar a tenda.",
     logPrefix: "[stores]",
@@ -253,16 +202,12 @@ const planActions = createNamedEntityActions(
     required: "O nome do plan é obrigatorio.",
     alreadyExists: "Este plan xa existe.",
     addError: "Ocorreu un erro ao engadir o plan.",
-    fetchError: "Error fetching plans",
     deleteDefaultError: "Non se pode eliminar un plan predefinido.",
     deleteError: "Erro ao eliminar o plan.",
     logPrefix: "[plans]",
   }
 )
 
-export async function getStores() {
-  return storeActions.getAll()
-}
 export async function addStore(name: string) {
   return storeActions.add(name)
 }
@@ -270,9 +215,6 @@ export async function deleteStore(storeId: string) {
   return storeActions.remove(storeId)
 }
 
-export async function getPlans() {
-  return planActions.getAll()
-}
 export async function addPlan(name: string) {
   return planActions.add(name)
 }
@@ -284,10 +226,11 @@ export async function deletePlan(planId: string) {
 
 export async function exportUserData() {
   try {
-    const user = await getAuthenticatedUser()
-    if (!user) return { success: false, error: "Debes iniciar sesión." }
+    const authResult = await requireActionUser()
+    if (!authResult.ok) return { success: false, error: authResult.error }
+
     const data = await prisma.user.findUnique({
-      where: { id: user.id },
+      where: { id: authResult.user.id },
       select: {
         username: true,
         email: true,

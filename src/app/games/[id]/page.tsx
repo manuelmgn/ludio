@@ -21,12 +21,9 @@ import { GameHeroActions } from "@/components/game/AddToLibraryModal"
 import { GameGallery, type GalleryImageItem } from "@/components/game/GameGallery"
 import { PlaythroughsWidget } from "@/components/game/PlaythroughsWidget"
 import { syncGameMetadataIfMissing } from "@/lib/api/games"
-import {
-  formatCurrency,
-  getShortPlatformName,
-  sortAlphabetically,
-  sortByNameAlphabetically,
-} from "@/lib/game-utils"
+import { isGameMetadataStale } from "@/lib/igdb-format"
+import { getUserCatalogOptions } from "@/lib/queries/user-catalog"
+import { formatCurrency, getShortPlatformName } from "@/lib/game-utils"
 
 export const dynamic = "force-dynamic"
 
@@ -34,13 +31,6 @@ interface GamePageProps {
   params: Promise<{
     id: string
   }>
-}
-
-const DETAILS_SYNC_STALE_MS = 30 * 24 * 60 * 60 * 1000
-
-function isMetadataStale(detailsSyncedAt: Date | null | undefined): boolean {
-  if (!detailsSyncedAt) return false
-  return Date.now() - detailsSyncedAt.getTime() > DETAILS_SYNC_STALE_MS
 }
 
 export default async function GamePage({ params }: GamePageProps) {
@@ -53,7 +43,7 @@ export default async function GamePage({ params }: GamePageProps) {
   ])
 
   const needsInitialSync = !initialGame || !initialGame.detailsSyncedAt
-  const isStaleSync = isMetadataStale(initialGame?.detailsSyncedAt)
+  const isStaleSync = isGameMetadataStale(initialGame?.detailsSyncedAt)
 
   if (isStaleSync) {
     after(async () => {
@@ -61,7 +51,7 @@ export default async function GamePage({ params }: GamePageProps) {
     })
   }
 
-  const [synced, libraryEntry, customPlatforms, stores, plans] = await Promise.all([
+  const [synced, libraryEntry, catalog] = await Promise.all([
     needsInitialSync ? syncGameMetadataIfMissing(id) : Promise.resolve(null),
     prisma.libraryEntry.findUnique({
       where: {
@@ -119,25 +109,7 @@ export default async function GamePage({ params }: GamePageProps) {
         },
       },
     }),
-    prisma.customPlatform.findMany({
-      where: { userId: user.id },
-      select: { name: true },
-      orderBy: { name: "asc" },
-    }),
-    prisma.store.findMany({
-      where: {
-        OR: [{ isDefault: true }, { userId: user.id }],
-      },
-      select: { id: true, name: true },
-      orderBy: { name: "asc" },
-    }),
-    prisma.plan.findMany({
-      where: {
-        OR: [{ isDefault: true }, { userId: user.id }],
-      },
-      select: { id: true, name: true },
-      orderBy: { name: "asc" },
-    }),
+    getUserCatalogOptions(user.id),
   ])
 
   const game = synced ?? initialGame
@@ -155,9 +127,7 @@ export default async function GamePage({ params }: GamePageProps) {
       })
     : null
 
-  const customPlatformNames = sortAlphabetically(customPlatforms.map((p) => p.name))
-  const storeOptions = sortByNameAlphabetically(stores.map((s) => ({ id: s.id, name: s.name })))
-  const planOptions = sortByNameAlphabetically(plans.map((p) => ({ id: p.id, name: p.name })))
+  const { customPlatformNames, stores: storeOptions, plans: planOptions } = catalog
 
   // Compute playthrough numbers (chronological: oldest = #1, newest = #N)
   const totalPlaythroughs = libraryEntry?.playthroughs.length ?? 0

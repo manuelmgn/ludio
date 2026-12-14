@@ -3,7 +3,15 @@
 import { after } from "next/server"
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
+import { UNAUTHENTICATED_ERROR } from "@/lib/action-helpers"
 import { mapIGDBGameType, type GameType } from "@/lib/game-types"
+import {
+  extractUniqueNames,
+  formatIGDBImageList,
+  isGameMetadataStale,
+  parseIGDBCoreFields,
+} from "@/lib/igdb-format"
+import { LATEST_PLAYTHROUGH_SELECT } from "@/lib/prisma-selects"
 import {
   evaluateGameRelevance,
   getQueryVariants,
@@ -39,7 +47,7 @@ export async function searchUnified(
     const session = await auth()
     const userId = session?.user?.id
     if (!userId) {
-      return { success: false, error: "Debes iniciar sesión." }
+      return { success: false, error: UNAUTHENTICATED_ERROR }
     }
 
     const [libraryEntries, catalogResult] = await Promise.all([
@@ -64,14 +72,7 @@ export async function searchUnified(
               firstReleaseDate: true,
             },
           },
-          playthroughs: {
-            take: 1,
-            orderBy: { updatedAt: "desc" },
-            select: {
-              status: true,
-              platform: true,
-            },
-          },
+          playthroughs: LATEST_PLAYTHROUGH_SELECT,
         },
       }),
       searchGames(trimmed),
@@ -218,7 +219,7 @@ async function getIGDBToken(): Promise<string> {
 export async function searchGames(query: string): Promise<SearchResult> {
   const session = await auth()
   if (!session?.user) {
-    return { success: false, error: "Debes iniciar sesión." }
+    return { success: false, error: UNAUTHENTICATED_ERROR }
   }
 
   const trimmed = query.trim()
@@ -364,20 +365,15 @@ async function executeSearchGames(trimmed: string, cacheKey: string): Promise<Se
 
     // Map each game to SearchGameItem with calculated relevance score and release date
     const formattedGames: SearchGameItem[] = finalPool.map(({ igdbGame, evalResult }) => {
-      const releaseDate = igdbGame.first_release_date
-        ? new Date(igdbGame.first_release_date * 1000)
-        : null
-      const rawRating = igdbGame.total_rating ?? igdbGame.rating
+      const { releaseDate, rating, coverUrl } = parseIGDBCoreFields(igdbGame)
 
       return {
         id: igdbGame.id.toString(),
         title: igdbGame.name,
-        coverUrl: igdbGame.cover?.url
-          ? `https:${igdbGame.cover.url.replace("t_thumb", "t_cover_big")}`
-          : null,
+        coverUrl,
         firstReleaseDate: releaseDate ? releaseDate.toISOString() : null,
         releaseYear: releaseDate ? releaseDate.getFullYear() : null,
-        rating: rawRating ? Math.round(rawRating) : null,
+        rating,
         totalRatingCount: igdbGame.total_rating_count || 0,
         relevanceScore: evalResult.score,
         gameType: mapIGDBGameType(igdbGame.game_type),
@@ -437,9 +433,6 @@ interface IGDBGameDetails extends IGDBGame {
   }[]
 }
 
-// Re-fetch IGDB details at most every 30 days per game
-const DETAILS_SYNC_STALE_MS = 30 * 24 * 60 * 60 * 1000
-
 export async function syncGameMetadataIfMissing(gameId: string) {
   try {
     const session = await auth()
@@ -453,9 +446,8 @@ export async function syncGameMetadataIfMissing(gameId: string) {
       where: { id: gameId },
       select: { detailsSyncedAt: true },
     })
-    if (existing?.detailsSyncedAt) {
-      const ageMs = Date.now() - existing.detailsSyncedAt.getTime()
-      if (ageMs <= DETAILS_SYNC_STALE_MS) return null
+    if (existing?.detailsSyncedAt && !isGameMetadataStale(existing.detailsSyncedAt)) {
+      return null
     }
 
     const token = await getIGDBToken()
@@ -467,87 +459,40 @@ export async function syncGameMetadataIfMissing(gameId: string) {
     const igdbGame = igdbRes.data[0]
     if (!igdbGame) return null
 
-    const releaseDate = igdbGame.first_release_date
-      ? new Date(igdbGame.first_release_date * 1000)
-      : null
-    const rawRating = igdbGame.total_rating ?? igdbGame.rating
-    const igdbRating = rawRating ? Math.round(rawRating) : null
-    const igdbRatingCount = igdbGame.total_rating_count ?? null
-    const coverUrl = igdbGame.cover?.url
-      ? `https:${igdbGame.cover.url.replace("t_thumb", "t_cover_big")}`
-      : undefined
+    const { releaseDate, rating: igdbRating, coverUrl } = parseIGDBCoreFields(igdbGame)
+    const companies = igdbGame.involved_companies ?? []
 
-    const screenshots = (igdbGame.screenshots ?? [])
-      .filter((s) => Boolean(s?.url))
-      .slice(0, 12)
-      .map((s) => `https:${s.url.replace("t_thumb", "t_screenshot_big")}`)
-
-    const artworks = (igdbGame.artworks ?? [])
-      .filter((a) => Boolean(a?.url))
-      .slice(0, 6)
-      .map((a) => `https:${a.url.replace("t_thumb", "t_1080p")}`)
-
-    const platforms = Array.from(
-      new Set((igdbGame.platforms ?? []).map((p) => p?.name).filter((n): n is string => Boolean(n)))
-    )
-    const genres = Array.from(
-      new Set((igdbGame.genres ?? []).map((g) => g?.name).filter((n): n is string => Boolean(n)))
-    )
-    const gameModes = Array.from(
-      new Set((igdbGame.game_modes ?? []).map((m) => m?.name).filter((n): n is string => Boolean(n)))
-    )
-
-    const developers = Array.from(
-      new Set(
-        (igdbGame.involved_companies ?? [])
-          .filter((ic) => ic?.developer && ic?.company?.name)
-          .map((ic) => ic.company!.name)
-      )
-    )
-    const publishers = Array.from(
-      new Set(
-        (igdbGame.involved_companies ?? [])
-          .filter((ic) => ic?.publisher && ic?.company?.name)
-          .map((ic) => ic.company!.name)
-      )
-    )
+    const metadataFields = {
+      title: igdbGame.name,
+      firstReleaseDate: releaseDate,
+      igdbRating,
+      igdbRatingCount: igdbGame.total_rating_count ?? null,
+      summary: igdbGame.summary?.trim() || null,
+      storyline: igdbGame.storyline?.trim() || null,
+      screenshots: formatIGDBImageList(igdbGame.screenshots, "t_screenshot_big", 12),
+      artworks: formatIGDBImageList(igdbGame.artworks, "t_1080p", 6),
+      platforms: extractUniqueNames(igdbGame.platforms),
+      genres: extractUniqueNames(igdbGame.genres),
+      gameModes: extractUniqueNames(igdbGame.game_modes),
+      developers: extractUniqueNames(
+        companies.filter((ic) => ic?.developer).map((ic) => ic.company)
+      ),
+      publishers: extractUniqueNames(
+        companies.filter((ic) => ic?.publisher).map((ic) => ic.company)
+      ),
+      detailsSyncedAt: new Date(),
+    }
 
     return await prisma.game.upsert({
       where: { id: gameId },
       update: {
-        title: igdbGame.name,
-        firstReleaseDate: releaseDate,
-        igdbRating,
-        igdbRatingCount,
-        summary: igdbGame.summary?.trim() || null,
-        storyline: igdbGame.storyline?.trim() || null,
-        screenshots,
-        artworks,
-        platforms,
-        genres,
-        gameModes,
-        developers,
-        publishers,
-        detailsSyncedAt: new Date(),
+        ...metadataFields,
         ...(coverUrl ? { coverUrl } : {}),
       },
       create: {
         id: gameId,
-        title: igdbGame.name,
-        coverUrl: coverUrl ?? null,
-        firstReleaseDate: releaseDate,
-        igdbRating,
-        igdbRatingCount,
-        summary: igdbGame.summary?.trim() || null,
-        storyline: igdbGame.storyline?.trim() || null,
-        screenshots,
-        artworks,
-        platforms,
-        genres,
-        gameModes,
-        developers,
-        publishers,
-        detailsSyncedAt: new Date(),
+        ...metadataFields,
+        coverUrl,
       },
     })
   } catch (error) {

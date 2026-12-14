@@ -4,6 +4,7 @@ export const PLAYTHROUGH_STATUSES = Object.values(PlaythroughStatus) as string[]
 export const PRIVACY_LEVELS = Object.values(PrivacyLevel) as string[]
 
 export const USERNAME_REGEX = /^[a-zA-Z0-9_-]{3,20}$/
+export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 export const MIN_PASSWORD_LENGTH = 8
 export const MAX_PASSWORD_LENGTH = 72 // bcrypt truncates beyond 72 bytes
 export const MAX_EMAIL_LENGTH = 254
@@ -14,6 +15,10 @@ const MAX_PRICE = 1_000_000
 
 export function isValidUsername(value: string): boolean {
   return USERNAME_REGEX.test(value)
+}
+
+export function isValidEmail(value: string): boolean {
+  return value.length <= MAX_EMAIL_LENGTH && EMAIL_REGEX.test(value)
 }
 
 /** Validates an integer rating in the 1–5 range; returns null for invalid or 0/unset input. */
@@ -48,6 +53,11 @@ export function isPlaythroughStatus(value: unknown): value is PlaythroughStatus 
 
 export function isPrivacyLevel(value: unknown): value is PrivacyLevel {
   return typeof value === "string" && PRIVACY_LEVELS.includes(value)
+}
+
+/** Parses any unknown/FormData value into a safe PrivacyLevel, defaulting to PRIVATE. */
+export function parsePrivacyLevel(value: unknown): PrivacyLevel {
+  return isPrivacyLevel(value) ? value : "PRIVATE"
 }
 
 /** YYYY-MM-DD within sane bounds; null otherwise. */

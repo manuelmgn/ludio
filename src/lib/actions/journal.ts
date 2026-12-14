@@ -1,32 +1,26 @@
 "use server"
 
-import { getAuthenticatedUser } from "@/lib/auth-user"
+import { requireActionUser, verifyOwnedLibraryEntry } from "@/lib/action-helpers"
 import { getServerI18n } from "@/lib/i18n-server"
 import { prisma } from "@/lib/prisma"
+import { revalidateGameSubpage } from "@/lib/revalidate"
 import { deleteLocalUpload, uploadImage } from "@/lib/storage"
-import { isPrivacyLevel, normalizeTextInput } from "@/lib/validation"
-import type { PrivacyLevel } from "@generated/prisma/enums"
-import { revalidatePath } from "next/cache"
+import { normalizeTextInput, parsePrivacyLevel } from "@/lib/validation"
 
-function parsePrivacyLevel(raw: FormDataEntryValue | null): PrivacyLevel {
-  return isPrivacyLevel(raw) ? raw : "PRIVATE"
-}
+const FORBIDDEN_JOURNAL_ERROR = "Non tes permisos para editar este diario."
 
 export async function addJournalEntry(libraryEntryId: string, formData: FormData) {
   let uploadedUrl: string | null = null
   try {
-    const user = await getAuthenticatedUser()
-    if (!user) {
-      return { success: false, error: "Debes iniciar sesión." }
-    }
-    const libraryEntry = await prisma.libraryEntry.findUnique({
-      where: { id: libraryEntryId },
-      select: { userId: true, gameId: true },
-    })
+    const authResult = await requireActionUser()
+    if (!authResult.ok) return { success: false, error: authResult.error }
 
-    if (!libraryEntry || libraryEntry.userId !== user.id) {
-      return { success: false, error: "Non tes permisos para editar este diario." }
-    }
+    const ownership = await verifyOwnedLibraryEntry(
+      libraryEntryId,
+      authResult.user.id,
+      FORBIDDEN_JOURNAL_ERROR
+    )
+    if (!ownership.ok) return { success: false, error: ownership.error }
 
     const rawContent = formData.get("content") as string | null
     const image = formData.get("image") as File | null
@@ -60,13 +54,8 @@ export async function addJournalEntry(libraryEntryId: string, formData: FormData
 
       const journalEntry = await tx.journalEntry.upsert({
         where: { libraryEntryId },
-        update: {
-          content: updatedContent,
-        },
-        create: {
-          libraryEntryId,
-          content: updatedContent,
-        },
+        update: { content: updatedContent },
+        create: { libraryEntryId, content: updatedContent },
       })
 
       if (uploadedUrl) {
@@ -80,13 +69,10 @@ export async function addJournalEntry(libraryEntryId: string, formData: FormData
       }
     })
 
-    revalidatePath(`/games/${libraryEntry.gameId}/journal`)
-    revalidatePath(`/games/${libraryEntry.gameId}`)
-
+    revalidateGameSubpage(ownership.entry.gameId, "journal")
     return { success: true }
   } catch (error) {
     console.error("[addJournalEntry] Error:", error)
-    // Remove the uploaded file if the DB write failed so it does not orphan on disk
     await deleteLocalUpload(uploadedUrl)
     return { success: false, error: "Erro ao gardar no diario." }
   }
@@ -99,10 +85,9 @@ export async function addPlaythroughJournalEntry(
 ) {
   let uploadedUrl: string | null = null
   try {
-    const user = await getAuthenticatedUser()
-    if (!user) {
-      return { success: false, error: "Debes iniciar sesión." }
-    }
+    const authResult = await requireActionUser()
+    if (!authResult.ok) return { success: false, error: authResult.error }
+
     const playthrough = await prisma.playthrough.findUnique({
       where: { id: playthroughId },
       select: {
@@ -111,8 +96,8 @@ export async function addPlaythroughJournalEntry(
       },
     })
 
-    if (!playthrough || playthrough.libraryEntry.userId !== user.id) {
-      return { success: false, error: "Non tes permisos para editar este diario." }
+    if (!playthrough || playthrough.libraryEntry.userId !== authResult.user.id) {
+      return { success: false, error: FORBIDDEN_JOURNAL_ERROR }
     }
 
     const verifiedGameId = playthrough.libraryEntry.gameId || gameId
@@ -138,9 +123,7 @@ export async function addPlaythroughJournalEntry(
       },
     })
 
-    revalidatePath(`/games/${verifiedGameId}`)
-    revalidatePath(`/games/${verifiedGameId}/playthroughs/${playthroughId}`)
-
+    revalidateGameSubpage(verifiedGameId, { playthroughId })
     return { success: true }
   } catch (error) {
     console.error("[addPlaythroughJournalEntry] Error:", error)
@@ -155,10 +138,9 @@ export async function deletePlaythroughJournalEntry(
   gameId: string
 ) {
   try {
-    const user = await getAuthenticatedUser()
-    if (!user) {
-      return { success: false, error: "Debes iniciar sesión." }
-    }
+    const authResult = await requireActionUser()
+    if (!authResult.ok) return { success: false, error: authResult.error }
+
     const entry = await prisma.playthroughJournalEntry.findUnique({
       where: { id: entryId },
       select: {
@@ -177,20 +159,16 @@ export async function deletePlaythroughJournalEntry(
       return { success: false, error: "Entrada non atopada." }
     }
 
-    if (entry.playthrough.libraryEntry.userId !== user.id) {
+    if (entry.playthrough.libraryEntry.userId !== authResult.user.id) {
       return { success: false, error: "Non tes permisos para eliminar esta entrada." }
     }
 
     const verifiedGameId = entry.playthrough.libraryEntry.gameId || gameId
 
-    await prisma.playthroughJournalEntry.delete({
-      where: { id: entryId },
-    })
+    await prisma.playthroughJournalEntry.delete({ where: { id: entryId } })
     await deleteLocalUpload(entry.imageUrl)
 
-    revalidatePath(`/games/${verifiedGameId}`)
-    revalidatePath(`/games/${verifiedGameId}/playthroughs/${playthroughId}`)
-
+    revalidateGameSubpage(verifiedGameId, { playthroughId })
     return { success: true }
   } catch (error) {
     console.error("[deletePlaythroughJournalEntry] Error:", error)

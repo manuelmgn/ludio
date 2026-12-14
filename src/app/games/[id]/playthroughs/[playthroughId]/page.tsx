@@ -5,6 +5,8 @@ import Link from "next/link"
 import { ArrowLeft, Palette, ChevronRight, Gamepad2 } from "lucide-react"
 import { prisma } from "@/lib/prisma"
 import { requireAuthenticatedUser } from "@/lib/auth-user"
+import { getUserCatalogOptions } from "@/lib/queries/user-catalog"
+import { GAME_CARD_SELECT } from "@/lib/prisma-selects"
 import { GlassPanel } from "@/components/ui/GlassPanel"
 import { PlaythroughJournalSection } from "@/components/game/PlaythroughJournalSection"
 import {
@@ -17,8 +19,6 @@ import {
   formatPlaythroughDateLabel,
   formatPlaythroughYearRange,
   getShortPlatformName,
-  sortAlphabetically,
-  sortByNameAlphabetically,
 } from "@/lib/game-utils"
 
 export const dynamic = "force-dynamic"
@@ -35,9 +35,10 @@ export default async function PlaythroughPage({ params }: PlaythroughPageProps) 
 
   const user = await requireAuthenticatedUser()
 
-  const [game, libraryEntry, customPlatforms, stores, plans] = await Promise.all([
+  const [game, libraryEntry, catalog] = await Promise.all([
     prisma.game.findUnique({
       where: { id },
+      select: GAME_CARD_SELECT,
     }),
     prisma.libraryEntry.findUnique({
       where: {
@@ -50,9 +51,9 @@ export default async function PlaythroughPage({ params }: PlaythroughPageProps) 
         playthroughs: {
           orderBy: { createdAt: "desc" },
           include: {
-            purchaseStore: true,
-            saleStore: true,
-            plan: true,
+            purchaseStore: { select: { name: true } },
+            saleStore: { select: { name: true } },
+            plan: { select: { name: true } },
             journalEntries: {
               orderBy: { createdAt: "desc" },
             },
@@ -60,22 +61,7 @@ export default async function PlaythroughPage({ params }: PlaythroughPageProps) 
         },
       },
     }),
-    prisma.customPlatform.findMany({
-      where: { userId: user.id },
-      orderBy: { name: "asc" },
-    }),
-    prisma.store.findMany({
-      where: {
-        OR: [{ isDefault: true }, { userId: user.id }],
-      },
-      orderBy: { name: "asc" },
-    }),
-    prisma.plan.findMany({
-      where: {
-        OR: [{ isDefault: true }, { userId: user.id }],
-      },
-      orderBy: { name: "asc" },
-    }),
+    getUserCatalogOptions(user.id),
   ])
 
   if (!game || !libraryEntry) {
@@ -93,9 +79,7 @@ export default async function PlaythroughPage({ params }: PlaythroughPageProps) 
   const statusMeta = STATUS_META[playthrough.status]
   const dateLabel = formatPlaythroughDateLabel(playthrough.startDate, playthrough.endDate)
 
-  const customPlatformNames = sortAlphabetically(customPlatforms.map((p) => p.name))
-  const storeOptions = sortByNameAlphabetically(stores.map((s) => ({ id: s.id, name: s.name })))
-  const planOptions = sortByNameAlphabetically(plans.map((p) => ({ id: p.id, name: p.name })))
+  const { customPlatformNames, stores: storeOptions, plans: planOptions } = catalog
 
   const serializedEntries = playthrough.journalEntries.map((entry) => ({
     id: entry.id,

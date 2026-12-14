@@ -1,7 +1,8 @@
 "use server"
 
 import { prisma } from "@/lib/prisma"
-import { getAuthenticatedUser } from "@/lib/auth-user"
+import { requireActionUser } from "@/lib/action-helpers"
+import { revalidateLibraryGame } from "@/lib/revalidate"
 import { deleteLocalUpload } from "@/lib/storage"
 import {
   isPlaythroughStatus,
@@ -12,7 +13,6 @@ import {
   normalizeTextInput,
 } from "@/lib/validation"
 import type { PlaythroughStatus } from "@generated/prisma/enums"
-import { revalidatePath } from "next/cache"
 
 export interface ActionResponse {
   success: boolean
@@ -88,10 +88,11 @@ async function validateStoreAndPlanOwnership(
 
 export async function addGameToLibrary(gameId: string, data: AddGameData): Promise<ActionResponse> {
   try {
-    const user = await getAuthenticatedUser()
-    if (!user) {
-      return { success: false, error: "Debes iniciar sesión." }
+    const authResult = await requireActionUser()
+    if (!authResult.ok) {
+      return { success: false, error: authResult.error }
     }
+    const { user } = authResult
 
     if (data.status !== "WISH" && !isPlaythroughStatus(data.status)) {
       return { success: false, error: "Estado non válido." }
@@ -179,10 +180,7 @@ export async function addGameToLibrary(gameId: string, data: AddGameData): Promi
       createdPlaythroughId = created.id
     }
 
-    revalidatePath("/library")
-    revalidatePath(`/games/${gameId}`)
-    revalidatePath("/dashboard")
-    revalidatePath("/")
+    revalidateLibraryGame(gameId)
 
     return { success: true, playthroughId: createdPlaythroughId }
   } catch (error) {
@@ -193,10 +191,11 @@ export async function addGameToLibrary(gameId: string, data: AddGameData): Promi
 
 export async function removeGameFromLibrary(gameId: string): Promise<ActionResponse> {
   try {
-    const user = await getAuthenticatedUser()
-    if (!user) {
-      return { success: false, error: "Debes iniciar sesión." }
+    const authResult = await requireActionUser()
+    if (!authResult.ok) {
+      return { success: false, error: authResult.error }
     }
+    const { user } = authResult
 
     const libraryEntry = await prisma.libraryEntry.findUnique({
       where: {
@@ -235,10 +234,7 @@ export async function removeGameFromLibrary(gameId: string): Promise<ActionRespo
 
     await Promise.all(uploadUrlsToDelete.map((url) => deleteLocalUpload(url)))
 
-    revalidatePath("/library")
-    revalidatePath(`/games/${gameId}`)
-    revalidatePath("/dashboard")
-    revalidatePath("/")
+    revalidateLibraryGame(gameId)
 
     return { success: true }
   } catch (error) {
@@ -253,10 +249,11 @@ export async function updateLibraryReview(
   publicReview: string | null
 ): Promise<ActionResponse> {
   try {
-    const user = await getAuthenticatedUser()
-    if (!user) {
-      return { success: false, error: "Debes iniciar sesión." }
+    const authResult = await requireActionUser()
+    if (!authResult.ok) {
+      return { success: false, error: authResult.error }
     }
+    const { user } = authResult
 
     const libraryEntry = await prisma.libraryEntry.findUnique({
       where: {
@@ -279,9 +276,7 @@ export async function updateLibraryReview(
       },
     })
 
-    revalidatePath("/library")
-    revalidatePath(`/games/${gameId}`)
-    revalidatePath("/dashboard")
+    revalidateLibraryGame(gameId, { includeHome: false })
 
     return { success: true }
   } catch (error) {
@@ -313,10 +308,11 @@ export async function updatePlaythrough(
   data: UpdatePlaythroughData
 ): Promise<ActionResponse> {
   try {
-    const user = await getAuthenticatedUser()
-    if (!user) {
-      return { success: false, error: "Debes iniciar sesión." }
+    const authResult = await requireActionUser()
+    if (!authResult.ok) {
+      return { success: false, error: authResult.error }
     }
+    const { user } = authResult
 
     if (!isPlaythroughStatus(data.status)) {
       return { success: false, error: "Estado non válido." }
@@ -424,11 +420,7 @@ export async function updatePlaythrough(
       },
     })
 
-    revalidatePath(`/games/${verifiedGameId}`)
-    revalidatePath(`/games/${verifiedGameId}/playthroughs/${playthroughId}`)
-    revalidatePath("/library")
-    revalidatePath("/dashboard")
-    revalidatePath("/")
+    revalidateLibraryGame(verifiedGameId, { playthroughId })
 
     return { success: true }
   } catch (error) {
@@ -444,10 +436,11 @@ export async function updatePlaythroughRating(
   review?: string | null
 ): Promise<ActionResponse> {
   try {
-    const user = await getAuthenticatedUser()
-    if (!user) {
-      return { success: false, error: "Debes iniciar sesión." }
+    const authResult = await requireActionUser()
+    if (!authResult.ok) {
+      return { success: false, error: authResult.error }
     }
+    const { user } = authResult
 
     const playthrough = await prisma.playthrough.findUnique({
       where: { id: playthroughId },
@@ -483,10 +476,7 @@ export async function updatePlaythroughRating(
       })
     }
 
-    revalidatePath(`/games/${verifiedGameId}`)
-    revalidatePath(`/games/${verifiedGameId}/playthroughs/${playthroughId}`)
-    revalidatePath("/library")
-    revalidatePath("/dashboard")
+    revalidateLibraryGame(verifiedGameId, { playthroughId, includeHome: false })
 
     return { success: true }
   } catch (error) {
@@ -500,10 +490,11 @@ export async function deletePlaythrough(
   gameId: string
 ): Promise<ActionResponse> {
   try {
-    const user = await getAuthenticatedUser()
-    if (!user) {
-      return { success: false, error: "Debes iniciar sesión." }
+    const authResult = await requireActionUser()
+    if (!authResult.ok) {
+      return { success: false, error: authResult.error }
     }
+    const { user } = authResult
 
     const playthrough = await prisma.playthrough.findUnique({
       where: { id: playthroughId },
@@ -531,10 +522,7 @@ export async function deletePlaythrough(
 
     await Promise.all(uploadUrlsToDelete.map((url) => deleteLocalUpload(url)))
 
-    revalidatePath(`/games/${verifiedGameId}`)
-    revalidatePath("/library")
-    revalidatePath("/dashboard")
-    revalidatePath("/")
+    revalidateLibraryGame(verifiedGameId)
 
     return { success: true }
   } catch (error) {

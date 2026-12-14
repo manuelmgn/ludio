@@ -16,36 +16,39 @@ const pool = new Pool({ connectionString })
 const adapter = new PrismaPg(pool)
 const prisma = new PrismaClient({ adapter })
 
+interface SeedDefaultDelegate {
+  findFirst: (args: { where: { name: string; isDefault: boolean } }) => Promise<unknown>
+  create: (args: { data: { name: string; isDefault: boolean; userId: null } }) => Promise<unknown>
+}
+
+async function seedDefaults(
+  delegate: SeedDefaultDelegate,
+  names: readonly string[],
+  label: string
+) {
+  for (const name of names) {
+    const existing = await delegate.findFirst({
+      where: { name, isDefault: true },
+    })
+    if (!existing) {
+      await delegate.create({
+        data: { name, isDefault: true, userId: null },
+      })
+      console.log(`   + ${label}: ${name}`)
+    }
+  }
+}
+
 async function main() {
   console.log("🌱 Inicializando base de datos...")
 
   // 1. Tiendas por defecto
   console.log("🏪 Verificando e insertando tiendas por defecto...")
-  for (const name of DEFAULT_STORES) {
-    const existing = await prisma.store.findFirst({
-      where: { name, isDefault: true },
-    })
-    if (!existing) {
-      await prisma.store.create({
-        data: { name, isDefault: true, userId: null },
-      })
-      console.log(`   + Tenda: ${name}`)
-    }
-  }
+  await seedDefaults(prisma.store, DEFAULT_STORES, "Tenda")
 
   // 2. Planes de suscripción por defecto
   console.log("🎮 Verificando e insertando plans por defecto...")
-  for (const name of DEFAULT_PLANS) {
-    const existing = await prisma.plan.findFirst({
-      where: { name, isDefault: true },
-    })
-    if (!existing) {
-      await prisma.plan.create({
-        data: { name, isDefault: true, userId: null },
-      })
-      console.log(`   + Plan: ${name}`)
-    }
-  }
+  await seedDefaults(prisma.plan, DEFAULT_PLANS, "Plan")
 
   // 2. Usuario administrador / inicial
   const adminEmail = (process.env.ADMIN_EMAIL || "admin@dex.app").trim()

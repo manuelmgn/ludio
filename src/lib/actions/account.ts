@@ -3,6 +3,7 @@
 import bcrypt from "bcryptjs"
 import { revalidatePath } from "next/cache"
 import { unstable_update } from "@/auth"
+import { rateLimitError } from "@/lib/action-helpers"
 import { getAuthenticatedUser } from "@/lib/auth-user"
 import { isPrismaUniqueConstraintError, prisma } from "@/lib/prisma"
 import { rateLimit } from "@/lib/rate-limit"
@@ -100,12 +101,7 @@ export async function updateUsername(
 
     const limitResult = await rateLimit(`update-username:${user.id}`, 10, 60_000)
     if (!limitResult.allowed) {
-      return {
-        success: false,
-        errorCode: "RATE_LIMITED",
-        retryAfterSeconds: limitResult.retryAfterSeconds,
-        error: `Demasiados intentos. Téntao de novo en ${limitResult.retryAfterSeconds}s.`,
-      }
+      return { success: false, ...rateLimitError(limitResult.retryAfterSeconds) }
     }
 
     const existing = await prisma.user.findFirst({
@@ -231,12 +227,7 @@ export async function updatePassword(
 
     const limitResult = await rateLimit(`update-password:${user.id}`, 5, 60_000)
     if (!limitResult.allowed) {
-      return {
-        success: false,
-        errorCode: "RATE_LIMITED",
-        retryAfterSeconds: limitResult.retryAfterSeconds,
-        error: `Demasiados intentos. Téntao de novo en ${limitResult.retryAfterSeconds}s.`,
-      }
+      return { success: false, ...rateLimitError(limitResult.retryAfterSeconds) }
     }
 
     const dbUser = await prisma.user.findUnique({

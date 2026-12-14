@@ -11,6 +11,7 @@ import {
 import { prisma } from "@/lib/prisma"
 import { requireAuthenticatedUser } from "@/lib/auth-user"
 import { getServerI18n } from "@/lib/i18n-server"
+import { GAME_CARD_SELECT, LATEST_PLAYTHROUGH_SELECT } from "@/lib/prisma-selects"
 import { GlassPanel } from "@/components/ui/GlassPanel"
 import { GameCard } from "@/components/ui/GameCard"
 import { EmptyState } from "@/components/ui/PageShell"
@@ -30,9 +31,10 @@ export default async function HomePage() {
       where: { userId: user.id },
       take: 4,
       orderBy: { updatedAt: "desc" },
-      include: {
-        game: true,
-        playthroughs: { take: 1, orderBy: { updatedAt: "desc" } },
+      select: {
+        rating: true,
+        game: { select: GAME_CARD_SELECT },
+        playthroughs: LATEST_PLAYTHROUGH_SELECT,
       },
     }),
     prisma.game.count(),
@@ -43,6 +45,7 @@ export default async function HomePage() {
       ? await prisma.game.findMany({
           take: 4,
           orderBy: { createdAt: "desc" },
+          select: GAME_CARD_SELECT,
         })
       : []
 

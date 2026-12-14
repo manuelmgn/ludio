@@ -1,6 +1,7 @@
 "use server"
 
 import { signIn } from "@/auth"
+import { rateLimitError } from "@/lib/action-helpers"
 import { rateLimit } from "@/lib/rate-limit"
 import { AuthError } from "next-auth"
 
@@ -18,11 +19,7 @@ export async function authenticate(
 ): Promise<LoginActionResult | undefined> {
   const limitResult = await rateLimit("login", 10, 60_000)
   if (!limitResult.allowed) {
-    return {
-      errorCode: "RATE_LIMITED",
-      retryAfterSeconds: limitResult.retryAfterSeconds,
-      error: `Demasiados intentos. Téntao de novo en ${limitResult.retryAfterSeconds}s.`,
-    }
+    return rateLimitError(limitResult.retryAfterSeconds)
   }
 
   const username = (formData.get("username") as string | null)?.trim() ?? ""
@@ -31,11 +28,7 @@ export async function authenticate(
   if (username) {
     const userLimit = await rateLimit(`login-user:${username.toLowerCase()}`, 10, 60_000)
     if (!userLimit.allowed) {
-      return {
-        errorCode: "RATE_LIMITED",
-        retryAfterSeconds: userLimit.retryAfterSeconds,
-        error: `Demasiados intentos. Téntao de novo en ${userLimit.retryAfterSeconds}s.`,
-      }
+      return rateLimitError(userLimit.retryAfterSeconds)
     }
   }
 

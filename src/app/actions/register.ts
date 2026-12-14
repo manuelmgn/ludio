@@ -1,17 +1,16 @@
 "use server"
 
-import { prisma } from "@/lib/prisma"
+import { rateLimitError } from "@/lib/action-helpers"
+import { isPrismaUniqueConstraintError, prisma } from "@/lib/prisma"
 import { rateLimit } from "@/lib/rate-limit"
 import {
-  USERNAME_REGEX,
+  isValidEmail,
+  isValidUsername,
   MIN_PASSWORD_LENGTH,
   MAX_PASSWORD_LENGTH,
-  MAX_EMAIL_LENGTH,
 } from "@/lib/validation"
 import bcrypt from "bcryptjs"
 import { redirect } from "next/navigation"
-
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export type RegisterErrorCode =
   | "FIELDS_REQUIRED"
@@ -21,6 +20,7 @@ export type RegisterErrorCode =
   | "PASSWORD_TOO_LONG"
   | "RATE_LIMITED"
   | "ACCOUNT_TAKEN"
+  | "UNKNOWN"
 
 export interface RegisterActionResult {
   error?: string
@@ -43,14 +43,14 @@ export async function registerUser(
     }
   }
 
-  if (email.length > MAX_EMAIL_LENGTH || !EMAIL_REGEX.test(email)) {
+  if (!isValidEmail(email)) {
     return {
       errorCode: "EMAIL_INVALID",
       error: "Introduce un correo electrónico válido.",
     }
   }
 
-  if (!USERNAME_REGEX.test(username)) {
+  if (!isValidUsername(username)) {
     return {
       errorCode: "USERNAME_INVALID",
       error: "O nome de usuario debe ter entre 3 e 20 caracteres (letras, números, _ e -).",
@@ -73,11 +73,7 @@ export async function registerUser(
 
   const limitResult = await rateLimit("register", 5, 60_000)
   if (!limitResult.allowed) {
-    return {
-      errorCode: "RATE_LIMITED",
-      retryAfterSeconds: limitResult.retryAfterSeconds,
-      error: `Demasiados intentos. Téntao de novo en ${limitResult.retryAfterSeconds}s.`,
-    }
+    return rateLimitError(limitResult.retryAfterSeconds)
   }
 
   const existingUser = await prisma.user.findFirst({
@@ -107,11 +103,17 @@ export async function registerUser(
         passwordHash,
       },
     })
-  } catch {
-    // Unique constraint can still trip on concurrent registrations
+  } catch (error) {
+    if (isPrismaUniqueConstraintError(error)) {
+      return {
+        errorCode: "ACCOUNT_TAKEN",
+        error: "O correo electrónico ou o nome de usuario xa están en uso.",
+      }
+    }
+    console.error("[register] create error:", error)
     return {
-      errorCode: "ACCOUNT_TAKEN",
-      error: "O correo electrónico ou o nome de usuario xa están en uso.",
+      errorCode: "UNKNOWN",
+      error: "Ocorreu un erro ao crear a conta.",
     }
   }
 
