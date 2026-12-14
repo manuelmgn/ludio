@@ -1,11 +1,13 @@
 "use client"
 
-import { useState, useTransition, useRef, useEffect } from "react"
+import { useState, useTransition, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { PenLine, Save, CheckCircle2, AlertCircle } from "lucide-react"
 import { GlassPanel } from "@/components/ui/GlassPanel"
 import { Button } from "@/components/ui/Button"
 import { addJournalEntry } from "@/lib/actions/journal"
+import { PRIVACY_OPTIONS } from "@/lib/game-utils"
+import { useTransientMessage } from "@/hooks/useTransientMessage"
 import { useLanguage } from "@/contexts/LanguageContext"
 
 interface JournalEditorProps {
@@ -17,24 +19,16 @@ export function JournalEditor({ libraryEntryId }: JournalEditorProps) {
   const { t } = useLanguage()
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
-  const [success, setSuccess] = useState(false)
+  const [success, showSuccess, clearSuccess] = useTransientMessage<boolean>(3000)
   const [content, setContent] = useState("")
   const [hasFile, setHasFile] = useState(false)
   const formRef = useRef<HTMLFormElement>(null)
-  const successTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  useEffect(() => {
-    return () => {
-      if (successTimerRef.current) clearTimeout(successTimerRef.current)
-    }
-  }, [])
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     if (!content.trim() && !hasFile) return
-    if (successTimerRef.current) clearTimeout(successTimerRef.current)
+    clearSuccess()
     setError(null)
-    setSuccess(false)
 
     const formData = new FormData(e.currentTarget)
 
@@ -46,9 +40,8 @@ export function JournalEditor({ libraryEntryId }: JournalEditorProps) {
           formRef.current?.reset()
           setContent("")
           setHasFile(false)
-          setSuccess(true)
+          showSuccess(true, { autoDismiss: true })
           router.refresh()
-          successTimerRef.current = setTimeout(() => setSuccess(false), 3000)
         } else {
           setError(result.error || t("journal_entry_save_error"))
         }
@@ -129,9 +122,11 @@ export function JournalEditor({ libraryEntryId }: JournalEditorProps) {
               disabled={isPending}
               className="rounded-xl border border-white/10 bg-[#0b0b12]/85 p-2.5 text-zinc-100 focus:outline-2 focus:outline-transparent focus:border-primary/60 font-sans text-xs cursor-pointer h-[42px]"
             >
-              <option value="PRIVATE">{t("privacy_private")}</option>
-              <option value="FOLLOWERS">{t("privacy_followers")}</option>
-              <option value="PUBLIC">{t("privacy_public")}</option>
+              {PRIVACY_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {t(opt.i18nKey)}
+                </option>
+              ))}
             </select>
           </div>
         </div>

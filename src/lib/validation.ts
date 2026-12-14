@@ -72,3 +72,31 @@ export function normalizePartialDateString(value: string | null | undefined): st
   }
   return normalizeDateString(trimmed)
 }
+
+/**
+ * Parses an optional price form input string.
+ * Returns `{ valid: true, value: null }` when empty, `{ valid: true, value: number }`
+ * when a finite non-negative number, or `{ valid: false, value: null }` otherwise.
+ */
+export function parseOptionalPrice(
+  raw: string | null | undefined
+): { valid: true; value: number | null } | { valid: false; value: null } {
+  const trimmed = raw?.trim()
+  if (!trimmed) return { valid: true, value: null }
+  const parsed = Number(trimmed)
+  if (!Number.isFinite(parsed) || parsed < 0 || parsed > MAX_PRICE) {
+    return { valid: false, value: null }
+  }
+  return { valid: true, value: Math.round(parsed * 100) / 100 }
+}
+
+/** Returns false only when both ISO date strings are present and `endDate < startDate`. */
+export function isValidDateRange(
+  startDate: string | null | undefined,
+  endDate: string | null | undefined
+): boolean {
+  const start = startDate?.trim()
+  const end = endDate?.trim()
+  if (!start || !end) return true
+  return end >= start
+}

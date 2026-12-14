@@ -3,7 +3,6 @@ import { GlassPanel } from "@/components/ui/GlassPanel"
 
 export type PageLoadingVariant =
   | "generic"
-  | "home"
   | "library"
   | "search"
   | "dashboard"
@@ -38,7 +37,6 @@ export function PageLoadingShell({
       >
         <span className="sr-only">{label}</span>
 
-        {variant === "home" && <HomeSkeleton />}
         {variant === "library" && <LibrarySkeleton />}
         {variant === "search" && <SearchSkeleton />}
         {variant === "dashboard" && <DashboardSkeleton />}
@@ -79,28 +77,6 @@ function GenericSkeleton() {
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 w-full">
         {[1, 2, 3, 4].map((i) => (
           <GlassPanel key={i} variant="card" className="p-2.5 flex flex-col gap-2.5">
-            <div className="w-full aspect-[3/4] rounded-xl skeleton-shimmer" />
-            <div className="h-3.5 w-3/4 rounded skeleton-shimmer" />
-          </GlassPanel>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-function HomeSkeleton() {
-  return (
-    <div className="w-full max-w-6xl flex flex-col items-center gap-6 py-4">
-      <div className="h-7 w-44 rounded-full skeleton-shimmer" />
-      <div className="h-16 sm:h-24 w-64 sm:w-80 rounded-2xl skeleton-shimmer" />
-      <div className="h-12 w-full max-w-xl rounded-xl skeleton-shimmer" />
-      <div className="flex items-center gap-3 mt-1">
-        <div className="h-11 w-36 rounded-xl skeleton-shimmer" />
-        <div className="h-11 w-40 rounded-xl skeleton-shimmer" />
-      </div>
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-5 w-full mt-10">
-        {[1, 2, 3, 4].map((i) => (
-          <GlassPanel key={i} variant="card" className="p-2.5 flex flex-col gap-3">
             <div className="w-full aspect-[3/4] rounded-xl skeleton-shimmer" />
             <div className="h-3.5 w-3/4 rounded skeleton-shimmer" />
           </GlassPanel>

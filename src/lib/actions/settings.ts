@@ -1,6 +1,6 @@
 "use server"
 
-import { prisma } from "@/lib/prisma"
+import { isPrismaUniqueConstraintError, prisma } from "@/lib/prisma"
 import { getAuthenticatedUser } from "@/lib/auth-user"
 import { sortByNameAlphabetically } from "@/lib/game-utils"
 import { MAX_ENTITY_NAME_LENGTH } from "@/lib/validation"
@@ -196,12 +196,7 @@ function createNamedEntityActions(delegate: NamedEntityDelegate, messages: Named
       revalidatePath("/library")
       return { success: true, data: item }
     } catch (error) {
-      if (
-        typeof error === "object" &&
-        error !== null &&
-        "code" in error &&
-        (error as { code?: string }).code === "P2002"
-      ) {
+      if (isPrismaUniqueConstraintError(error)) {
         return { success: false, error: messages.alreadyExists }
       }
       console.error(`${messages.logPrefix} add error:`, error)

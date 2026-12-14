@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useTransition, useRef, useEffect } from "react"
+import { useState, useTransition } from "react"
 import {
   Settings,
   Globe,
@@ -16,6 +16,7 @@ import {
 } from "lucide-react"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { usePwa } from "@/contexts/PwaContext"
+import { useTransientMessage } from "@/hooks/useTransientMessage"
 import { GlassPanel } from "@/components/ui/GlassPanel"
 import { Button } from "@/components/ui/Button"
 import { PageContainer, PageHeader } from "@/components/ui/PageShell"
@@ -72,33 +73,25 @@ export function SettingsClient({
   const [platforms, setPlatforms] = useState<SettingsPlatformItem[]>(initialPlatforms)
   const [isPending, startTransition] = useTransition()
   const [deletingId, setDeletingId] = useState<string | null>(null)
-  const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null)
+  const [message, showMessage, clearMessage] =
+    useTransientMessage<{ type: "success" | "error"; text: string }>(3000)
 
   const [storeName, setStoreName] = useState("")
   const [storesList, setStoresList] = useState<SettingsCatalogItem[]>(initialStores)
   const [isStorePending, startStoreTransition] = useTransition()
   const [deletingStoreId, setDeletingStoreId] = useState<string | null>(null)
-  const [storeMessage, setStoreMessage] = useState<{ type: "success" | "error"; text: string } | null>(null)
+  const [storeMessage, showStoreMessage, clearStoreMessage] =
+    useTransientMessage<{ type: "success" | "error"; text: string }>(3000)
 
   const [planName, setPlanName] = useState("")
   const [plansList, setPlansList] = useState<SettingsCatalogItem[]>(initialPlans)
   const [isPlanPending, startPlanTransition] = useTransition()
   const [deletingPlanId, setDeletingPlanId] = useState<string | null>(null)
-  const [planMessage, setPlanMessage] = useState<{ type: "success" | "error"; text: string } | null>(null)
+  const [planMessage, showPlanMessage, clearPlanMessage] =
+    useTransientMessage<{ type: "success" | "error"; text: string }>(3000)
 
   const [isExporting, setIsExporting] = useState(false)
   const [exportError, setExportError] = useState<string | null>(null)
-  const platformTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const storeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const planTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  useEffect(() => {
-    return () => {
-      if (platformTimerRef.current) clearTimeout(platformTimerRef.current)
-      if (storeTimerRef.current) clearTimeout(storeTimerRef.current)
-      if (planTimerRef.current) clearTimeout(planTimerRef.current)
-    }
-  }, [])
 
   const handleExportData = async () => {
     setIsExporting(true)
@@ -132,39 +125,37 @@ export function SettingsClient({
     e.preventDefault()
     if (!platformName.trim()) return
 
-    if (platformTimerRef.current) clearTimeout(platformTimerRef.current)
-    setMessage(null)
+    clearMessage()
     startTransition(async () => {
       try {
         const result = await addCustomPlatform(platformName)
         if (result.success && result.data) {
-          setMessage({ type: "success", text: t("platform_added_success") })
+          showMessage({ type: "success", text: t("platform_added_success") }, { autoDismiss: true })
           setPlatforms((prev) =>
             sortByNameAlphabetically([...prev, { id: result.data.id, name: result.data.name }])
           )
           setPlatformName("")
-          platformTimerRef.current = setTimeout(() => setMessage(null), 3000)
         } else {
-          setMessage({ type: "error", text: result.error || t("platform_add_error") })
+          showMessage({ type: "error", text: result.error || t("platform_add_error") })
         }
       } catch {
-        setMessage({ type: "error", text: t("platform_add_error") })
+        showMessage({ type: "error", text: t("platform_add_error") })
       }
     })
   }
 
   const handleDeletePlatform = async (id: string) => {
     setDeletingId(id)
-    setMessage(null)
+    clearMessage()
     try {
       const result = await deleteCustomPlatform(id)
       if (result.success) {
         setPlatforms((prev) => prev.filter((p) => p.id !== id))
       } else {
-        setMessage({ type: "error", text: result.error || t("platform_delete_error") })
+        showMessage({ type: "error", text: result.error || t("platform_delete_error") })
       }
     } catch {
-      setMessage({ type: "error", text: t("platform_delete_error") })
+      showMessage({ type: "error", text: t("platform_delete_error") })
     } finally {
       setDeletingId(null)
     }
@@ -174,13 +165,12 @@ export function SettingsClient({
     e.preventDefault()
     if (!storeName.trim()) return
 
-    if (storeTimerRef.current) clearTimeout(storeTimerRef.current)
-    setStoreMessage(null)
+    clearStoreMessage()
     startStoreTransition(async () => {
       try {
         const result = await addStore(storeName)
         if (result.success && result.data) {
-          setStoreMessage({ type: "success", text: t("store_added_success") })
+          showStoreMessage({ type: "success", text: t("store_added_success") }, { autoDismiss: true })
           setStoresList((prev) =>
             sortByNameAlphabetically([
               ...prev,
@@ -192,28 +182,27 @@ export function SettingsClient({
             ])
           )
           setStoreName("")
-          storeTimerRef.current = setTimeout(() => setStoreMessage(null), 3000)
         } else {
-          setStoreMessage({ type: "error", text: result.error || t("store_add_error") })
+          showStoreMessage({ type: "error", text: result.error || t("store_add_error") })
         }
       } catch {
-        setStoreMessage({ type: "error", text: t("store_add_error") })
+        showStoreMessage({ type: "error", text: t("store_add_error") })
       }
     })
   }
 
   const handleDeleteStore = async (id: string) => {
     setDeletingStoreId(id)
-    setStoreMessage(null)
+    clearStoreMessage()
     try {
       const result = await deleteStore(id)
       if (result.success) {
         setStoresList((prev) => prev.filter((s) => s.id !== id))
       } else {
-        setStoreMessage({ type: "error", text: result.error || t("store_delete_error") })
+        showStoreMessage({ type: "error", text: result.error || t("store_delete_error") })
       }
     } catch {
-      setStoreMessage({ type: "error", text: t("store_delete_error") })
+      showStoreMessage({ type: "error", text: t("store_delete_error") })
     } finally {
       setDeletingStoreId(null)
     }
@@ -223,13 +212,12 @@ export function SettingsClient({
     e.preventDefault()
     if (!planName.trim()) return
 
-    if (planTimerRef.current) clearTimeout(planTimerRef.current)
-    setPlanMessage(null)
+    clearPlanMessage()
     startPlanTransition(async () => {
       try {
         const result = await addPlan(planName)
         if (result.success && result.data) {
-          setPlanMessage({ type: "success", text: t("plan_added_success") })
+          showPlanMessage({ type: "success", text: t("plan_added_success") }, { autoDismiss: true })
           setPlansList((prev) =>
             sortByNameAlphabetically([
               ...prev,
@@ -241,28 +229,27 @@ export function SettingsClient({
             ])
           )
           setPlanName("")
-          planTimerRef.current = setTimeout(() => setPlanMessage(null), 3000)
         } else {
-          setPlanMessage({ type: "error", text: result.error || t("plan_add_error") })
+          showPlanMessage({ type: "error", text: result.error || t("plan_add_error") })
         }
       } catch {
-        setPlanMessage({ type: "error", text: t("plan_add_error") })
+        showPlanMessage({ type: "error", text: t("plan_add_error") })
       }
     })
   }
 
   const handleDeletePlan = async (id: string) => {
     setDeletingPlanId(id)
-    setPlanMessage(null)
+    clearPlanMessage()
     try {
       const result = await deletePlan(id)
       if (result.success) {
         setPlansList((prev) => prev.filter((p) => p.id !== id))
       } else {
-        setPlanMessage({ type: "error", text: result.error || t("plan_delete_error") })
+        showPlanMessage({ type: "error", text: result.error || t("plan_delete_error") })
       }
     } catch {
-      setPlanMessage({ type: "error", text: t("plan_delete_error") })
+      showPlanMessage({ type: "error", text: t("plan_delete_error") })
     } finally {
       setDeletingPlanId(null)
     }

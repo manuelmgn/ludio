@@ -245,6 +245,58 @@ export async function searchGames(query: string): Promise<SearchResult> {
   return searchTask
 }
 
+async function fetchIGDBGames<T>(
+  token: string,
+  body: string
+): Promise<{ ok: true; data: T[] } | { ok: false; status: number }> {
+  try {
+    const res = await fetch("https://api.igdb.com/v4/games", {
+      method: "POST",
+      headers: {
+        "Client-ID": process.env.IGDB_CLIENT_ID as string,
+        Authorization: `Bearer ${token}`,
+        Accept: "application/json",
+      },
+      body,
+      signal: AbortSignal.timeout(IGDB_FETCH_TIMEOUT_MS),
+    })
+    if (res.status === 401) {
+      cachedToken = null
+      return { ok: false, status: 401 }
+    }
+    if (!res.ok) {
+      return { ok: false, status: res.status }
+    }
+    return { ok: true, data: (await res.json()) as T[] }
+  } catch {
+    return { ok: false, status: 0 }
+  }
+}
+
+async function searchLocalGamesFallback(trimmed: string): Promise<SearchGameItem[]> {
+  const localGames = await prisma.game.findMany({
+    where: {
+      title: {
+        contains: trimmed,
+        mode: "insensitive",
+      },
+    },
+    take: 50,
+  })
+
+  return localGames.map((g) => ({
+    id: g.id,
+    title: g.title,
+    coverUrl: g.coverUrl,
+    firstReleaseDate: g.firstReleaseDate ? g.firstReleaseDate.toISOString() : null,
+    releaseYear: g.firstReleaseDate ? g.firstReleaseDate.getFullYear() : null,
+    rating: g.igdbRating ?? null,
+    totalRatingCount: null,
+    relevanceScore: 100,
+    gameType: null,
+  }))
+}
+
 async function executeSearchGames(trimmed: string, cacheKey: string): Promise<SearchResult> {
   try {
     const token = await getIGDBToken()
@@ -255,35 +307,6 @@ async function executeSearchGames(trimmed: string, cacheKey: string): Promise<Se
     const igdbFields =
       "fields name, alternative_names.name, cover.url, total_rating_count, total_rating, rating, hypes, game_type, version_parent, first_release_date;"
 
-    let igdbHadError = false
-
-    const searchPromise = fetch("https://api.igdb.com/v4/games", {
-      method: "POST",
-      headers: {
-        "Client-ID": process.env.IGDB_CLIENT_ID as string,
-        Authorization: `Bearer ${token}`,
-        Accept: "application/json",
-      },
-      body: `search "${cleanSearchQuery}"; ${igdbFields} limit 80;`,
-      signal: AbortSignal.timeout(IGDB_FETCH_TIMEOUT_MS),
-    })
-      .then(async (r) => {
-        if (r.status === 401) {
-          cachedToken = null
-          igdbHadError = true
-          return []
-        }
-        if (!r.ok) {
-          igdbHadError = true
-          return []
-        }
-        return (await r.json()) as IGDBGame[]
-      })
-      .catch(() => {
-        igdbHadError = true
-        return [] as IGDBGame[]
-      })
-
     const whereConditions = variants
       .map((v) => {
         const clean = v.replace(/["\\]/g, "")
@@ -291,34 +314,17 @@ async function executeSearchGames(trimmed: string, cacheKey: string): Promise<Se
       })
       .join(" | ")
 
-    const popularityPromise = fetch("https://api.igdb.com/v4/games", {
-      method: "POST",
-      headers: {
-        "Client-ID": process.env.IGDB_CLIENT_ID as string,
-        Authorization: `Bearer ${token}`,
-        Accept: "application/json",
-      },
-      body: `${igdbFields} where (${whereConditions}); sort total_rating_count desc; limit 80;`,
-      signal: AbortSignal.timeout(IGDB_FETCH_TIMEOUT_MS),
-    })
-      .then(async (r) => {
-        if (r.status === 401) {
-          cachedToken = null
-          igdbHadError = true
-          return []
-        }
-        if (!r.ok) {
-          igdbHadError = true
-          return []
-        }
-        return (await r.json()) as IGDBGame[]
-      })
-      .catch(() => {
-        igdbHadError = true
-        return [] as IGDBGame[]
-      })
+    const [searchFetch, popularityFetch] = await Promise.all([
+      fetchIGDBGames<IGDBGame>(token, `search "${cleanSearchQuery}"; ${igdbFields} limit 80;`),
+      fetchIGDBGames<IGDBGame>(
+        token,
+        `${igdbFields} where (${whereConditions}); sort total_rating_count desc; limit 80;`
+      ),
+    ])
 
-    const [searchRes, popularityRes] = await Promise.all([searchPromise, popularityPromise])
+    const igdbHadError = !searchFetch.ok || !popularityFetch.ok
+    const searchRes = searchFetch.ok ? searchFetch.data : []
+    const popularityRes = popularityFetch.ok ? popularityFetch.data : []
 
     const searchIds = new Set<number>()
     for (const g of searchRes) {
@@ -340,28 +346,7 @@ async function executeSearchGames(trimmed: string, cacheKey: string): Promise<Se
 
     if (allGames.length === 0) {
       // Fallback: check local DB if IGDB returned 0 matches
-      const localFallback = await prisma.game.findMany({
-        where: {
-          title: {
-            contains: trimmed,
-            mode: "insensitive",
-          },
-        },
-        take: 50,
-      })
-
-      const formattedLocal: SearchGameItem[] = localFallback.map((g) => ({
-        id: g.id,
-        title: g.title,
-        coverUrl: g.coverUrl,
-        firstReleaseDate: g.firstReleaseDate ? g.firstReleaseDate.toISOString() : null,
-        releaseYear: g.firstReleaseDate ? g.firstReleaseDate.getFullYear() : null,
-        rating: g.igdbRating ?? null,
-        totalRatingCount: null,
-        relevanceScore: 100,
-        gameType: null,
-      }))
-
+      const formattedLocal = await searchLocalGamesFallback(trimmed)
       if (formattedLocal.length > 0 && !igdbHadError) {
         setCachedSearch(cacheKey, formattedLocal)
       }
@@ -429,28 +414,7 @@ async function executeSearchGames(trimmed: string, cacheKey: string): Promise<Se
     console.error("[searchGames] Error:", message)
 
     try {
-      const localGames = await prisma.game.findMany({
-        where: {
-          title: {
-            contains: trimmed,
-            mode: "insensitive",
-          },
-        },
-        take: 50,
-      })
-
-      const formattedLocal: SearchGameItem[] = localGames.map((g) => ({
-        id: g.id,
-        title: g.title,
-        coverUrl: g.coverUrl,
-        firstReleaseDate: g.firstReleaseDate ? g.firstReleaseDate.toISOString() : null,
-        releaseYear: g.firstReleaseDate ? g.firstReleaseDate.getFullYear() : null,
-        rating: g.igdbRating ?? null,
-        totalRatingCount: null,
-        relevanceScore: 100,
-        gameType: null,
-      }))
-
+      const formattedLocal = await searchLocalGamesFallback(trimmed)
       return { success: true, data: formattedLocal }
     } catch {
       return { success: false, error: "Erro ao buscar xogos. Téntao de novo." }
@@ -495,23 +459,12 @@ export async function syncGameMetadataIfMissing(gameId: string) {
     }
 
     const token = await getIGDBToken()
-    const res = await fetch("https://api.igdb.com/v4/games", {
-      method: "POST",
-      headers: {
-        "Client-ID": process.env.IGDB_CLIENT_ID as string,
-        Authorization: `Bearer ${token}`,
-        Accept: "application/json",
-      },
-      body: `fields name, cover.url, summary, storyline, total_rating, total_rating_count, rating, first_release_date, platforms.name, genres.name, game_modes.name, screenshots.url, artworks.url, involved_companies.developer, involved_companies.publisher, involved_companies.company.name; where id = ${numericId}; limit 1;`,
-      signal: AbortSignal.timeout(IGDB_FETCH_TIMEOUT_MS),
-    })
-    if (res.status === 401) {
-      cachedToken = null
-      return null
-    }
-    if (!res.ok) return null
-    const items = (await res.json()) as IGDBGameDetails[]
-    const igdbGame = items[0]
+    const igdbRes = await fetchIGDBGames<IGDBGameDetails>(
+      token,
+      `fields name, cover.url, summary, storyline, total_rating, total_rating_count, rating, first_release_date, platforms.name, genres.name, game_modes.name, screenshots.url, artworks.url, involved_companies.developer, involved_companies.publisher, involved_companies.company.name; where id = ${numericId}; limit 1;`
+    )
+    if (!igdbRes.ok) return null
+    const igdbGame = igdbRes.data[0]
     if (!igdbGame) return null
 
     const releaseDate = igdbGame.first_release_date

@@ -2,12 +2,14 @@ import { describe, expect, it } from "vitest"
 import {
   isPlaythroughStatus,
   isPrivacyLevel,
+  isValidDateRange,
   isValidUsername,
   normalizeDateString,
   normalizePartialDateString,
   normalizePrice,
   normalizeRating,
   normalizeTextInput,
+  parseOptionalPrice,
 } from "./validation"
 
 describe("normalizeRating", () => {
@@ -113,5 +115,32 @@ describe("isValidUsername", () => {
     expect(isValidUsername("a".repeat(21))).toBe(false)
     expect(isValidUsername("user name")).toBe(false)
     expect(isValidUsername("user@name")).toBe(false)
+  })
+})
+
+describe("parseOptionalPrice", () => {
+  it("parses empty strings as valid null and non-negative decimals rounded to cents", () => {
+    expect(parseOptionalPrice("")).toEqual({ valid: true, value: null })
+    expect(parseOptionalPrice("   ")).toEqual({ valid: true, value: null })
+    expect(parseOptionalPrice("0")).toEqual({ valid: true, value: 0 })
+    expect(parseOptionalPrice("29.995")).toEqual({ valid: true, value: 30 })
+  })
+
+  it("rejects negative or non-numeric strings", () => {
+    expect(parseOptionalPrice("-1")).toEqual({ valid: false, value: null })
+    expect(parseOptionalPrice("abc")).toEqual({ valid: false, value: null })
+  })
+})
+
+describe("isValidDateRange", () => {
+  it("accepts missing dates or chronological ranges", () => {
+    expect(isValidDateRange("", "")).toBe(true)
+    expect(isValidDateRange("2025-01-01", "")).toBe(true)
+    expect(isValidDateRange("2025-01-01", "2025-01-01")).toBe(true)
+    expect(isValidDateRange("2025-01-01", "2025-06-15")).toBe(true)
+  })
+
+  it("rejects endDate before startDate", () => {
+    expect(isValidDateRange("2025-06-15", "2025-01-01")).toBe(false)
   })
 })

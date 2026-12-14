@@ -1,9 +1,10 @@
 "use client"
 
-import { useState, useEffect, useRef } from "react"
+import { useState, useCallback } from "react"
 import Image from "next/image"
-import { X, ChevronLeft, ChevronRight, Image as ImageIcon } from "lucide-react"
+import { Image as ImageIcon } from "lucide-react"
 import { GlassPanel } from "@/components/ui/GlassPanel"
+import { ImageLightbox } from "@/components/ui/ImageLightbox"
 import { useLanguage } from "@/contexts/LanguageContext"
 
 export interface GalleryImageItem {
@@ -23,7 +24,6 @@ export function GameGallery({ officialImages, userImages }: GameGalleryProps) {
   const { t } = useLanguage()
   const [filter, setFilter] = useState<"all" | "mine" | "official">("all")
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null)
-  const lightboxCloseRef = useRef<HTMLButtonElement>(null)
 
   const hasUserImages = userImages.length > 0
   const allImages = [...userImages, ...officialImages]
@@ -35,30 +35,17 @@ export function GameGallery({ officialImages, userImages }: GameGalleryProps) {
       ? officialImages
       : allImages
 
-  useEffect(() => {
-    if (lightboxIdx === null) return
-    const prevOverflow = document.body.style.overflow
-    document.body.style.overflow = "hidden"
-    lightboxCloseRef.current?.focus()
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setLightboxIdx(null)
-      if (e.key === "ArrowRight") {
-        setLightboxIdx((prev) =>
-          prev === null ? null : (prev + 1) % visibleImages.length
-        )
-      }
-      if (e.key === "ArrowLeft") {
-        setLightboxIdx((prev) =>
-          prev === null ? null : (prev - 1 + visibleImages.length) % visibleImages.length
-        )
-      }
-    }
-    window.addEventListener("keydown", handleKey)
-    return () => {
-      document.body.style.overflow = prevOverflow
-      window.removeEventListener("keydown", handleKey)
-    }
-  }, [lightboxIdx, visibleImages.length])
+  const handleClose = useCallback(() => setLightboxIdx(null), [])
+  const handlePrev = useCallback(() => {
+    setLightboxIdx((prev) =>
+      prev === null ? null : (prev - 1 + visibleImages.length) % visibleImages.length
+    )
+  }, [visibleImages.length])
+  const handleNext = useCallback(() => {
+    setLightboxIdx((prev) =>
+      prev === null ? null : (prev + 1) % visibleImages.length
+    )
+  }, [visibleImages.length])
 
   if (allImages.length === 0) return null
 
@@ -146,80 +133,21 @@ export function GameGallery({ officialImages, userImages }: GameGalleryProps) {
         </div>
       </GlassPanel>
 
-      {/* Lightbox Modal */}
       {activeItem && lightboxIdx !== null && (
-        <div
-          className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center px-4 pt-[max(1rem,env(safe-area-inset-top,0px))] pb-[max(1rem,env(safe-area-inset-bottom,0px))]"
-          onClick={() => setLightboxIdx(null)}
-          role="dialog"
-          aria-modal="true"
-          aria-label={t("gallery_lightbox_aria")}
-        >
-          <div
-            className="max-w-4xl w-full flex flex-col gap-3"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between text-xs text-zinc-300 gap-3">
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="px-2 py-0.5 rounded-md bg-white/10 font-mono text-[11px] text-zinc-200 shrink-0">
-                  {activeItem.sourceLabel}
-                </span>
-                <span className="truncate">{activeItem.alt}</span>
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <span className="font-mono text-zinc-400">
-                  {lightboxIdx + 1} / {visibleImages.length}
-                </span>
-                <button
-                  ref={lightboxCloseRef}
-                  type="button"
-                  onClick={() => setLightboxIdx(null)}
-                  className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer"
-                  aria-label={t("gallery_close")}
-                >
-                  <X className="w-4 h-4" aria-hidden="true" />
-                </button>
-              </div>
-            </div>
-
-            <div className="relative w-full aspect-video rounded-2xl overflow-hidden border border-white/15 bg-[#0c0c14] shadow-2xl">
-              <Image
-                src={activeItem.url}
-                alt={activeItem.alt}
-                fill
-                sizes="95vw"
-                className="object-contain"
-              />
-
-              {visibleImages.length > 1 && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setLightboxIdx(
-                        (lightboxIdx - 1 + visibleImages.length) % visibleImages.length
-                      )
-                    }
-                    className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/70 hover:bg-black/90 border border-white/15 flex items-center justify-center text-white cursor-pointer"
-                    aria-label={t("gallery_prev")}
-                  >
-                    <ChevronLeft className="w-5 h-5" aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setLightboxIdx((lightboxIdx + 1) % visibleImages.length)
-                    }
-                    className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/70 hover:bg-black/90 border border-white/15 flex items-center justify-center text-white cursor-pointer"
-                    aria-label={t("gallery_next")}
-                  >
-                    <ChevronRight className="w-5 h-5" aria-hidden="true" />
-                  </button>
-                </>
-              )}
-            </div>
-          </div>
-        </div>
+        <ImageLightbox
+          src={activeItem.url}
+          alt={activeItem.alt}
+          ariaLabel={t("gallery_lightbox_aria")}
+          closeLabel={t("gallery_close")}
+          badge={activeItem.sourceLabel}
+          caption={activeItem.alt}
+          counter={`${lightboxIdx + 1} / ${visibleImages.length}`}
+          onClose={handleClose}
+          onPrev={visibleImages.length > 1 ? handlePrev : undefined}
+          onNext={visibleImages.length > 1 ? handleNext : undefined}
+          prevLabel={t("gallery_prev")}
+          nextLabel={t("gallery_next")}
+        />
       )}
     </>
   )

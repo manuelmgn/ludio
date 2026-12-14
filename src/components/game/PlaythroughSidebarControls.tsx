@@ -9,6 +9,7 @@ import {
   updatePlaythroughRating,
   deletePlaythrough,
 } from "@/lib/actions/library"
+import { isValidDateRange, parseOptionalPrice } from "@/lib/validation"
 import {
   STANDARD_PLATFORMS,
   STATUS_META,
@@ -263,18 +264,15 @@ export function PlaythroughDetailsCard({
     const saleStoreId = (fd.get("saleStoreId") as string)?.trim() || null
     const saleDate = (fd.get("saleDate") as string)?.trim() || null
 
-    if (startDate && endDate && endDate < startDate) {
-      setError("A data de fin non pode ser anterior á de inicio.")
+    if (!isValidDateRange(startDate, endDate)) {
+      setError(t("playthrough_date_order_error"))
       return
     }
 
-    const parsedPurchase = !isPlan && purchasePriceStr ? parseFloat(purchasePriceStr) : null
-    const parsedSale = !isPlan && salePriceStr ? parseFloat(salePriceStr) : null
-    if (
-      (parsedPurchase !== null && (!Number.isFinite(parsedPurchase) || parsedPurchase < 0)) ||
-      (parsedSale !== null && (!Number.isFinite(parsedSale) || parsedSale < 0))
-    ) {
-      setError("Introduce un prezo válido maior ou igual a 0.")
+    const parsedPurchase = isPlan ? { valid: true as const, value: null } : parseOptionalPrice(purchasePriceStr)
+    const parsedSale = isPlan ? { valid: true as const, value: null } : parseOptionalPrice(salePriceStr)
+    if (!parsedPurchase.valid || !parsedSale.valid) {
+      setError(t("playthrough_price_invalid"))
       return
     }
 
@@ -287,10 +285,10 @@ export function PlaythroughDetailsCard({
           endDate,
           includedInPlan: isPlan,
           planId: isPlan ? planId : null,
-          purchasePrice: parsedPurchase,
+          purchasePrice: parsedPurchase.value,
           purchaseStoreId: !isPlan ? purchaseStoreId : null,
           purchaseDate: !isPlan ? purchaseDate : null,
-          salePrice: parsedSale,
+          salePrice: parsedSale.value,
           saleStoreId: !isPlan ? saleStoreId : null,
           saleDate: !isPlan ? saleDate : null,
         })

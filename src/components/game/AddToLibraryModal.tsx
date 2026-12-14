@@ -17,6 +17,7 @@ import {
 } from "lucide-react"
 import type { PlaythroughStatus } from "@generated/prisma/enums"
 import { addGameToLibrary, removeGameFromLibrary } from "@/lib/actions/library"
+import { isValidDateRange, parseOptionalPrice } from "@/lib/validation"
 import {
   STANDARD_PLATFORMS,
   STATUS_META,
@@ -158,24 +159,21 @@ export function AddToLibraryModal({
       return
     }
 
-    if (startDate && endDate && endDate < startDate) {
+    if (!isValidDateRange(startDate, endDate)) {
       setError(t("playthrough_date_order_error"))
       return
     }
 
-    const parsedPurchase = !isPlan && purchasePriceStr ? parseFloat(purchasePriceStr) : undefined
-    const parsedSale = !isPlan && salePriceStr ? parseFloat(salePriceStr) : undefined
+    const parsedPurchase = isPlan ? { valid: true as const, value: null } : parseOptionalPrice(purchasePriceStr)
+    const parsedSale = isPlan ? { valid: true as const, value: null } : parseOptionalPrice(salePriceStr)
 
-    if (
-      (parsedPurchase !== undefined && (!Number.isFinite(parsedPurchase) || parsedPurchase < 0)) ||
-      (parsedSale !== undefined && (!Number.isFinite(parsedSale) || parsedSale < 0))
-    ) {
+    if (!parsedPurchase.valid || !parsedSale.valid) {
       setError(t("playthrough_price_invalid"))
       return
     }
 
-    const purchasePrice = parsedPurchase
-    const salePrice = parsedSale
+    const purchasePrice = parsedPurchase.value ?? undefined
+    const salePrice = parsedSale.value ?? undefined
 
     startTransition(async () => {
       try {

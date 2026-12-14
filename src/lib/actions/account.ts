@@ -4,7 +4,7 @@ import bcrypt from "bcryptjs"
 import { revalidatePath } from "next/cache"
 import { unstable_update } from "@/auth"
 import { getAuthenticatedUser } from "@/lib/auth-user"
-import { prisma } from "@/lib/prisma"
+import { isPrismaUniqueConstraintError, prisma } from "@/lib/prisma"
 import { rateLimit } from "@/lib/rate-limit"
 import {
   isValidUsername,
@@ -149,12 +149,7 @@ export async function updateUsername(
     }
   } catch (error) {
     // Handle concurrent unique constraint violation (Prisma P2002)
-    if (
-      typeof error === "object" &&
-      error !== null &&
-      "code" in error &&
-      (error as { code?: string }).code === "P2002"
-    ) {
+    if (isPrismaUniqueConstraintError(error)) {
       return {
         success: false,
         errorCode: "USERNAME_TAKEN",

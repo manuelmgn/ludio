@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useTransition, useRef, useEffect } from "react"
+import { useState, useTransition, useRef, useCallback } from "react"
 import { useRouter } from "next/navigation"
 import Image from "next/image"
 import {
@@ -19,6 +19,8 @@ import {
 } from "@/lib/actions/journal"
 import { GlassPanel } from "@/components/ui/GlassPanel"
 import { Button } from "@/components/ui/Button"
+import { ImageLightbox } from "@/components/ui/ImageLightbox"
+import { PRIVACY_I18N_KEY, PRIVACY_OPTIONS } from "@/lib/game-utils"
 import { useLanguage } from "@/contexts/LanguageContext"
 
 export interface SerializedJournalEntry {
@@ -44,7 +46,6 @@ export function PlaythroughJournalSection({
   const { language, t } = useLanguage()
   const formRef = useRef<HTMLFormElement>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const lightboxCloseRef = useRef<HTMLButtonElement>(null)
   const [isPending, startTransition] = useTransition()
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
@@ -52,21 +53,7 @@ export function PlaythroughJournalSection({
   const [content, setContent] = useState("")
   const [selectedFileName, setSelectedFileName] = useState<string | null>(null)
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null)
-
-  useEffect(() => {
-    if (!lightboxUrl) return
-    const prevOverflow = document.body.style.overflow
-    document.body.style.overflow = "hidden"
-    lightboxCloseRef.current?.focus()
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setLightboxUrl(null)
-    }
-    window.addEventListener("keydown", handleKey)
-    return () => {
-      document.body.style.overflow = prevOverflow
-      window.removeEventListener("keydown", handleKey)
-    }
-  }, [lightboxUrl])
+  const closeLightbox = useCallback(() => setLightboxUrl(null), [])
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -109,12 +96,6 @@ export function PlaythroughJournalSection({
         setDeletingId(null)
       }
     })
-  }
-
-  const privacyLabel = (level: PrivacyLevel) => {
-    if (level === "PUBLIC") return t("privacy_public")
-    if (level === "FOLLOWERS") return t("privacy_followers")
-    return t("privacy_private")
   }
 
   const dateLocale = language === "pt" ? "pt-PT" : "gl-ES"
@@ -186,9 +167,11 @@ export function PlaythroughJournalSection({
                     disabled={isPending}
                     className="rounded-xl border border-white/10 bg-[#0b0b12]/90 px-2.5 py-1.5 text-xs text-zinc-200 focus:outline-2 focus:outline-transparent focus:border-primary/60"
                   >
-                    <option value="PRIVATE">{t("privacy_private")}</option>
-                    <option value="FOLLOWERS">{t("privacy_followers")}</option>
-                    <option value="PUBLIC">{t("privacy_public")}</option>
+                    {PRIVACY_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {t(opt.i18nKey)}
+                      </option>
+                    ))}
                   </select>
                   <button
                     type="button"
@@ -298,7 +281,7 @@ export function PlaythroughJournalSection({
                       className="object-cover hover:scale-105 transition-transform duration-300"
                     />
                     <span className="absolute top-2 right-2 px-2 py-0.5 rounded-md bg-black/75 backdrop-blur-md text-[10px] font-mono text-zinc-200 border border-white/15">
-                      {privacyLabel(entry.privacyLevel)}
+                      {t(PRIVACY_I18N_KEY[entry.privacyLevel])}
                     </span>
                   </button>
                 )}
@@ -314,38 +297,14 @@ export function PlaythroughJournalSection({
         </GlassPanel>
       )}
 
-      {/* Simple Lightbox */}
       {lightboxUrl && (
-        <div
-          className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center px-4 pt-[max(1rem,env(safe-area-inset-top,0px))] pb-[max(1rem,env(safe-area-inset-bottom,0px))]"
-          onClick={() => setLightboxUrl(null)}
-          role="dialog"
-          aria-modal="true"
-          aria-label={t("gallery_lightbox_aria")}
-        >
-          <div className="max-w-4xl w-full flex flex-col gap-3" onClick={(e) => e.stopPropagation()}>
-            <div className="flex justify-end">
-              <button
-                ref={lightboxCloseRef}
-                type="button"
-                onClick={() => setLightboxUrl(null)}
-                className="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white cursor-pointer"
-                aria-label={t("gallery_close")}
-              >
-                <X className="w-4 h-4" aria-hidden="true" />
-              </button>
-            </div>
-            <div className="relative w-full aspect-video rounded-2xl overflow-hidden border border-white/15 bg-[#0c0c14]">
-              <Image
-                src={lightboxUrl}
-                alt={t("canvas_image_alt")}
-                fill
-                sizes="95vw"
-                className="object-contain"
-              />
-            </div>
-          </div>
-        </div>
+        <ImageLightbox
+          src={lightboxUrl}
+          alt={t("canvas_image_alt")}
+          ariaLabel={t("gallery_lightbox_aria")}
+          closeLabel={t("gallery_close")}
+          onClose={closeLightbox}
+        />
       )}
     </div>
   )

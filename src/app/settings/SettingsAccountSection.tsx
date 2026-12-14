@@ -1,8 +1,9 @@
 "use client"
 
-import { useEffect, useRef, useState, useTransition } from "react"
+import { useEffect, useState, useTransition } from "react"
 import { User, KeyRound, Eye, EyeOff, Check, Mail } from "lucide-react"
 import { useLanguage } from "@/contexts/LanguageContext"
+import { useTransientMessage } from "@/hooks/useTransientMessage"
 import { GlassPanel } from "@/components/ui/GlassPanel"
 import { Input } from "@/components/ui/Input"
 import { Button } from "@/components/ui/Button"
@@ -103,28 +104,15 @@ export function SettingsAccountSection({
   const [usernameInput, setUsernameInput] = useState(initialUsername ?? "")
   const [isLoadingAccount, setIsLoadingAccount] = useState(!hasInitialAccount)
   const [isUsernamePending, startUsernameTransition] = useTransition()
-  const [usernameFeedback, setUsernameFeedback] = useState<{
-    type: "success" | "error"
-    text: string
-  } | null>(null)
+  const [usernameFeedback, showUsernameFeedback, clearUsernameFeedback] =
+    useTransientMessage<{ type: "success" | "error"; text: string }>(4000)
 
   const [currentPassword, setCurrentPassword] = useState("")
   const [newPassword, setNewPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
   const [isPasswordPending, startPasswordTransition] = useTransition()
-  const [passwordFeedback, setPasswordFeedback] = useState<{
-    type: "success" | "error"
-    text: string
-  } | null>(null)
-  const usernameTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const passwordTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  useEffect(() => {
-    return () => {
-      if (usernameTimerRef.current) clearTimeout(usernameTimerRef.current)
-      if (passwordTimerRef.current) clearTimeout(passwordTimerRef.current)
-    }
-  }, [])
+  const [passwordFeedback, showPasswordFeedback, clearPasswordFeedback] =
+    useTransientMessage<{ type: "success" | "error"; text: string }>(4000)
 
   useEffect(() => {
     if (hasInitialAccount) return
@@ -155,17 +143,18 @@ export function SettingsAccountSection({
     const trimmed = usernameInput.trim()
     if (!trimmed) return
 
-    if (usernameTimerRef.current) clearTimeout(usernameTimerRef.current)
-    setUsernameFeedback(null)
+    clearUsernameFeedback()
     startUsernameTransition(async () => {
       const result = await updateUsername(trimmed)
       if (result.success && result.data) {
         setCurrentUsername(result.data.username)
         setUsernameInput(result.data.username)
-        setUsernameFeedback({ type: "success", text: t("account_username_updated") })
-        usernameTimerRef.current = setTimeout(() => setUsernameFeedback(null), 4000)
+        showUsernameFeedback(
+          { type: "success", text: t("account_username_updated") },
+          { autoDismiss: true }
+        )
       } else {
-        setUsernameFeedback({
+        showUsernameFeedback({
           type: "error",
           text: resolveError(result.errorCode, result.error),
         })
@@ -175,27 +164,26 @@ export function SettingsAccountSection({
 
   const handlePasswordSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (passwordTimerRef.current) clearTimeout(passwordTimerRef.current)
-    setPasswordFeedback(null)
+    clearPasswordFeedback()
 
     if (!currentPassword || !newPassword || !confirmPassword) {
-      setPasswordFeedback({ type: "error", text: t("account_err_password_required") })
+      showPasswordFeedback({ type: "error", text: t("account_err_password_required") })
       return
     }
     if (newPassword.length < MIN_PASSWORD_LENGTH) {
-      setPasswordFeedback({ type: "error", text: t("account_err_password_short") })
+      showPasswordFeedback({ type: "error", text: t("account_err_password_short") })
       return
     }
     if (newPassword.length > MAX_PASSWORD_LENGTH) {
-      setPasswordFeedback({ type: "error", text: t("account_err_password_long") })
+      showPasswordFeedback({ type: "error", text: t("account_err_password_long") })
       return
     }
     if (newPassword !== confirmPassword) {
-      setPasswordFeedback({ type: "error", text: t("account_err_password_mismatch") })
+      showPasswordFeedback({ type: "error", text: t("account_err_password_mismatch") })
       return
     }
     if (currentPassword === newPassword) {
-      setPasswordFeedback({ type: "error", text: t("account_err_password_same") })
+      showPasswordFeedback({ type: "error", text: t("account_err_password_same") })
       return
     }
 
@@ -210,10 +198,12 @@ export function SettingsAccountSection({
         setCurrentPassword("")
         setNewPassword("")
         setConfirmPassword("")
-        setPasswordFeedback({ type: "success", text: t("account_password_updated") })
-        passwordTimerRef.current = setTimeout(() => setPasswordFeedback(null), 4000)
+        showPasswordFeedback(
+          { type: "success", text: t("account_password_updated") },
+          { autoDismiss: true }
+        )
       } else {
-        setPasswordFeedback({
+        showPasswordFeedback({
           type: "error",
           text: resolveError(result.errorCode, result.error),
         })

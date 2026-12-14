@@ -15,7 +15,6 @@ import {
   Upload,
   Image as ImageIcon,
   Trash2,
-  X,
   Lock,
   Users,
   Globe,
@@ -24,12 +23,15 @@ import {
 } from "lucide-react"
 import { GlassPanel } from "@/components/ui/GlassPanel"
 import { Button } from "@/components/ui/Button"
+import { ImageLightbox } from "@/components/ui/ImageLightbox"
 import {
   saveCanvasText,
   uploadAndSaveCanvasImage,
   deleteCanvasImage,
 } from "@/lib/actions/canvas"
 import { PrivacyLevel } from "@generated/prisma/enums"
+import { PRIVACY_I18N_KEY, PRIVACY_OPTIONS } from "@/lib/game-utils"
+import { useTransientMessage } from "@/hooks/useTransientMessage"
 import { useLanguage } from "@/contexts/LanguageContext"
 
 interface CanvasImage {
@@ -174,7 +176,6 @@ export function CanvasEditor({
   const [lastSavedContent, setLastSavedContent] = useState(initialContent)
   const [activeTab, setActiveTab] = useState<"edit" | "preview">("edit")
   const textareaRef = useRef<HTMLTextAreaElement>(null)
-  const lightboxCloseRef = useRef<HTMLButtonElement>(null)
   const isSavingTextRef = useRef(false)
 
   const [file, setFile] = useState<File | null>(null)
@@ -187,17 +188,11 @@ export function CanvasEditor({
   const [isPendingImage, startTransitionImage] = useTransition()
   const [isDeletingImageId, setIsDeletingImageId] = useState<string | null>(null)
 
-  const [textMessage, setTextMessage] = useState<{ type: "success" | "error"; text: string } | null>(null)
-  const [imgMessage, setImgMessage] = useState<{ type: "success" | "error"; text: string } | null>(null)
-  const textMsgTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const imgMsgTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  useEffect(() => {
-    return () => {
-      if (textMsgTimerRef.current) clearTimeout(textMsgTimerRef.current)
-      if (imgMsgTimerRef.current) clearTimeout(imgMsgTimerRef.current)
-    }
-  }, [])
+  const [textMessage, showTextMessage, clearTextMessage] =
+    useTransientMessage<{ type: "success" | "error"; text: string }>(3000)
+  const [imgMessage, showImgMessage, clearImgMessage] =
+    useTransientMessage<{ type: "success" | "error"; text: string }>(3000)
+  const closeSelectedImage = useCallback(() => setSelectedImage(null), [])
 
   const hasUnsavedChanges = content !== lastSavedContent
 
@@ -215,36 +210,24 @@ export function CanvasEditor({
     if (isSavingTextRef.current) return
     isSavingTextRef.current = true
     const contentToSave = content
-    if (textMsgTimerRef.current) clearTimeout(textMsgTimerRef.current)
-    setTextMessage(null)
+    clearTextMessage()
     startTransitionText(async () => {
       try {
         const result = await saveCanvasText(libraryEntryId, contentToSave)
         if (result.success) {
           setLastSavedContent(contentToSave)
-          setTextMessage({ type: "success", text: t("save") + " ✓" })
+          showTextMessage({ type: "success", text: t("save") + " ✓" }, { autoDismiss: true })
           router.refresh()
-          textMsgTimerRef.current = setTimeout(() => setTextMessage(null), 3000)
         } else {
-          setTextMessage({ type: "error", text: result.error || t("canvas_save_error") })
+          showTextMessage({ type: "error", text: result.error || t("canvas_save_error") })
         }
       } catch {
-        setTextMessage({ type: "error", text: t("canvas_save_error") })
+        showTextMessage({ type: "error", text: t("canvas_save_error") })
       } finally {
         isSavingTextRef.current = false
       }
     })
-  }, [content, libraryEntryId, router, t])
-
-  useEffect(() => {
-    if (!selectedImage) return
-    const prevOverflow = document.body.style.overflow
-    document.body.style.overflow = "hidden"
-    lightboxCloseRef.current?.focus()
-    return () => {
-      document.body.style.overflow = prevOverflow
-    }
-  }, [selectedImage])
+  }, [content, libraryEntryId, router, t, clearTextMessage, showTextMessage])
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -253,7 +236,6 @@ export function CanvasEditor({
         handleSaveText()
       }
       if (e.key === "Escape") {
-        setSelectedImage(null)
         setConfirmDeleteId(null)
       }
     }
@@ -288,8 +270,7 @@ export function CanvasEditor({
     e.preventDefault()
     if (!file) return
 
-    if (imgMsgTimerRef.current) clearTimeout(imgMsgTimerRef.current)
-    setImgMessage(null)
+    clearImgMessage()
     startTransitionImage(async () => {
       try {
         const formData = new FormData()
@@ -297,24 +278,23 @@ export function CanvasEditor({
 
         const result = await uploadAndSaveCanvasImage(libraryEntryId, formData, privacy)
         if (result.success && result.data) {
-          setImgMessage({ type: "success", text: t("upload_btn") + " ✓" })
+          showImgMessage({ type: "success", text: t("upload_btn") + " ✓" }, { autoDismiss: true })
           setFile(null)
           const fileInput = document.getElementById("canvas-file-input") as HTMLInputElement | null
           if (fileInput) fileInput.value = ""
           setImages((prev) => [result.data as CanvasImage, ...prev])
-          imgMsgTimerRef.current = setTimeout(() => setImgMessage(null), 3000)
         } else {
-          setImgMessage({ type: "error", text: result.error || t("canvas_upload_error") })
+          showImgMessage({ type: "error", text: result.error || t("canvas_upload_error") })
         }
       } catch {
-        setImgMessage({ type: "error", text: t("canvas_upload_error") })
+        showImgMessage({ type: "error", text: t("canvas_upload_error") })
       }
     })
   }
 
   const handleDeleteImage = async (imageId: string) => {
     setIsDeletingImageId(imageId)
-    setImgMessage(null)
+    clearImgMessage()
     try {
       const result = await deleteCanvasImage(imageId, libraryEntryId)
       if (result.success) {
@@ -324,10 +304,10 @@ export function CanvasEditor({
           setSelectedImage(null)
         }
       } else {
-        setImgMessage({ type: "error", text: result.error || t("canvas_delete_error") })
+        showImgMessage({ type: "error", text: result.error || t("canvas_delete_error") })
       }
     } catch {
-      setImgMessage({ type: "error", text: t("canvas_delete_error") })
+      showImgMessage({ type: "error", text: t("canvas_delete_error") })
     } finally {
       setIsDeletingImageId(null)
     }
@@ -539,9 +519,11 @@ export function CanvasEditor({
                 className="rounded-xl border border-white/10 bg-[#0b0b12]/85 p-2.5 text-zinc-100 focus:outline-2 focus:outline-transparent focus:border-primary/60 font-sans text-xs cursor-pointer"
                 disabled={isPendingImage}
               >
-                <option value={PrivacyLevel.PRIVATE}>{t("privacy_private")}</option>
-                <option value={PrivacyLevel.FOLLOWERS}>{t("privacy_followers")}</option>
-                <option value={PrivacyLevel.PUBLIC}>{t("privacy_public")}</option>
+                {PRIVACY_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {t(opt.i18nKey)}
+                  </option>
+                ))}
               </select>
             </div>
 
@@ -618,13 +600,7 @@ export function CanvasEditor({
                   {/* Privacy Badge */}
                   <div className="absolute top-3 left-3 bg-black/75 backdrop-blur-md px-2 py-0.5 rounded-md text-[10px] font-mono text-zinc-200 border border-white/15 uppercase pointer-events-none inline-flex items-center gap-1">
                     <PrivacyIcon className="w-2.5 h-2.5 text-zinc-400" aria-hidden="true" />
-                    <span>
-                      {img.privacy === "PRIVATE"
-                        ? t("privacy_private")
-                        : img.privacy === "FOLLOWERS"
-                        ? t("privacy_followers")
-                        : t("privacy_public")}
-                    </span>
+                    <span>{t(PRIVACY_I18N_KEY[img.privacy])}</span>
                   </div>
 
                   {/* Delete button / inline confirmation */}
@@ -672,41 +648,15 @@ export function CanvasEditor({
         </section>
       )}
 
-      {/* Lightbox Modal */}
       {selectedImage && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={t("gallery_lightbox_aria")}
-          className="fixed inset-0 z-50 bg-black/85 backdrop-blur-xl flex items-center justify-center px-4 pt-[max(1rem,env(safe-area-inset-top,0px))] pb-[max(1rem,env(safe-area-inset-bottom,0px))]"
-          onClick={() => setSelectedImage(null)}
-        >
-          <div
-            className="relative max-w-5xl max-h-[88dvh] w-full h-[80dvh] flex flex-col gap-3"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-end shrink-0">
-              <button
-                ref={lightboxCloseRef}
-                type="button"
-                onClick={() => setSelectedImage(null)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-mono border border-white/15 transition-colors cursor-pointer"
-              >
-                <X className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>{t("canvas_close_esc")}</span>
-              </button>
-            </div>
-            <div className="relative flex-1 w-full rounded-2xl overflow-hidden border border-white/15 bg-[#0a0a12] shadow-2xl">
-              <Image
-                src={selectedImage.url}
-                alt={t("canvas_image_alt")}
-                fill
-                sizes="95vw"
-                className="object-contain"
-              />
-            </div>
-          </div>
-        </div>
+        <ImageLightbox
+          src={selectedImage.url}
+          alt={t("canvas_image_alt")}
+          ariaLabel={t("gallery_lightbox_aria")}
+          closeLabel={t("gallery_close")}
+          closeButtonText={t("canvas_close_esc")}
+          onClose={closeSelectedImage}
+        />
       )}
     </div>
   )

@@ -16,7 +16,14 @@ const bcryptMock = vi.hoisted(() => ({
 const rateLimitMock = vi.hoisted(() => vi.fn())
 const unstableUpdateMock = vi.hoisted(() => vi.fn())
 
-vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }))
+vi.mock("@/lib/prisma", () => ({
+  prisma: prismaMock,
+  isPrismaUniqueConstraintError: (error: unknown) =>
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    (error as { code?: string }).code === "P2002",
+}))
 vi.mock("@/lib/auth-user", () => ({
   getAuthenticatedUser: vi.fn(),
 }))

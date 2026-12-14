@@ -1,4 +1,4 @@
-import type { PlaythroughStatus } from "@generated/prisma/enums"
+import type { PlaythroughStatus, PrivacyLevel } from "@generated/prisma/enums"
 
 export function sortAlphabetically(items: string[]): string[] {
   return [...items].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }))
@@ -60,6 +60,18 @@ export const STATUS_META: Record<PlaythroughStatus, StatusStyleMeta> = {
     pill: "bg-rose-950/85 text-rose-200 border-rose-400/35",
   },
 }
+
+export const PRIVACY_I18N_KEY: Record<PrivacyLevel, string> = {
+  PRIVATE: "privacy_private",
+  FOLLOWERS: "privacy_followers",
+  PUBLIC: "privacy_public",
+}
+
+export const PRIVACY_OPTIONS: { value: PrivacyLevel; i18nKey: string }[] = [
+  { value: "PRIVATE", i18nKey: "privacy_private" },
+  { value: "FOLLOWERS", i18nKey: "privacy_followers" },
+  { value: "PUBLIC", i18nKey: "privacy_public" },
+]
 
 export const LIBRARY_STATUS_META: Record<LibraryStatusKey, StatusStyleMeta> = {
   ...STATUS_META,
