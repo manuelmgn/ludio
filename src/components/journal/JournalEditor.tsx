@@ -2,9 +2,12 @@
 
 import { useState, useTransition, useRef } from "react"
 import { useRouter } from "next/navigation"
-import { PenLine, Save, CheckCircle2, AlertCircle } from "lucide-react"
+import { PenLine, Save } from "lucide-react"
 import { GlassPanel } from "@/components/ui/GlassPanel"
 import { Button } from "@/components/ui/Button"
+import { AlertBanner } from "@/components/ui/AlertBanner"
+import { FileInput } from "@/components/ui/FileInput"
+import { Select } from "@/components/ui/Select"
 import { addJournalEntry } from "@/lib/actions/journal"
 import { PRIVACY_OPTIONS } from "@/lib/game-utils"
 import { useTransientMessage } from "@/hooks/useTransientMessage"
@@ -52,31 +55,14 @@ export function JournalEditor({ libraryEntryId }: JournalEditorProps) {
   }
 
   return (
-    <GlassPanel className="w-full mb-7">
+    <GlassPanel className="w-full">
       <h3 className="text-lg font-display font-semibold text-white mb-4 flex items-center gap-2">
         <PenLine className="w-4 h-4 text-primary-hover" aria-hidden="true" />
         <span>{t("journal_add_title")}</span>
       </h3>
 
-      {error && (
-        <div
-          role="alert"
-          className="p-3 mb-4 bg-rose-500/10 border border-rose-500/30 rounded-xl text-rose-200 text-xs font-sans flex items-center gap-2"
-        >
-          <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" aria-hidden="true" />
-          <span>{error}</span>
-        </div>
-      )}
-
-      {success && (
-        <div
-          role="status"
-          className="p-3 mb-4 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-emerald-300 text-xs font-sans flex items-center gap-2"
-        >
-          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
-          <span>{t("journal_saved_success")}</span>
-        </div>
-      )}
+      {error && <AlertBanner tone="error" className="mb-4">{error}</AlertBanner>}
+      {success && <AlertBanner tone="success" className="mb-4">{t("journal_saved_success")}</AlertBanner>}
 
       <form ref={formRef} onSubmit={handleSubmit} className="flex flex-col gap-4">
         <textarea
@@ -91,44 +77,29 @@ export function JournalEditor({ libraryEntryId }: JournalEditorProps) {
         />
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="journal-image-input"
-              className="text-zinc-400 font-mono text-[11px] uppercase tracking-wider"
-            >
-              {t("journal_screenshot_label")}
-            </label>
-            <input
-              id="journal-image-input"
-              type="file"
-              name="image"
-              accept="image/*"
-              disabled={isPending}
-              onChange={(e) => setHasFile(Boolean(e.target.files?.[0]))}
-              className="text-xs text-zinc-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-primary/20 file:text-purple-200 hover:file:bg-primary/30 transition-colors cursor-pointer bg-[#0b0b12]/80 rounded-xl p-2 border border-dashed border-white/15"
-            />
-          </div>
+          <FileInput
+            id="journal-image-input"
+            label={t("journal_screenshot_label")}
+            name="image"
+            accept="image/*"
+            disabled={isPending}
+            onChange={(e) => setHasFile(Boolean(e.target.files?.[0]))}
+          />
 
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="journal-privacy-select"
-              className="text-zinc-400 font-mono text-[11px] uppercase tracking-wider"
-            >
-              {t("journal_privacy_label")}
-            </label>
-            <select
-              id="journal-privacy-select"
-              name="privacyLevel"
-              disabled={isPending}
-              className="rounded-xl border border-white/10 bg-[#0b0b12]/85 p-2.5 text-zinc-100 focus:outline-2 focus:outline-transparent focus:border-primary/60 font-sans text-xs cursor-pointer h-[42px]"
-            >
-              {PRIVACY_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {t(opt.i18nKey)}
-                </option>
-              ))}
-            </select>
-          </div>
+          <Select
+            id="journal-privacy-select"
+            label={t("journal_privacy_label")}
+            name="privacyLevel"
+            size="sm"
+            disabled={isPending}
+            className="h-[42px]"
+          >
+            {PRIVACY_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {t(opt.i18nKey)}
+              </option>
+            ))}
+          </Select>
         </div>
 
         <div className="flex justify-end mt-1">

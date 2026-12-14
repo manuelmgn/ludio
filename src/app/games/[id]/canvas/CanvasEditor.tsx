@@ -23,6 +23,8 @@ import {
 } from "lucide-react"
 import { GlassPanel } from "@/components/ui/GlassPanel"
 import { Button } from "@/components/ui/Button"
+import { FileInput } from "@/components/ui/FileInput"
+import { Select } from "@/components/ui/Select"
 import { ImageLightbox } from "@/components/ui/ImageLightbox"
 import {
   saveCanvasText,
@@ -176,6 +178,7 @@ export function CanvasEditor({
   const [lastSavedContent, setLastSavedContent] = useState(initialContent)
   const [activeTab, setActiveTab] = useState<"edit" | "preview">("edit")
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const isSavingTextRef = useRef(false)
 
   const [file, setFile] = useState<File | null>(null)
@@ -280,8 +283,7 @@ export function CanvasEditor({
         if (result.success && result.data) {
           showImgMessage({ type: "success", text: t("upload_btn") + " ✓" }, { autoDismiss: true })
           setFile(null)
-          const fileInput = document.getElementById("canvas-file-input") as HTMLInputElement | null
-          if (fileInput) fileInput.value = ""
+          if (fileInputRef.current) fileInputRef.current.value = ""
           setImages((prev) => [result.data as CanvasImage, ...prev])
         } else {
           showImgMessage({ type: "error", text: result.error || t("canvas_upload_error") })
@@ -488,44 +490,29 @@ export function CanvasEditor({
           </h2>
 
           <form onSubmit={handleUploadImage} className="flex flex-col gap-4">
-            <div className="flex flex-col gap-2">
-              <label
-                htmlFor="canvas-file-input"
-                className="text-[11px] text-zinc-400 font-mono uppercase tracking-wider"
-              >
-                {t("canvas_attach_title")}
-              </label>
-              <input
-                id="canvas-file-input"
-                type="file"
-                accept="image/*"
-                onChange={(e) => setFile(e.target.files?.[0] || null)}
-                className="text-xs text-zinc-300 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-primary/20 file:text-purple-200 hover:file:bg-primary/30 transition-colors cursor-pointer bg-[#0b0b12]/80 rounded-xl p-2.5 border border-dashed border-white/15 hover:border-primary/40"
-                disabled={isPendingImage}
-              />
-            </div>
+            <FileInput
+              ref={fileInputRef}
+              id="canvas-file-input"
+              label={t("canvas_attach_title")}
+              accept="image/*"
+              onChange={(e) => setFile(e.target.files?.[0] || null)}
+              disabled={isPendingImage}
+            />
 
-            <div className="flex flex-col gap-2">
-              <label
-                htmlFor="canvas-privacy"
-                className="text-[11px] text-zinc-400 font-mono uppercase tracking-wider"
-              >
-                {t("canvas_visibility_label")}
-              </label>
-              <select
-                id="canvas-privacy"
-                value={privacy}
-                onChange={(e) => setPrivacy(e.target.value as PrivacyLevel)}
-                className="rounded-xl border border-white/10 bg-[#0b0b12]/85 p-2.5 text-zinc-100 focus:outline-2 focus:outline-transparent focus:border-primary/60 font-sans text-xs cursor-pointer"
-                disabled={isPendingImage}
-              >
-                {PRIVACY_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {t(opt.i18nKey)}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <Select
+              id="canvas-privacy"
+              label={t("canvas_visibility_label")}
+              size="sm"
+              value={privacy}
+              onChange={(e) => setPrivacy(e.target.value as PrivacyLevel)}
+              disabled={isPendingImage}
+            >
+              {PRIVACY_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {t(opt.i18nKey)}
+                </option>
+              ))}
+            </Select>
 
             <Button
               type="submit"

@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useRef, useCallback } from "react"
 import Link from "next/link"
-import Image from "next/image"
 import { useRouter, usePathname } from "next/navigation"
 import {
   Search,
@@ -10,17 +9,16 @@ import {
   Loader2,
   Library,
   Compass,
-  Gamepad2,
   Star,
   ArrowRight,
 } from "lucide-react"
 import { useLanguage } from "@/contexts/LanguageContext"
-import { igdbImageSize } from "@/lib/game-utils"
 import {
   searchUnified,
   type SearchGameItem,
   type UnifiedLibraryHit,
 } from "@/lib/api/games"
+import { GameCover } from "@/components/ui/GameCover"
 import { StatusBadge } from "@/components/ui/StatusBadge"
 import { notifyNavigationStart } from "@/components/layout/NavigationProgress"
 
@@ -301,21 +299,14 @@ export function HeaderSearch() {
                   onClick={() => collapse(false)}
                   className="flex items-center gap-3 p-2 rounded-xl hover:bg-white/[0.08] transition-colors group"
                 >
-                  <div className="w-9 h-12 rounded-lg overflow-hidden bg-[#0c0c14] relative shrink-0 ring-1 ring-white/10">
-                    {item.coverUrl ? (
-                      <Image
-                        src={igdbImageSize(item.coverUrl, "cover_small")!}
-                        alt={item.title}
-                        fill
-                        sizes="36px"
-                        className="object-cover"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center bg-purple-950/60">
-                        <Gamepad2 className="w-4 h-4 text-primary-hover/60" aria-hidden="true" />
-                      </div>
-                    )}
-                  </div>
+                  <GameCover
+                    src={item.coverUrl}
+                    title={item.title}
+                    sizes="36px"
+                    igdbSize="cover_small"
+                    fallbackIconClassName="w-4 h-4"
+                    className="w-9 h-12 rounded-lg shrink-0 ring-white/10"
+                  />
                   <div className="flex-1 min-w-0">
                     <p className="text-xs font-medium text-zinc-100 group-hover:text-primary-hover transition-colors truncate">
                       {item.title}
@@ -362,21 +353,14 @@ export function HeaderSearch() {
                   onClick={() => collapse(false)}
                   className="flex items-center gap-3 p-2 rounded-xl hover:bg-white/[0.08] transition-colors group"
                 >
-                  <div className="w-9 h-12 rounded-lg overflow-hidden bg-[#0c0c14] relative shrink-0 ring-1 ring-white/10">
-                    {game.coverUrl ? (
-                      <Image
-                        src={igdbImageSize(game.coverUrl, "cover_small")!}
-                        alt={game.title}
-                        fill
-                        sizes="36px"
-                        className="object-cover"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center bg-purple-950/60">
-                        <Gamepad2 className="w-4 h-4 text-primary-hover/60" aria-hidden="true" />
-                      </div>
-                    )}
-                  </div>
+                  <GameCover
+                    src={game.coverUrl}
+                    title={game.title}
+                    sizes="36px"
+                    igdbSize="cover_small"
+                    fallbackIconClassName="w-4 h-4"
+                    className="w-9 h-12 rounded-lg shrink-0 ring-white/10"
+                  />
                   <div className="flex-1 min-w-0">
                     <p className="text-xs font-medium text-zinc-100 group-hover:text-primary-hover transition-colors truncate">
                       {game.title}

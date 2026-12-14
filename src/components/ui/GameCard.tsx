@@ -1,10 +1,10 @@
 "use client"
 
-import { ViewTransition, memo, useState } from "react"
-import Image from "next/image"
+import { ViewTransition, memo } from "react"
 import Link from "next/link"
-import { BookOpen, FileText, Gamepad2, Palette, Star } from "lucide-react"
+import { BookOpen, FileText, Palette, Star } from "lucide-react"
 import { GlassPanel } from "@/components/ui/GlassPanel"
+import { GameCover } from "@/components/ui/GameCover"
 import { StatusBadge } from "@/components/ui/StatusBadge"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { GAME_TYPE_STYLES, type GameType } from "@/lib/game-types"
@@ -42,8 +42,6 @@ export const GameCard = memo(function GameCard({
   enableCoverTransition = true,
 }: GameCardProps) {
   const { t } = useLanguage()
-  const [failedCoverUrl, setFailedCoverUrl] = useState<string | null>(null)
-  const imgError = Boolean(coverUrl && failedCoverUrl === coverUrl)
 
   const year =
     releaseYear ?? (firstReleaseDate ? new Date(firstReleaseDate).getFullYear() : null)
@@ -51,30 +49,21 @@ export const GameCard = memo(function GameCard({
   const hasFooterOrHover = Boolean(footer) || showHoverActions
 
   const coverInner = (
-    <div className="w-full aspect-[3/4] rounded-xl overflow-hidden bg-[#0c0c14] relative ring-1 ring-white/[0.08]">
-      {coverUrl && !imgError ? (
-        <>
-          <Image
-            src={coverUrl}
-            alt={title}
-            fill
-            sizes="(max-width: 640px) 46vw, (max-width: 768px) 31vw, (max-width: 1024px) 23vw, 210px"
-            loading={deferRender ? "lazy" : undefined}
-            className="object-cover transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105"
-            onError={() => setFailedCoverUrl(coverUrl)}
-          />
-          <div
-            aria-hidden="true"
-            className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/80 via-black/20 to-transparent pointer-events-none"
-          />
-        </>
-      ) : (
-        <div className="w-full h-full flex flex-col items-center justify-center gap-2.5 bg-gradient-to-br from-purple-950/90 via-[#1b1030] to-[#0c0c16] p-4 border border-primary/20">
-          <Gamepad2 className="w-7 h-7 text-primary-hover/60" aria-hidden="true" />
-          <span className="text-purple-100/90 text-center font-medium line-clamp-3 text-xs leading-snug">
-            {title}
-          </span>
-        </div>
+    <GameCover
+      src={coverUrl}
+      title={title}
+      sizes="(max-width: 640px) 46vw, (max-width: 768px) 31vw, (max-width: 1024px) 23vw, 210px"
+      loading={deferRender ? "lazy" : undefined}
+      showFallbackTitle
+      fallbackIconClassName="w-7 h-7"
+      className="w-full aspect-[3/4] rounded-xl"
+      imageClassName="transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105"
+    >
+      {coverUrl && (
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/80 via-black/20 to-transparent pointer-events-none"
+        />
       )}
 
       {/* Top-Left: Status badge (library cards) OR Release Year (catalog cards) */}
@@ -160,7 +149,7 @@ export const GameCard = memo(function GameCard({
           </div>
         </>
       )}
-    </div>
+    </GameCover>
   )
 
   const coverContent = enableCoverTransition ? (

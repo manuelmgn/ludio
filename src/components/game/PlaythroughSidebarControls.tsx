@@ -2,7 +2,7 @@
 
 import { useState, useTransition, useId } from "react"
 import { useRouter } from "next/navigation"
-import { Pencil, Check, X, Trash2, AlertTriangle, Loader2, Euro, Layers } from "lucide-react"
+import { Pencil, Check, X, Trash2, AlertTriangle, Loader2, Layers } from "lucide-react"
 import type { PlaythroughStatus } from "@generated/prisma/enums"
 import {
   updatePlaythrough,
@@ -15,11 +15,12 @@ import {
   STATUS_META,
   formatCurrency,
   sortAlphabetically,
-  sortByNameAlphabetically,
 } from "@/lib/game-utils"
 import { GlassPanel } from "@/components/ui/GlassPanel"
 import { Button } from "@/components/ui/Button"
+import { AlertBanner } from "@/components/ui/AlertBanner"
 import { StarRatingInput } from "@/components/ui/StarRatingInput"
+import { PlaythroughAcquisitionFields } from "@/components/game/PlaythroughAcquisitionFields"
 import { useLanguage } from "@/contexts/LanguageContext"
 import type { StoreOption, PlanOption } from "@/components/game/AddToLibraryModal"
 
@@ -227,8 +228,6 @@ export function PlaythroughDetailsCard({
   const allPlatforms = sortAlphabetically(
     Array.from(new Set([...STANDARD_PLATFORMS, ...customPlatforms, playthrough.platform]))
   )
-  const sortedStores = sortByNameAlphabetically(stores)
-  const sortedPlans = sortByNameAlphabetically(plans)
   const meta = STATUS_META[playthrough.status]
   const net =
     !playthrough.includedInPlan &&
@@ -325,11 +324,7 @@ export function PlaythroughDetailsCard({
           </button>
         </div>
 
-        {error && (
-          <div role="alert" className="p-2.5 mb-3 bg-rose-500/10 border border-rose-500/30 rounded-xl text-rose-200 text-xs">
-            {error}
-          </div>
-        )}
+        {error && <AlertBanner tone="error" className="mb-3">{error}</AlertBanner>}
 
         <form onSubmit={handleSave} className="flex flex-col gap-3 text-xs">
           <div className="flex flex-col gap-1">
@@ -385,138 +380,17 @@ export function PlaythroughDetailsCard({
           </div>
 
           {/* Pricing or Subscription Plan fields */}
-          <div className="pt-2.5 mt-1 border-t border-white/[0.08] flex flex-col gap-2.5">
-            <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-black/35 border border-white/[0.08]">
-              <button
-                type="button"
-                disabled={isPending}
-                onClick={() => setAcquisitionMode("price")}
-                aria-pressed={acquisitionMode === "price"}
-                className={`py-1.5 px-2 rounded-lg text-[11px] font-sans transition-all flex items-center justify-center gap-1 cursor-pointer ${
-                  acquisitionMode === "price"
-                    ? "bg-amber-500/20 text-amber-100 border border-amber-400/40 font-medium"
-                    : "text-zinc-400 hover:text-zinc-200 border border-transparent"
-                }`}
-              >
-                <Euro className="w-3 h-3" aria-hidden="true" />
-                <span>{t("acquisition_price_tab")}</span>
-              </button>
-              <button
-                type="button"
-                disabled={isPending}
-                onClick={() => setAcquisitionMode("plan")}
-                aria-pressed={acquisitionMode === "plan"}
-                className={`py-1.5 px-2 rounded-lg text-[11px] font-sans transition-all flex items-center justify-center gap-1 cursor-pointer ${
-                  acquisitionMode === "plan"
-                    ? "bg-purple-500/25 text-purple-100 border border-purple-400/45 font-medium"
-                    : "text-zinc-400 hover:text-zinc-200 border border-transparent"
-                }`}
-              >
-                <Layers className="w-3 h-3" aria-hidden="true" />
-                <span>{t("acquisition_plan_tab")}</span>
-              </button>
-            </div>
-
-            {acquisitionMode === "plan" ? (
-              <div className="flex flex-col gap-1.5">
-                <label
-                  htmlFor={`${formId}-plan`}
-                  className="text-[11px] font-mono uppercase tracking-wider text-purple-200"
-                >
-                  {t("plan_label")}
-                </label>
-                <select
-                  id={`${formId}-plan`}
-                  name="planId"
-                  defaultValue={playthrough.planId || ""}
-                  className={inputClass}
-                >
-                  <option value="">{t("select_plan_optional")}</option>
-                  {sortedPlans.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
-                <p className="text-[11px] text-zinc-400 leading-relaxed">
-                  {t("plan_included_hint")}
-                </p>
-              </div>
-            ) : (
-              <>
-                <span className="text-[11px] font-mono uppercase tracking-wider text-amber-300">
-                  {t("purchase_label")}
-                </span>
-                <div className="grid grid-cols-2 gap-2">
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    name="purchasePrice"
-                    placeholder={t("price_label")}
-                    aria-label={`${t("purchase_label")} ${t("price_label")}`}
-                    defaultValue={playthrough.purchasePrice ?? ""}
-                    className={inputClass}
-                  />
-                  <select
-                    name="purchaseStoreId"
-                    aria-label={`${t("purchase_label")} ${t("store_label")}`}
-                    defaultValue={playthrough.purchaseStoreId || ""}
-                    className={inputClass}
-                  >
-                    <option value="">{t("select_store")}</option>
-                    {sortedStores.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <input
-                  type="date"
-                  name="purchaseDate"
-                  aria-label={`${t("purchase_label")} ${t("date_label")}`}
-                  defaultValue={playthrough.purchaseDate || ""}
-                  className={inputClass}
-                />
-
-                <span className="text-[11px] font-mono uppercase tracking-wider text-emerald-300 pt-1">
-                  {t("sale_label")}
-                </span>
-                <div className="grid grid-cols-2 gap-2">
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    name="salePrice"
-                    placeholder={t("price_label")}
-                    aria-label={`${t("sale_label")} ${t("price_label")}`}
-                    defaultValue={playthrough.salePrice ?? ""}
-                    className={inputClass}
-                  />
-                  <select
-                    name="saleStoreId"
-                    aria-label={`${t("sale_label")} ${t("store_label")}`}
-                    defaultValue={playthrough.saleStoreId || ""}
-                    className={inputClass}
-                  >
-                    <option value="">{t("select_store")}</option>
-                    {sortedStores.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <input
-                  type="date"
-                  name="saleDate"
-                  aria-label={`${t("sale_label")} ${t("date_label")}`}
-                  defaultValue={playthrough.saleDate || ""}
-                  className={inputClass}
-                />
-              </>
-            )}
+          <div className="pt-2.5 mt-1 border-t border-white/[0.08]">
+            <PlaythroughAcquisitionFields
+              mode={acquisitionMode}
+              onModeChange={setAcquisitionMode}
+              stores={stores}
+              plans={plans}
+              defaults={playthrough}
+              disabled={isPending}
+              layout="stacked"
+              inputClassName={inputClass}
+            />
           </div>
 
           <Button type="submit" size="sm" disabled={isPending} className="mt-1 w-full">

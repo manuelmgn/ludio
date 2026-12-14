@@ -10,10 +10,9 @@ import {
   Download,
   Check,
   Smartphone,
-  Share,
-  PlusSquare,
   CheckCircle2,
 } from "lucide-react"
+import { IosInstallSteps, getInstallOutcomeMessageKey } from "@/components/pwa/IosInstallSteps"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { usePwa } from "@/contexts/PwaContext"
 import { useTransientMessage } from "@/hooks/useTransientMessage"
@@ -408,13 +407,8 @@ export function SettingsClient({
                 onClick={async () => {
                   if (isInstalling) return
                   const outcome = await triggerInstall()
-                  if (outcome === "installed") {
-                    setPwaFeedback(t("pwa_install_success"))
-                  } else if (outcome === "dismissed") {
-                    setPwaFeedback(t("pwa_install_canceled"))
-                  } else if (outcome === "error") {
-                    setPwaFeedback(t("pwa_install_error"))
-                  }
+                  const key = getInstallOutcomeMessageKey(outcome)
+                  if (key) setPwaFeedback(t(key))
                 }}
               >
                 <Download className="w-4 h-4" aria-hidden="true" />
@@ -427,16 +421,7 @@ export function SettingsClient({
               )}
             </div>
           ) : isIOSInstallable ? (
-            <div className="rounded-xl bg-white/[0.04] border border-white/[0.08] p-3.5 text-xs text-zinc-200 font-sans leading-relaxed flex flex-col gap-2">
-              <div className="flex items-center gap-2">
-                <Share className="w-4 h-4 text-primary-hover shrink-0" aria-hidden="true" />
-                <span>{t("pwa_ios_step_1")}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <PlusSquare className="w-4 h-4 text-primary-hover shrink-0" aria-hidden="true" />
-                <span>{t("pwa_ios_step_2")}</span>
-              </div>
-            </div>
+            <IosInstallSteps />
           ) : (
             <p className="text-xs text-zinc-400 font-sans leading-relaxed">
               {t("pwa_browser_menu_hint")}

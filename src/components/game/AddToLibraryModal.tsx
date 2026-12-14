@@ -22,10 +22,11 @@ import {
   STANDARD_PLATFORMS,
   STATUS_META,
   sortAlphabetically,
-  sortByNameAlphabetically,
 } from "@/lib/game-utils"
 import { Button } from "@/components/ui/Button"
+import { AlertBanner } from "@/components/ui/AlertBanner"
 import { StarRatingInput } from "@/components/ui/StarRatingInput"
+import { PlaythroughAcquisitionFields } from "@/components/game/PlaythroughAcquisitionFields"
 import { useLanguage } from "@/contexts/LanguageContext"
 
 export interface StoreOption {
@@ -67,7 +68,6 @@ export function AddToLibraryModal({
   const platformId = `${idPrefix}-platform`
   const startDateId = `${idPrefix}-startDate`
   const endDateId = `${idPrefix}-endDate`
-  const planIdFieldId = `${idPrefix}-planId`
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [isPending, startTransition] = useTransition()
   const [status, setStatus] = useState<PlaythroughStatus>("PLAYING")
@@ -80,8 +80,6 @@ export function AddToLibraryModal({
   const allPlatforms = sortAlphabetically(
     Array.from(new Set([...STANDARD_PLATFORMS, ...customPlatforms]))
   )
-  const sortedStores = sortByNameAlphabetically(stores)
-  const sortedPlans = sortByNameAlphabetically(plans)
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -264,11 +262,7 @@ export function AddToLibraryModal({
         </div>
 
         <form onSubmit={handleSubmit} className="p-5 flex flex-col gap-4">
-          {error && (
-            <div role="alert" className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl text-rose-200 text-xs">
-              {error}
-            </div>
-          )}
+          {error && <AlertBanner tone="error">{error}</AlertBanner>}
 
           {/* Status */}
           <div className="flex flex-col gap-2">
@@ -400,142 +394,21 @@ export function AddToLibraryModal({
 
             {showPricing && (
               <div
-                className={`p-3.5 rounded-xl border flex flex-col gap-3 ${
+                className={`p-3.5 rounded-xl border ${
                   acquisitionMode === "plan"
                     ? "bg-purple-500/[0.05] border-purple-400/25"
                     : "bg-amber-500/[0.04] border-amber-500/20"
                 }`}
               >
-                <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-black/35 border border-white/[0.08]">
-                  <button
-                    type="button"
-                    disabled={isPending}
-                    onClick={() => setAcquisitionMode("price")}
-                    aria-pressed={acquisitionMode === "price"}
-                    className={`py-1.5 px-2.5 rounded-lg text-xs font-sans transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                      acquisitionMode === "price"
-                        ? "bg-amber-500/20 text-amber-100 border border-amber-400/40 font-medium"
-                        : "text-zinc-400 hover:text-zinc-200 border border-transparent"
-                    }`}
-                  >
-                    <Euro className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>{t("acquisition_price_tab")}</span>
-                  </button>
-                  <button
-                    type="button"
-                    disabled={isPending}
-                    onClick={() => setAcquisitionMode("plan")}
-                    aria-pressed={acquisitionMode === "plan"}
-                    className={`py-1.5 px-2.5 rounded-lg text-xs font-sans transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                      acquisitionMode === "plan"
-                        ? "bg-purple-500/25 text-purple-100 border border-purple-400/45 font-medium"
-                        : "text-zinc-400 hover:text-zinc-200 border border-transparent"
-                    }`}
-                  >
-                    <Layers className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>{t("acquisition_plan_tab")}</span>
-                  </button>
-                </div>
-
-                {acquisitionMode === "plan" ? (
-                  <div className="space-y-2">
-                    <label
-                      htmlFor={planIdFieldId}
-                      className="text-[11px] font-mono text-purple-200 uppercase tracking-wider block"
-                    >
-                      {t("plan_label")}
-                    </label>
-                    <select id={planIdFieldId} name="planId" disabled={isPending} className={inputClass}>
-                      <option value="">{t("select_plan_optional")}</option>
-                      {sortedPlans.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.name}
-                        </option>
-                      ))}
-                    </select>
-                    <p className="text-[11px] text-zinc-400 leading-relaxed">
-                      {t("plan_included_hint")}
-                    </p>
-                  </div>
-                ) : (
-                  <>
-                    <div className="space-y-1.5">
-                      <span className="text-[11px] font-mono text-zinc-400 uppercase tracking-wider">
-                        {t("purchase_label")}
-                      </span>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                        <input
-                          type="number"
-                          step="0.01"
-                          min="0"
-                          name="purchasePrice"
-                          placeholder={t("price_label")}
-                          aria-label={`${t("purchase_label")} ${t("price_label")}`}
-                          disabled={isPending}
-                          className={inputClass}
-                        />
-                        <select
-                          name="purchaseStoreId"
-                          aria-label={`${t("purchase_label")} ${t("store_label")}`}
-                          disabled={isPending}
-                          className={inputClass}
-                        >
-                          <option value="">{t("select_store")}</option>
-                          {sortedStores.map((s) => (
-                            <option key={s.id} value={s.id}>
-                              {s.name}
-                            </option>
-                          ))}
-                        </select>
-                        <input
-                          type="date"
-                          name="purchaseDate"
-                          aria-label={`${t("purchase_label")} ${t("date_label")}`}
-                          disabled={isPending}
-                          className={inputClass}
-                        />
-                      </div>
-                    </div>
-
-                    <div className="space-y-1.5 pt-2.5 border-t border-white/[0.06]">
-                      <span className="text-[11px] font-mono text-zinc-400 uppercase tracking-wider">
-                        {t("sale_label")}
-                      </span>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                        <input
-                          type="number"
-                          step="0.01"
-                          min="0"
-                          name="salePrice"
-                          placeholder={t("price_label")}
-                          aria-label={`${t("sale_label")} ${t("price_label")}`}
-                          disabled={isPending}
-                          className={inputClass}
-                        />
-                        <select
-                          name="saleStoreId"
-                          aria-label={`${t("sale_label")} ${t("store_label")}`}
-                          disabled={isPending}
-                          className={inputClass}
-                        >
-                          <option value="">{t("select_store")}</option>
-                          {sortedStores.map((s) => (
-                            <option key={s.id} value={s.id}>
-                              {s.name}
-                            </option>
-                          ))}
-                        </select>
-                        <input
-                          type="date"
-                          name="saleDate"
-                          aria-label={`${t("sale_label")} ${t("date_label")}`}
-                          disabled={isPending}
-                          className={inputClass}
-                        />
-                      </div>
-                    </div>
-                  </>
-                )}
+                <PlaythroughAcquisitionFields
+                  mode={acquisitionMode}
+                  onModeChange={setAcquisitionMode}
+                  stores={stores}
+                  plans={plans}
+                  disabled={isPending}
+                  layout="inline"
+                  inputClassName={inputClass}
+                />
               </div>
             )}
           </div>

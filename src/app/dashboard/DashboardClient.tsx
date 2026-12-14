@@ -1,9 +1,7 @@
 "use client"
 
-import { ViewTransition, useState } from "react"
 import { useFormStatus } from "react-dom"
 import Link from "next/link"
-import Image from "next/image"
 import {
   Settings,
   LogOut,
@@ -23,6 +21,7 @@ import {
 } from "lucide-react"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { GlassPanel } from "@/components/ui/GlassPanel"
+import { GameCover } from "@/components/ui/GameCover"
 import { Button, buttonVariants } from "@/components/ui/Button"
 import { EmptyState, PageContainer } from "@/components/ui/PageShell"
 import { StatusBadge } from "@/components/ui/StatusBadge"
@@ -50,7 +49,6 @@ interface DashboardClientProps {
 
 export function DashboardClient({ user, stats, signOutAction }: DashboardClientProps) {
   const { language, t } = useLanguage()
-  const [failedCovers, setFailedCovers] = useState<Record<string, true>>({})
 
   const completionPct =
     stats.totalGames > 0 ? Math.round((stats.completedCount / stats.totalGames) * 100) : 0
@@ -354,30 +352,15 @@ export function DashboardClient({ user, stats, signOutAction }: DashboardClientP
                       transitionTypes={["nav-forward"]}
                       className="shrink-0"
                     >
-                      <ViewTransition
-                        name={`game-cover-${entry.game.id}`}
-                        share="game-cover-morph"
-                        default="none"
-                      >
-                        <div className="w-16 h-20 rounded-xl overflow-hidden bg-[#0c0c14] relative ring-1 ring-white/[0.08]">
-                          {entry.game.coverUrl && !failedCovers[entry.game.id] ? (
-                            <Image
-                              src={entry.game.coverUrl}
-                              alt={entry.game.title}
-                              fill
-                              sizes="64px"
-                              className="object-cover group-hover:scale-105 transition-transform duration-300"
-                              onError={() =>
-                                setFailedCovers((prev) => ({ ...prev, [entry.game.id]: true }))
-                              }
-                            />
-                          ) : (
-                            <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-purple-950 to-[#11111a] p-1">
-                              <Gamepad2 className="w-5 h-5 text-primary-hover/60" aria-hidden="true" />
-                            </div>
-                          )}
-                        </div>
-                      </ViewTransition>
+                      <GameCover
+                        src={entry.game.coverUrl}
+                        title={entry.game.title}
+                        sizes="64px"
+                        viewTransitionGameId={entry.game.id}
+                        fallbackIconClassName="w-5 h-5"
+                        className="w-16 h-20 rounded-xl"
+                        imageClassName="group-hover:scale-105 transition-transform duration-300"
+                      />
                     </Link>
 
                     <div className="flex flex-col flex-1 min-w-0">

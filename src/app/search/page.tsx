@@ -9,12 +9,12 @@ import {
   ChevronLeft,
   ChevronRight,
   X,
-  AlertCircle,
   Compass,
   Loader2,
 } from "lucide-react"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { GlassPanel } from "@/components/ui/GlassPanel"
+import { AlertBanner } from "@/components/ui/AlertBanner"
 import { Input } from "@/components/ui/Input"
 import { Button } from "@/components/ui/Button"
 import { PageContainer, PageHeader } from "@/components/ui/PageShell"
@@ -495,13 +495,9 @@ function SearchContent() {
 
       {/* Error Message */}
       {state.error !== null && (
-        <GlassPanel
-          role="alert"
-          className="w-full max-w-2xl mx-auto border-rose-500/30 bg-rose-950/20 flex items-center gap-3 p-4"
-        >
-          <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" aria-hidden="true" />
-          <p className="text-rose-200 font-sans text-sm">{state.error}</p>
-        </GlassPanel>
+        <AlertBanner tone="error" className="w-full max-w-2xl mx-auto p-4 text-sm">
+          {state.error}
+        </AlertBanner>
       )}
 
       {/* Loading Shimmer Grid (only when no existing results are shown) */}

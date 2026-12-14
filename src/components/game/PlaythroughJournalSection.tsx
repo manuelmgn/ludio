@@ -8,7 +8,6 @@ import {
   Send,
   Trash2,
   X,
-  AlertCircle,
   Loader2,
   BookOpen,
 } from "lucide-react"
@@ -19,6 +18,8 @@ import {
 } from "@/lib/actions/journal"
 import { GlassPanel } from "@/components/ui/GlassPanel"
 import { Button } from "@/components/ui/Button"
+import { AlertBanner } from "@/components/ui/AlertBanner"
+import { Select } from "@/components/ui/Select"
 import { ImageLightbox } from "@/components/ui/ImageLightbox"
 import { PRIVACY_I18N_KEY, PRIVACY_OPTIONS } from "@/lib/game-utils"
 import { useLanguage } from "@/contexts/LanguageContext"
@@ -114,15 +115,7 @@ export function PlaythroughJournalSection({
           </span>
         </div>
 
-        {error && (
-          <div
-            role="alert"
-            className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl text-rose-200 text-xs flex items-center gap-2"
-          >
-            <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" aria-hidden="true" />
-            <span>{error}</span>
-          </div>
-        )}
+        {error && <AlertBanner tone="error">{error}</AlertBanner>}
 
         <form ref={formRef} onSubmit={handleSubmit} className="flex flex-col gap-3">
           <textarea
@@ -160,19 +153,20 @@ export function PlaythroughJournalSection({
 
               {selectedFileName && (
                 <>
-                  <select
+                  <Select
                     name="privacyLevel"
                     defaultValue="PRIVATE"
+                    size="sm"
+                    fullWidth={false}
                     aria-label={t("journal_privacy_label")}
                     disabled={isPending}
-                    className="rounded-xl border border-white/10 bg-[#0b0b12]/90 px-2.5 py-1.5 text-xs text-zinc-200 focus:outline-2 focus:outline-transparent focus:border-primary/60"
                   >
                     {PRIVACY_OPTIONS.map((opt) => (
                       <option key={opt.value} value={opt.value}>
                         {t(opt.i18nKey)}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                   <button
                     type="button"
                     onClick={() => {

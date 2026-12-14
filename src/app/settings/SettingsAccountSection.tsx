@@ -1,11 +1,12 @@
 "use client"
 
 import { useEffect, useState, useTransition } from "react"
-import { User, KeyRound, Eye, EyeOff, Check, Mail } from "lucide-react"
+import { User, KeyRound, Check, Mail } from "lucide-react"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { useTransientMessage } from "@/hooks/useTransientMessage"
 import { GlassPanel } from "@/components/ui/GlassPanel"
 import { Input } from "@/components/ui/Input"
+import { PasswordInput } from "@/components/ui/PasswordInput"
 import { Button } from "@/components/ui/Button"
 import {
   getCurrentAccount,
@@ -28,63 +29,6 @@ const ERROR_CODE_KEYS: Record<AccountErrorCode, string> = {
   PASSWORD_SAME: "account_err_password_same",
   CURRENT_PASSWORD_INVALID: "account_err_current_password",
   UNKNOWN: "account_err_unknown",
-}
-
-function PasswordField({
-  id,
-  label,
-  value,
-  onChange,
-  autoComplete,
-  disabled,
-  minLength,
-  maxLength,
-  showLabel,
-  hideLabel,
-}: {
-  id: string
-  label: string
-  value: string
-  onChange: (value: string) => void
-  autoComplete: string
-  disabled: boolean
-  minLength?: number
-  maxLength?: number
-  showLabel: string
-  hideLabel: string
-}) {
-  const [visible, setVisible] = useState(false)
-
-  return (
-    <Input
-      id={id}
-      type={visible ? "text" : "password"}
-      label={label}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      autoComplete={autoComplete}
-      disabled={disabled}
-      minLength={minLength}
-      maxLength={maxLength}
-      required
-      endAdornment={
-        <button
-          type="button"
-          onClick={() => setVisible((prev) => !prev)}
-          disabled={disabled}
-          aria-label={visible ? hideLabel : showLabel}
-          aria-pressed={visible}
-          className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.08] transition-colors cursor-pointer disabled:opacity-40"
-        >
-          {visible ? (
-            <EyeOff className="w-4 h-4" aria-hidden="true" />
-          ) : (
-            <Eye className="w-4 h-4" aria-hidden="true" />
-          )}
-        </button>
-      }
-    />
-  )
 }
 
 export interface SettingsAccountSectionProps {
@@ -294,41 +238,38 @@ export function SettingsAccountSection({
         </p>
 
         <form onSubmit={handlePasswordSubmit} className="flex flex-col gap-3">
-          <PasswordField
+          <PasswordInput
             id="settings-current-password"
             label={t("account_current_password_label")}
             value={currentPassword}
-            onChange={setCurrentPassword}
+            onChange={(e) => setCurrentPassword(e.target.value)}
             autoComplete="current-password"
             disabled={isPasswordPending}
-            showLabel={t("account_show_password")}
-            hideLabel={t("account_hide_password")}
+            required
           />
 
-          <PasswordField
+          <PasswordInput
             id="settings-new-password"
             label={t("account_new_password_label")}
             value={newPassword}
-            onChange={setNewPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
             autoComplete="new-password"
             disabled={isPasswordPending}
             minLength={MIN_PASSWORD_LENGTH}
             maxLength={MAX_PASSWORD_LENGTH}
-            showLabel={t("account_show_password")}
-            hideLabel={t("account_hide_password")}
+            required
           />
 
-          <PasswordField
+          <PasswordInput
             id="settings-confirm-password"
             label={t("account_confirm_password_label")}
             value={confirmPassword}
-            onChange={setConfirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
             autoComplete="new-password"
             disabled={isPasswordPending}
             minLength={MIN_PASSWORD_LENGTH}
             maxLength={MAX_PASSWORD_LENGTH}
-            showLabel={t("account_show_password")}
-            hideLabel={t("account_hide_password")}
+            required
           />
 
           <p className="text-[11px] text-zinc-500 font-sans leading-relaxed -mt-1">

@@ -2,9 +2,10 @@
 
 import { useState } from "react"
 import { usePathname } from "next/navigation"
-import { Download, Share, PlusSquare, X, WifiOff, Smartphone } from "lucide-react"
+import { Download, X, WifiOff, Smartphone } from "lucide-react"
 import { usePwa } from "@/contexts/PwaContext"
 import { useLanguage } from "@/contexts/LanguageContext"
+import { IosInstallSteps, getInstallOutcomeMessageKey } from "./IosInstallSteps"
 
 export function PwaInstallBanner() {
   const pathname = usePathname()
@@ -36,13 +37,8 @@ export function PwaInstallBanner() {
   const handleInstallClick = async () => {
     if (isInstalling) return
     const result = await triggerInstall()
-    if (result === "installed") {
-      setStatusMessage(t("pwa_install_success"))
-    } else if (result === "dismissed") {
-      setStatusMessage(t("pwa_install_canceled"))
-    } else if (result === "error") {
-      setStatusMessage(t("pwa_install_error"))
-    }
+    const key = getInstallOutcomeMessageKey(result)
+    if (key) setStatusMessage(t(key))
   }
 
   return (
@@ -113,16 +109,7 @@ export function PwaInstallBanner() {
                 </button>
               </div>
             ) : (
-              <div className="rounded-xl bg-white/[0.04] border border-white/[0.08] p-3 text-xs text-zinc-200 font-sans leading-relaxed flex flex-col gap-1.5">
-                <div className="flex items-center gap-2">
-                  <Share className="w-4 h-4 text-primary-hover shrink-0" aria-hidden="true" />
-                  <span>{t("pwa_ios_step_1")}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <PlusSquare className="w-4 h-4 text-primary-hover shrink-0" aria-hidden="true" />
-                  <span>{t("pwa_ios_step_2")}</span>
-                </div>
-              </div>
+              <IosInstallSteps />
             )}
 
             {statusMessage && (

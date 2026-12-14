@@ -9,12 +9,12 @@ import {
   Layers,
   RotateCcw,
   ArrowUpDown,
-  ChevronDown,
   ArrowRight,
   Sparkles,
 } from "lucide-react"
 import { GlassPanel } from "@/components/ui/GlassPanel"
 import { Input } from "@/components/ui/Input"
+import { Select } from "@/components/ui/Select"
 import { Button, buttonVariants } from "@/components/ui/Button"
 import { GameCard } from "@/components/ui/GameCard"
 import { EmptyState, PageHeader } from "@/components/ui/PageShell"
@@ -338,70 +338,55 @@ export function LibraryFilter({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2 flex-1">
             {availablePlatforms.length > 0 && (
-              <div className="relative">
-                <select
-                  value={selectedPlatform}
-                  onChange={(e) => setSelectedPlatform(e.target.value)}
-                  aria-label="Filtrar por plataforma"
-                  className="appearance-none rounded-xl border border-white/10 bg-[#0b0b12]/85 pl-3 pr-8 py-2 text-xs text-zinc-200 outline-none focus:border-primary/60 font-sans cursor-pointer hover:border-white/20 transition-colors"
-                >
-                  <option value="ALL">{t("filter_all_platforms") || "Todas as plataformas"}</option>
-                  {availablePlatforms.map((p) => (
-                    <option key={p} value={p}>
-                      {p}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown
-                  aria-hidden="true"
-                  className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-400"
-                />
-              </div>
+              <Select
+                size="sm"
+                fullWidth={false}
+                value={selectedPlatform}
+                onChange={(e) => setSelectedPlatform(e.target.value)}
+                aria-label={t("platform_label")}
+              >
+                <option value="ALL">{t("filter_all_platforms")}</option>
+                {availablePlatforms.map((p) => (
+                  <option key={p} value={p}>
+                    {p}
+                  </option>
+                ))}
+              </Select>
             )}
 
             {availableStores.length > 0 && (
-              <div className="relative">
-                <select
-                  value={selectedStore}
-                  onChange={(e) => setSelectedStore(e.target.value)}
-                  aria-label="Filtrar por tenda"
-                  className="appearance-none rounded-xl border border-white/10 bg-[#0b0b12]/85 pl-3 pr-8 py-2 text-xs text-zinc-200 outline-none focus:border-primary/60 font-sans cursor-pointer hover:border-white/20 transition-colors"
-                >
-                  <option value="ALL">{t("filter_all_stores") || "Todas as tendas"}</option>
-                  {availableStores.map((s) => (
-                    <option key={s} value={s}>
-                      {s}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown
-                  aria-hidden="true"
-                  className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-400"
-                />
-              </div>
+              <Select
+                size="sm"
+                fullWidth={false}
+                value={selectedStore}
+                onChange={(e) => setSelectedStore(e.target.value)}
+                aria-label={t("store_label")}
+              >
+                <option value="ALL">{t("filter_all_stores")}</option>
+                {availableStores.map((s) => (
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
+                ))}
+              </Select>
             )}
 
             {hasAnyPlanEntries && (
-              <div className="relative">
-                <select
-                  value={selectedPlan}
-                  onChange={(e) => setSelectedPlan(e.target.value)}
-                  aria-label="Filtrar por plan"
-                  className="appearance-none rounded-xl border border-white/10 bg-[#0b0b12]/85 pl-3 pr-8 py-2 text-xs text-zinc-200 outline-none focus:border-primary/60 font-sans cursor-pointer hover:border-white/20 transition-colors"
-                >
-                  <option value="ALL">{t("filter_all_plans") || "Todos os plans"}</option>
-                  <option value="ANY_PLAN">{t("filter_any_plan") || "Calquera plan"}</option>
-                  {availablePlans.map((p) => (
-                    <option key={p} value={p}>
-                      {p}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown
-                  aria-hidden="true"
-                  className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-400"
-                />
-              </div>
+              <Select
+                size="sm"
+                fullWidth={false}
+                value={selectedPlan}
+                onChange={(e) => setSelectedPlan(e.target.value)}
+                aria-label={t("plans_title")}
+              >
+                <option value="ALL">{t("filter_all_plans")}</option>
+                <option value="ANY_PLAN">{t("filter_any_plan")}</option>
+                {availablePlans.map((p) => (
+                  <option key={p} value={p}>
+                    {p}
+                  </option>
+                ))}
+              </Select>
             )}
 
             <button
@@ -436,28 +421,23 @@ export function LibraryFilter({
               <ArrowUpDown className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{t("sort_by")}:</span>
             </span>
-            <div className="relative">
-              <select
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as SortOption)}
-                aria-label={t("sort_by")}
-                className="appearance-none rounded-xl border border-white/10 bg-[#0b0b12]/85 pl-3 pr-8 py-2 text-xs text-zinc-200 focus:outline-2 focus:outline-transparent focus:border-primary/60 font-sans cursor-pointer hover:border-white/20 transition-colors"
-              >
-                <option value="updated_desc">{t("sort_updated_desc")}</option>
-                <option value="title_asc">{t("sort_title")}</option>
-                <option value="title_desc">{t("sort_title_desc")}</option>
-                <option value="rating_desc">{t("sort_rating")}</option>
-                <option value="igdb_desc">{t("sort_igdb_rating")}</option>
-                <option value="release_desc">{t("sort_year_desc")}</option>
-                <option value="release_asc">{t("sort_year_asc")}</option>
-                <option value="price_desc">{t("sort_price_desc")}</option>
-                <option value="price_asc">{t("sort_price_asc")}</option>
-              </select>
-              <ChevronDown
-                aria-hidden="true"
-                className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-zinc-400"
-              />
-            </div>
+            <Select
+              size="sm"
+              fullWidth={false}
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as SortOption)}
+              aria-label={t("sort_by")}
+            >
+              <option value="updated_desc">{t("sort_updated_desc")}</option>
+              <option value="title_asc">{t("sort_title")}</option>
+              <option value="title_desc">{t("sort_title_desc")}</option>
+              <option value="rating_desc">{t("sort_rating")}</option>
+              <option value="igdb_desc">{t("sort_igdb_rating")}</option>
+              <option value="release_desc">{t("sort_year_desc")}</option>
+              <option value="release_asc">{t("sort_year_asc")}</option>
+              <option value="price_desc">{t("sort_price_desc")}</option>
+              <option value="price_asc">{t("sort_price_asc")}</option>
+            </Select>
           </div>
         </div>
       </GlassPanel>
