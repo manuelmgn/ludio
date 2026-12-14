@@ -226,7 +226,7 @@ export default async function HomePage() {
             Buscar
           </Link>
           <Link href="/dashboard" className="hover:text-zinc-200 transition-colors">
-            Dashboard
+            Panel de control
           </Link>
           <Link href="/settings" className="hover:text-zinc-200 transition-colors">
             Axustes

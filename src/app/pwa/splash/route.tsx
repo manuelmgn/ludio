@@ -6,7 +6,7 @@ export const runtime = "nodejs"
 function clampDimension(raw: string | null, fallback: number): number {
   const parsed = Number.parseInt(raw || "", 10)
   if (!Number.isFinite(parsed)) return fallback
-  return Math.min(Math.max(parsed, 320), 2800)
+  return Math.min(Math.max(parsed, 320), 3000)
 }
 
 export async function GET(request: NextRequest) {

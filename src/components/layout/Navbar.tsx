@@ -74,7 +74,7 @@ export function Navbar() {
         </Link>
 
         {/* Center: Desktop Navigation Links (locked dead-center on every page) */}
-        <nav aria-label="Navegación principal" className="hidden md:block justify-self-center">
+        <nav aria-label={t("nav_main_aria")} className="hidden md:block justify-self-center">
           <ul className="flex items-center gap-1">
             {links.map((link) => {
               const active = isActive(link.href)
@@ -102,7 +102,7 @@ export function Navbar() {
 
         {/* Right: Uniform Expandable Search Icon (identical across every page) */}
         <div className="flex items-center justify-end justify-self-end shrink-0">
-          <HeaderSearch key={pathname} />
+          <HeaderSearch />
         </div>
       </div>
     </header>

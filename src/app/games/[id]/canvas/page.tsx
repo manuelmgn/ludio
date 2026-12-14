@@ -61,6 +61,7 @@ export default async function CanvasPage({ params }: CanvasPageProps) {
           </p>
           <Link
             href={`/games/${gameId}`}
+            transitionTypes={["nav-back"]}
             className={buttonVariants({ variant: "primary", size: "sm", className: "mt-2" })}
           >
             <span>Ir á ficha do xogo</span>
@@ -125,8 +126,6 @@ export default async function CanvasPage({ params }: CanvasPageProps) {
 
       <CanvasEditor
         libraryEntryId={libraryEntry.id}
-        gameId={libraryEntry.gameId}
-        gameTitle={game.title}
         initialContent={initialContent}
         images={images}
       />

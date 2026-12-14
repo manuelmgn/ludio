@@ -3,6 +3,7 @@ import { Suspense } from "react"
 import { Inter, JetBrains_Mono, Space_Grotesk, VT323 } from "next/font/google"
 import "./globals.css"
 import { getAuthenticatedUser } from "@/lib/auth-user"
+import { getServerI18n } from "@/lib/i18n-server"
 import { LanguageProvider } from "@/contexts/LanguageContext"
 import { PwaProvider } from "@/contexts/PwaContext"
 import { Navbar } from "@/components/layout/Navbar"
@@ -162,17 +163,16 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode
 }>) {
-  let isAuthenticated = false
-  try {
-    const user = await getAuthenticatedUser()
-    isAuthenticated = Boolean(user)
-  } catch {
-    isAuthenticated = false
-  }
+  const [{ language, t }, isAuthenticated] = await Promise.all([
+    getServerI18n(),
+    getAuthenticatedUser()
+      .then((user) => Boolean(user))
+      .catch(() => false),
+  ])
 
   return (
     <html
-      lang="gl"
+      lang={language}
       className={`dark ${inter.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable} ${vt323.variable}`}
     >
       <head>
@@ -198,8 +198,14 @@ export default async function RootLayout({
           />
         </div>
 
-        <LanguageProvider>
+        <LanguageProvider initialLanguage={language}>
           <PwaProvider>
+            <a
+              href="#main-content"
+              className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[80] focus:rounded-xl focus:bg-primary focus:px-4 focus:py-2.5 focus:text-sm focus:font-medium focus:text-white focus:shadow-lg"
+            >
+              {t("skip_to_content")}
+            </a>
             <Suspense fallback={null}>
               <NavigationProgress />
             </Suspense>

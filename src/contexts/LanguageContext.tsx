@@ -4,13 +4,14 @@ import React, {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useSyncExternalStore,
 } from "react"
 import gl from "../dictionaries/gl.json"
 import pt from "../dictionaries/pt.json"
 
-type Language = "gl" | "pt"
+export type Language = "gl" | "pt"
 type Dictionary = Record<string, string>
 
 interface LanguageContextType {
@@ -25,9 +26,15 @@ const dictionaries: Record<Language, Dictionary> = {
 }
 
 const STORAGE_KEY = "dex_lang"
+const COOKIE_MAX_AGE = 60 * 60 * 24 * 365 // 1 year
 
 function isValidLanguage(value: string | null): value is Language {
   return value === "gl" || value === "pt"
+}
+
+function writeLanguageCookie(lang: Language) {
+  if (typeof document === "undefined") return
+  document.cookie = `${STORAGE_KEY}=${lang}; path=/; max-age=${COOKIE_MAX_AGE}; SameSite=Lax`
 }
 
 let listeners: Array<() => void> = []
@@ -54,21 +61,29 @@ function getSnapshot(): Language {
   return browserLang
 }
 
-function getServerSnapshot(): Language {
-  return "gl"
-}
-
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined)
 
 interface LanguageProviderProps {
   children: React.ReactNode
+  initialLanguage?: Language
 }
 
-export function LanguageProvider({ children }: LanguageProviderProps) {
+export function LanguageProvider({
+  children,
+  initialLanguage = "gl",
+}: LanguageProviderProps) {
+  const getServerSnapshot = useCallback(() => initialLanguage, [initialLanguage])
   const language = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)
+
+  useEffect(() => {
+    document.documentElement.lang = language
+    writeLanguageCookie(language)
+  }, [language])
 
   const setLanguage = useCallback((lang: Language) => {
     localStorage.setItem(STORAGE_KEY, lang)
+    writeLanguageCookie(lang)
+    document.documentElement.lang = lang
     emitChange()
   }, [])
 
@@ -79,7 +94,7 @@ export function LanguageProvider({ children }: LanguageProviderProps) {
         return currentDict[key]
       }
       if (process.env.NODE_ENV !== "production") {
-        console.warn(`[i18n] Clave no encontrada: "${key}" en el idioma "${language}"`)
+        console.warn(`[i18n] Missing key "${key}" for language "${language}"`)
       }
       return key
     },
@@ -101,7 +116,7 @@ export function LanguageProvider({ children }: LanguageProviderProps) {
 export function useLanguage() {
   const context = useContext(LanguageContext)
   if (context === undefined) {
-    throw new Error("useLanguage debe usarse dentro de un LanguageProvider")
+    throw new Error("useLanguage must be used within a LanguageProvider")
   }
   return context
 }

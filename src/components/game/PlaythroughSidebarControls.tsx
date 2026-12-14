@@ -18,6 +18,7 @@ import {
 import { GlassPanel } from "@/components/ui/GlassPanel"
 import { Button } from "@/components/ui/Button"
 import { StarRatingInput } from "@/components/ui/StarRatingInput"
+import { useLanguage } from "@/contexts/LanguageContext"
 import type { StoreOption, PlanOption } from "@/components/game/AddToLibraryModal"
 
 /* ============================================================================
@@ -37,6 +38,7 @@ export function PlaythroughRatingCard({
   initialReview,
 }: PlaythroughRatingCardProps) {
   const router = useRouter()
+  const { t } = useLanguage()
   const [rating, setRating] = useState<number>(initialRating ?? 0)
   const [isEditingReview, setIsEditingReview] = useState(false)
   const [review, setReview] = useState(initialReview ?? "")
@@ -48,16 +50,21 @@ export function PlaythroughRatingCard({
     setErrorMsg(null)
     setRating(nextRating)
     startTransition(async () => {
-      const res = await updatePlaythroughRating(
-        playthroughId,
-        gameId,
-        nextRating > 0 ? nextRating : null
-      )
-      if (res.success) {
-        router.refresh()
-      } else {
+      try {
+        const res = await updatePlaythroughRating(
+          playthroughId,
+          gameId,
+          nextRating > 0 ? nextRating : null
+        )
+        if (res.success) {
+          router.refresh()
+        } else {
+          setRating(prevRating)
+          setErrorMsg(res.error || t("review_save_error"))
+        }
+      } catch {
         setRating(prevRating)
-        setErrorMsg(res.error || "Non se puido gardar a valoración.")
+        setErrorMsg(t("review_save_error"))
       }
     })
   }
@@ -65,17 +72,21 @@ export function PlaythroughRatingCard({
   const handleSaveReview = () => {
     setErrorMsg(null)
     startTransition(async () => {
-      const res = await updatePlaythroughRating(
-        playthroughId,
-        gameId,
-        rating > 0 ? rating : null,
-        review
-      )
-      if (res.success) {
-        setIsEditingReview(false)
-        router.refresh()
-      } else {
-        setErrorMsg(res.error || "Non se puido gardar a opinión.")
+      try {
+        const res = await updatePlaythroughRating(
+          playthroughId,
+          gameId,
+          rating > 0 ? rating : null,
+          review
+        )
+        if (res.success) {
+          setIsEditingReview(false)
+          router.refresh()
+        } else {
+          setErrorMsg(res.error || t("review_save_error"))
+        }
+      } catch {
+        setErrorMsg(t("review_save_error"))
       }
     })
   }
@@ -101,7 +112,9 @@ export function PlaythroughRatingCard({
       />
 
       {errorMsg && (
-        <p className="text-xs text-rose-400">{errorMsg}</p>
+        <p role="alert" className="text-xs text-rose-400">
+          {errorMsg}
+        </p>
       )}
 
       {!isEditingReview ? (
@@ -117,7 +130,11 @@ export function PlaythroughRatingCard({
           )}
           <button
             type="button"
-            onClick={() => setIsEditingReview(true)}
+            onClick={() => {
+              setReview(initialReview ?? "")
+              setErrorMsg(null)
+              setIsEditingReview(true)
+            }}
             className="self-start inline-flex items-center gap-1 text-[11px] font-mono text-primary-hover hover:text-white transition-colors cursor-pointer"
           >
             <Pencil className="w-3 h-3" aria-hidden="true" />
@@ -243,27 +260,46 @@ export function PlaythroughDetailsCard({
     const saleStoreId = (fd.get("saleStoreId") as string)?.trim() || null
     const saleDate = (fd.get("saleDate") as string)?.trim() || null
 
-    startTransition(async () => {
-      const res = await updatePlaythrough(playthrough.id, gameId, {
-        status,
-        platform,
-        startDate,
-        endDate,
-        includedInPlan: isPlan,
-        planId: isPlan ? planId : null,
-        purchasePrice: !isPlan && purchasePriceStr ? parseFloat(purchasePriceStr) : null,
-        purchaseStoreId: !isPlan ? purchaseStoreId : null,
-        purchaseDate: !isPlan ? purchaseDate : null,
-        salePrice: !isPlan && salePriceStr ? parseFloat(salePriceStr) : null,
-        saleStoreId: !isPlan ? saleStoreId : null,
-        saleDate: !isPlan ? saleDate : null,
-      })
+    if (startDate && endDate && endDate < startDate) {
+      setError("A data de fin non pode ser anterior á de inicio.")
+      return
+    }
 
-      if (res.success) {
-        setIsEditing(false)
-        router.refresh()
-      } else {
-        setError(res.error || "Erro ao gardar cambios.")
+    const parsedPurchase = !isPlan && purchasePriceStr ? parseFloat(purchasePriceStr) : null
+    const parsedSale = !isPlan && salePriceStr ? parseFloat(salePriceStr) : null
+    if (
+      (parsedPurchase !== null && (!Number.isFinite(parsedPurchase) || parsedPurchase < 0)) ||
+      (parsedSale !== null && (!Number.isFinite(parsedSale) || parsedSale < 0))
+    ) {
+      setError("Introduce un prezo válido maior ou igual a 0.")
+      return
+    }
+
+    startTransition(async () => {
+      try {
+        const res = await updatePlaythrough(playthrough.id, gameId, {
+          status,
+          platform,
+          startDate,
+          endDate,
+          includedInPlan: isPlan,
+          planId: isPlan ? planId : null,
+          purchasePrice: parsedPurchase,
+          purchaseStoreId: !isPlan ? purchaseStoreId : null,
+          purchaseDate: !isPlan ? purchaseDate : null,
+          salePrice: parsedSale,
+          saleStoreId: !isPlan ? saleStoreId : null,
+          saleDate: !isPlan ? saleDate : null,
+        })
+
+        if (res.success) {
+          setIsEditing(false)
+          router.refresh()
+        } else {
+          setError(res.error || "Erro ao gardar cambios.")
+        }
+      } catch {
+        setError("Erro ao gardar cambios.")
       }
     })
   }
@@ -618,15 +654,24 @@ export function DeletePlaythroughAction({
   gameId: string
 }) {
   const router = useRouter()
+  const { t } = useLanguage()
   const [confirming, setConfirming] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
 
   const handleDelete = () => {
+    setDeleteError(null)
     startTransition(async () => {
-      const res = await deletePlaythrough(playthroughId, gameId)
-      if (res.success) {
-        router.push(`/games/${gameId}`)
-        router.refresh()
+      try {
+        const res = await deletePlaythrough(playthroughId, gameId)
+        if (res.success) {
+          router.push(`/games/${gameId}`)
+          router.refresh()
+        } else {
+          setDeleteError(res.error || t("playthrough_delete_error"))
+        }
+      } catch {
+        setDeleteError(t("playthrough_delete_error"))
       }
     })
   }
@@ -636,8 +681,13 @@ export function DeletePlaythroughAction({
       <div className="p-3 rounded-xl bg-rose-950/40 border border-rose-500/35 flex flex-col gap-2">
         <p className="text-xs text-rose-200 flex items-center gap-1.5">
           <AlertTriangle className="w-3.5 h-3.5 text-rose-400 shrink-0" aria-hidden="true" />
-          <span>Eliminar esta partida e o seu diario?</span>
+          <span>{t("delete_playthrough_confirm")}</span>
         </p>
+        {deleteError && (
+          <p role="alert" className="text-xs text-rose-300">
+            {deleteError}
+          </p>
+        )}
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -645,15 +695,18 @@ export function DeletePlaythroughAction({
             disabled={isPending}
             className="flex-1 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-medium cursor-pointer"
           >
-            {isPending ? "Eliminando..." : "Si, eliminar"}
+            {isPending ? t("saving") : t("yes_remove")}
           </button>
           <button
             type="button"
-            onClick={() => setConfirming(false)}
+            onClick={() => {
+              setDeleteError(null)
+              setConfirming(false)
+            }}
             disabled={isPending}
             className="flex-1 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-zinc-200 text-xs cursor-pointer"
           >
-            Cancelar
+            {t("cancel")}
           </button>
         </div>
       </div>
@@ -664,10 +717,10 @@ export function DeletePlaythroughAction({
     <button
       type="button"
       onClick={() => setConfirming(true)}
-      className="w-full text-left px-3 py-2 rounded-xl text-xs text-zinc-500 hover:text-rose-300 hover:bg-rose-500/10 transition-colors inline-flex items-center gap-2 cursor-pointer"
+      className="w-full text-left px-3 py-2 rounded-xl text-xs text-zinc-400 hover:text-rose-300 hover:bg-rose-500/10 transition-colors inline-flex items-center gap-2 cursor-pointer"
     >
       <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-      <span>Eliminar esta partida</span>
+      <span>{t("playthrough_delete")}</span>
     </button>
   )
 }

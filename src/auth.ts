@@ -4,9 +4,9 @@ import { prisma } from "./lib/prisma"
 import bcrypt from "bcryptjs"
 import { authConfig } from "./auth.config"
 
-// Dummy hash used to keep response time constant when the user does not exist,
-// so login timing cannot reveal whether an account is registered.
-const DUMMY_HASH = bcrypt.hashSync("timing-equalizer", 10)
+// Precomputed bcrypt (cost 10) dummy hash used to keep response time constant
+// when the user does not exist, without blocking startup with hashSync.
+const DUMMY_HASH = "$2b$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy"
 
 export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
   ...authConfig,

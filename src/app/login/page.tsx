@@ -4,7 +4,7 @@ import { Suspense, useActionState, useState } from "react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { Gamepad2, User, Lock, AlertCircle, Eye, EyeOff, Info } from "lucide-react"
-import { authenticate } from "../actions/login"
+import { authenticate, type LoginActionResult } from "../actions/login"
 import { GlassPanel } from "@/components/ui/GlassPanel"
 import { Button } from "@/components/ui/Button"
 import { Input } from "@/components/ui/Input"
@@ -25,10 +25,27 @@ function SessionExpiredNotice() {
   )
 }
 
+function resolveLoginError(state: LoginActionResult | null | undefined, t: (k: string) => string) {
+  if (!state) return null
+  switch (state.errorCode) {
+    case "INVALID_CREDENTIALS":
+      return t("auth_err_invalid_credentials")
+    case "RATE_LIMITED":
+      return state.retryAfterSeconds
+        ? `${t("auth_err_rate_limited")} (${state.retryAfterSeconds}s)`
+        : t("auth_err_rate_limited")
+    case "UNKNOWN":
+      return t("auth_err_login_unknown")
+    default:
+      return state.error ?? null
+  }
+}
+
 export default function LoginPage() {
   const { t } = useLanguage()
   const [state, formAction, isPending] = useActionState(authenticate, null)
   const [showPassword, setShowPassword] = useState(false)
+  const errorMessage = resolveLoginError(state, t)
 
   return (
     <div className="flex flex-1 items-center justify-center p-4">
@@ -50,13 +67,13 @@ export default function LoginPage() {
           <SessionExpiredNotice />
         </Suspense>
 
-        {state?.error && (
+        {errorMessage && (
           <div
             role="alert"
             className="p-3 bg-rose-500/10 text-rose-200 border border-rose-500/30 rounded-xl text-xs flex items-center gap-2"
           >
             <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" aria-hidden="true" />
-            <span>{state.error}</span>
+            <span>{errorMessage}</span>
           </div>
         )}
 
@@ -87,7 +104,8 @@ export default function LoginPage() {
               <button
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
-                aria-label={showPassword ? "Ocultar contrasinal" : "Mostrar contrasinal"}
+                aria-label={showPassword ? t("account_hide_password") : t("account_show_password")}
+                aria-pressed={showPassword}
                 className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.08] transition-colors cursor-pointer"
               >
                 {showPassword ? (
@@ -98,8 +116,6 @@ export default function LoginPage() {
               </button>
             }
           />
-
-          <input type="hidden" name="redirectTo" value="/dashboard" />
 
           <Button type="submit" disabled={isPending} className="mt-2 w-full">
             {isPending ? t("login_pending") : t("login")}

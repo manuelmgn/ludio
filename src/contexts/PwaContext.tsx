@@ -4,6 +4,7 @@ import React, {
   createContext,
   useContext,
   useEffect,
+  useMemo,
   useState,
   useCallback,
   useSyncExternalStore,
@@ -219,22 +220,30 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
   const canInstallPrompt = !isStandalone && (supportsWebInstall || deferredPrompt !== null)
   const isIOSInstallable = !isStandalone && isIOS && !canInstallPrompt
 
-  return (
-    <PwaContext.Provider
-      value={{
-        isStandalone,
-        isOnline,
-        canInstallPrompt,
-        isIOSInstallable,
-        isInstalling,
-        bannerDismissed,
-        dismissBanner,
-        triggerInstall,
-      }}
-    >
-      {children}
-    </PwaContext.Provider>
+  const value = useMemo<PwaContextValue>(
+    () => ({
+      isStandalone,
+      isOnline,
+      canInstallPrompt,
+      isIOSInstallable,
+      isInstalling,
+      bannerDismissed,
+      dismissBanner,
+      triggerInstall,
+    }),
+    [
+      isStandalone,
+      isOnline,
+      canInstallPrompt,
+      isIOSInstallable,
+      isInstalling,
+      bannerDismissed,
+      dismissBanner,
+      triggerInstall,
+    ]
   )
+
+  return <PwaContext.Provider value={value}>{children}</PwaContext.Provider>
 }
 
 export function usePwa() {

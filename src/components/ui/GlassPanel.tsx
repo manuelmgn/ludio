@@ -35,7 +35,7 @@ export function GlassPanel({
   return (
     <div
       className={cn(
-        "relative overflow-hidden rounded-2xl border p-6",
+        "relative isolate overflow-hidden rounded-2xl border p-6",
         "before:pointer-events-none before:absolute before:inset-0 before:-z-10 before:bg-gradient-to-br",
         "after:pointer-events-none after:absolute after:inset-x-4 after:top-0 after:h-px after:bg-gradient-to-r after:from-transparent after:via-white/30 after:to-transparent",
         variants[variant],

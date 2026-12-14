@@ -1,7 +1,7 @@
 "use client"
 
-import React from "react"
-import { Plus, X } from "lucide-react"
+import React, { useState } from "react"
+import { Plus, X, Check } from "lucide-react"
 import { GlassPanel } from "@/components/ui/GlassPanel"
 import { Input } from "@/components/ui/Input"
 import { Button } from "@/components/ui/Button"
@@ -59,6 +59,7 @@ export function SettingsTagSection({
   onDelete,
 }: SettingsTagSectionProps) {
   const hasDefaultsSection = Boolean(defaultItemsLabel)
+  const [confirmingId, setConfirmingId] = useState<string | null>(null)
 
   return (
     <GlassPanel>
@@ -74,6 +75,8 @@ export function SettingsTagSection({
             value={inputValue}
             onChange={(e) => onInputChange(e.target.value)}
             placeholder={placeholder}
+            aria-label={placeholder}
+            maxLength={60}
             disabled={isPending}
           />
         </div>
@@ -89,7 +92,7 @@ export function SettingsTagSection({
 
       {feedback && (
         <p
-          role="status"
+          role={feedback.type === "error" ? "alert" : "status"}
           className={`mb-4 text-xs font-mono ${
             feedback.type === "success" ? "text-emerald-400" : "text-rose-400"
           }`}
@@ -136,20 +139,46 @@ export function SettingsTagSection({
                   className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs font-sans text-zinc-200"
                 >
                   <span>{item.name}</span>
-                  <button
-                    type="button"
-                    onClick={() => onDelete(item.id)}
-                    disabled={deletingId === item.id}
-                    className="text-zinc-500 hover:text-rose-400 transition-colors cursor-pointer"
-                    title={deleteLabel}
-                    aria-label={`${deleteLabel} ${item.name}`}
-                  >
-                    {deletingId === item.id ? (
-                      "..."
-                    ) : (
-                      <X className="w-3.5 h-3.5" aria-hidden="true" />
-                    )}
-                  </button>
+                  {confirmingId === item.id ? (
+                    <span className="inline-flex items-center gap-1 ml-0.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setConfirmingId(null)
+                          onDelete(item.id)
+                        }}
+                        disabled={deletingId === item.id}
+                        className="text-rose-400 hover:text-rose-300 transition-colors cursor-pointer"
+                        title={deleteLabel}
+                        aria-label={`${deleteLabel} ${item.name}`}
+                      >
+                        <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmingId(null)}
+                        className="text-zinc-400 hover:text-white transition-colors cursor-pointer"
+                        aria-label="Cancel"
+                      >
+                        <X className="w-3.5 h-3.5" aria-hidden="true" />
+                      </button>
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmingId(item.id)}
+                      disabled={deletingId === item.id}
+                      className="text-zinc-400 hover:text-rose-400 transition-colors cursor-pointer"
+                      title={deleteLabel}
+                      aria-label={`${deleteLabel} ${item.name}`}
+                    >
+                      {deletingId === item.id ? (
+                        "..."
+                      ) : (
+                        <X className="w-3.5 h-3.5" aria-hidden="true" />
+                      )}
+                    </button>
+                  )}
                 </div>
               ))}
             </div>

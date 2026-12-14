@@ -17,6 +17,15 @@ export const getAuthenticatedUser = cache(async () => {
 
   return prisma.user.findUnique({
     where: { id: session.user.id },
+    select: {
+      id: true,
+      username: true,
+      email: true,
+      avatarUrl: true,
+      theme: true,
+      language: true,
+      createdAt: true,
+    },
   })
 })
 

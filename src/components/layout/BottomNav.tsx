@@ -27,7 +27,7 @@ export function BottomNav() {
 
   return (
     <nav
-      aria-label="Navegación móbil"
+      aria-label={t("nav_mobile_aria")}
       style={{ viewTransitionName: "site-bottom-nav" }}
       className="md:hidden fixed inset-x-0 bottom-0 z-50 pl-[max(0.75rem,env(safe-area-inset-left,0px))] pr-[max(0.75rem,env(safe-area-inset-right,0px))] pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] pt-2 pointer-events-none"
     >

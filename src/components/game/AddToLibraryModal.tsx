@@ -25,6 +25,7 @@ import {
 } from "@/lib/game-utils"
 import { Button } from "@/components/ui/Button"
 import { StarRatingInput } from "@/components/ui/StarRatingInput"
+import { useLanguage } from "@/contexts/LanguageContext"
 
 export interface StoreOption {
   id: string
@@ -122,11 +123,12 @@ export function AddToLibraryModal({
     }
   }, [isPending])
 
+  const { t } = useLanguage()
   const statusOptions: { id: PlaythroughStatus; label: string; dot: string }[] = [
-    { id: "PLAYING", label: STATUS_META.PLAYING.label, dot: STATUS_META.PLAYING.dot },
-    { id: "COMPLETED", label: STATUS_META.COMPLETED.label, dot: STATUS_META.COMPLETED.dot },
-    { id: "ON_HOLD", label: STATUS_META.ON_HOLD.label, dot: STATUS_META.ON_HOLD.dot },
-    { id: "ABANDONED", label: STATUS_META.ABANDONED.label, dot: STATUS_META.ABANDONED.dot },
+    { id: "PLAYING", label: t(STATUS_META.PLAYING.i18nKey), dot: STATUS_META.PLAYING.dot },
+    { id: "COMPLETED", label: t(STATUS_META.COMPLETED.i18nKey), dot: STATUS_META.COMPLETED.dot },
+    { id: "ON_HOLD", label: t(STATUS_META.ON_HOLD.i18nKey), dot: STATUS_META.ON_HOLD.dot },
+    { id: "ABANDONED", label: t(STATUS_META.ABANDONED.i18nKey), dot: STATUS_META.ABANDONED.dot },
   ]
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -154,32 +156,52 @@ export function AddToLibraryModal({
       return
     }
 
-    const purchasePrice = !isPlan && purchasePriceStr ? parseFloat(purchasePriceStr) : undefined
-    const salePrice = !isPlan && salePriceStr ? parseFloat(salePriceStr) : undefined
+    if (startDate && endDate && endDate < startDate) {
+      setError(t("playthrough_date_order_error"))
+      return
+    }
+
+    const parsedPurchase = !isPlan && purchasePriceStr ? parseFloat(purchasePriceStr) : undefined
+    const parsedSale = !isPlan && salePriceStr ? parseFloat(salePriceStr) : undefined
+
+    if (
+      (parsedPurchase !== undefined && (!Number.isFinite(parsedPurchase) || parsedPurchase < 0)) ||
+      (parsedSale !== undefined && (!Number.isFinite(parsedSale) || parsedSale < 0))
+    ) {
+      setError(t("playthrough_price_invalid"))
+      return
+    }
+
+    const purchasePrice = parsedPurchase
+    const salePrice = parsedSale
 
     startTransition(async () => {
-      const res = await addGameToLibrary(gameId, {
-        status,
-        platform,
-        startDate: startDate || undefined,
-        endDate: endDate || undefined,
-        rating: selectedRating > 0 ? selectedRating : undefined,
-        publicReview: publicReview || undefined,
-        purchasePrice,
-        purchaseStoreId: !isPlan ? purchaseStoreId || undefined : undefined,
-        purchaseDate: !isPlan ? purchaseDate || undefined : undefined,
-        salePrice,
-        saleStoreId: !isPlan ? saleStoreId || undefined : undefined,
-        saleDate: !isPlan ? saleDate || undefined : undefined,
-        includedInPlan: isPlan,
-        planId: isPlan ? planId || undefined : undefined,
-      })
+      try {
+        const res = await addGameToLibrary(gameId, {
+          status,
+          platform,
+          startDate: startDate || undefined,
+          endDate: endDate || undefined,
+          rating: selectedRating > 0 ? selectedRating : undefined,
+          publicReview: publicReview || undefined,
+          purchasePrice,
+          purchaseStoreId: !isPlan ? purchaseStoreId || undefined : undefined,
+          purchaseDate: !isPlan ? purchaseDate || undefined : undefined,
+          salePrice,
+          saleStoreId: !isPlan ? saleStoreId || undefined : undefined,
+          saleDate: !isPlan ? saleDate || undefined : undefined,
+          includedInPlan: isPlan,
+          planId: isPlan ? planId || undefined : undefined,
+        })
 
-      if (res.success) {
-        onClose()
-        router.refresh()
-      } else {
-        setError(res.error || "Erro ao gardar a partida.")
+        if (res.success) {
+          onClose()
+          router.refresh()
+        } else {
+          setError(res.error || t("playthrough_update_error"))
+        }
+      } catch {
+        setError(t("playthrough_update_error"))
       }
     })
   }
@@ -221,9 +243,9 @@ export function AddToLibraryModal({
         <>
         <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between sticky top-0 bg-[#11111a]/95 backdrop-blur z-10">
           <div>
-            <h1 id={titleId} className="text-base font-display font-bold text-white">
-              {mode === "new-playthrough" ? "Rexistrar nova partida" : "Engadir á biblioteca"}
-            </h1>
+            <h2 id={titleId} className="text-base font-display font-bold text-white">
+              {mode === "new-playthrough" ? t("playthrough_new") : t("add_to_library")}
+            </h2>
             <p className="text-xs text-zinc-400">
               {gameTitle}
               {releaseYear ? ` (${releaseYear})` : ""}
@@ -242,7 +264,7 @@ export function AddToLibraryModal({
 
         <form onSubmit={handleSubmit} className="p-5 flex flex-col gap-4">
           {error && (
-            <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl text-rose-200 text-xs">
+            <div role="alert" className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl text-rose-200 text-xs">
               {error}
             </div>
           )}
@@ -536,29 +558,45 @@ export function GameHeroActions({
   plans,
 }: GameHeroActionsProps) {
   const router = useRouter()
+  const { t } = useLanguage()
   const [modalOpen, setModalOpen] = useState(false)
   const [confirmRemove, setConfirmRemove] = useState(false)
+  const [actionError, setActionError] = useState<string | null>(null)
   const [isPendingWish, startWishTransition] = useTransition()
   const [isPendingRemove, startRemoveTransition] = useTransition()
 
   const handleQuickWish = () => {
+    setActionError(null)
     startWishTransition(async () => {
-      const res = await addGameToLibrary(gameId, {
-        status: "WISH",
-        platform: "PC",
-      })
-      if (res.success) {
-        router.refresh()
+      try {
+        const res = await addGameToLibrary(gameId, {
+          status: "WISH",
+          platform: "PC",
+        })
+        if (res.success) {
+          router.refresh()
+        } else {
+          setActionError(res.error || t("playthrough_update_error"))
+        }
+      } catch {
+        setActionError(t("playthrough_update_error"))
       }
     })
   }
 
   const handleRemove = () => {
+    setActionError(null)
     startRemoveTransition(async () => {
-      const res = await removeGameFromLibrary(gameId)
-      if (res.success) {
-        setConfirmRemove(false)
-        router.refresh()
+      try {
+        const res = await removeGameFromLibrary(gameId)
+        if (res.success) {
+          setConfirmRemove(false)
+          router.refresh()
+        } else {
+          setActionError(res.error || t("playthrough_delete_error"))
+        }
+      } catch {
+        setActionError(t("playthrough_delete_error"))
       }
     })
   }
@@ -566,26 +604,33 @@ export function GameHeroActions({
   if (!inLibrary) {
     return (
       <>
-        <div className="flex flex-wrap items-center gap-3 pt-2">
-          <Button type="button" variant="primary" size="md" onClick={() => setModalOpen(true)}>
-            <Plus className="w-4 h-4" aria-hidden="true" />
-            <span>Engadir á biblioteca</span>
-          </Button>
+        <div className="flex flex-col gap-2 pt-2">
+          <div className="flex flex-wrap items-center gap-3">
+            <Button type="button" variant="primary" size="md" onClick={() => setModalOpen(true)}>
+              <Plus className="w-4 h-4" aria-hidden="true" />
+              <span>{t("add_to_library")}</span>
+            </Button>
 
-          <Button
-            type="button"
-            variant="glass"
-            size="md"
-            onClick={handleQuickWish}
-            disabled={isPendingWish}
-          >
-            {isPendingWish ? (
-              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-            ) : (
-              <Heart className="w-4 h-4" aria-hidden="true" />
-            )}
-            <span>{isPendingWish ? "Gardando..." : "Desexados"}</span>
-          </Button>
+            <Button
+              type="button"
+              variant="glass"
+              size="md"
+              onClick={handleQuickWish}
+              disabled={isPendingWish}
+            >
+              {isPendingWish ? (
+                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Heart className="w-4 h-4" aria-hidden="true" />
+              )}
+              <span>{isPendingWish ? t("saving") : t("filter_wish")}</span>
+            </Button>
+          </div>
+          {actionError && (
+            <p role="alert" className="text-xs text-rose-400">
+              {actionError}
+            </p>
+          )}
         </div>
 
         <AddToLibraryModal
@@ -620,7 +665,7 @@ export function GameHeroActions({
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.06] border border-white/12 text-zinc-100 font-medium">
                   <span className={`w-2 h-2 rounded-full ${statusMeta.dot}`} />
                   <span>
-                    {statusMeta.label}
+                    {t(statusMeta.i18nKey)}
                     {latestPlaythroughPlatform ? ` · ${latestPlaythroughPlatform}` : ""}
                   </span>
                 </span>
@@ -641,7 +686,7 @@ export function GameHeroActions({
         <div className="flex items-center gap-2 flex-wrap">
           <Button type="button" variant="primary" size="sm" onClick={() => setModalOpen(true)}>
             <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>{isWishedOnly ? "Comezar partida" : "Nova partida"}</span>
+            <span>{t("playthrough_new")}</span>
           </Button>
 
           {!confirmRemove ? (
@@ -649,35 +694,44 @@ export function GameHeroActions({
               type="button"
               onClick={() => setConfirmRemove(true)}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-rose-500/15 border border-white/10 hover:border-rose-500/30 text-zinc-400 hover:text-rose-300 text-xs transition-all cursor-pointer"
-              title="Eliminar da biblioteca"
+              title={t("remove_from_library")}
             >
               <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Eliminar</span>
+              <span>{t("delete")}</span>
             </button>
           ) : (
             <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-rose-950/60 border border-rose-500/40 text-xs">
               <AlertTriangle className="w-3.5 h-3.5 text-rose-400" aria-hidden="true" />
-              <span className="text-rose-200">Seguro?</span>
+              <span className="text-rose-200">{t("confirm_delete")}?</span>
               <button
                 type="button"
                 onClick={handleRemove}
                 disabled={isPendingRemove}
                 className="px-2 py-0.5 rounded-md bg-rose-600 hover:bg-rose-500 text-white font-medium cursor-pointer"
               >
-                {isPendingRemove ? "..." : "Si"}
+                {isPendingRemove ? "..." : t("yes_remove")}
               </button>
               <button
                 type="button"
-                onClick={() => setConfirmRemove(false)}
+                onClick={() => {
+                  setActionError(null)
+                  setConfirmRemove(false)
+                }}
                 disabled={isPendingRemove}
                 className="px-2 py-0.5 rounded-md bg-white/10 hover:bg-white/15 text-zinc-200 cursor-pointer"
               >
-                Non
+                {t("cancel")}
               </button>
             </div>
           )}
         </div>
       </div>
+
+      {actionError && (
+        <p role="alert" className="text-xs text-rose-400 mt-1">
+          {actionError}
+        </p>
+      )}
 
       <AddToLibraryModal
         open={modalOpen}

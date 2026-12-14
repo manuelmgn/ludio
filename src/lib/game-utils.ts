@@ -29,6 +29,7 @@ export type LibraryStatusKey = PlaythroughStatus | "WISH"
 
 export interface StatusStyleMeta {
   label: string
+  i18nKey: string
   dot: string
   pill: string
 }
@@ -36,21 +37,25 @@ export interface StatusStyleMeta {
 export const STATUS_META: Record<PlaythroughStatus, StatusStyleMeta> = {
   PLAYING: {
     label: "Xogando",
+    i18nKey: "status_playing",
     dot: "bg-sky-400",
     pill: "bg-sky-950/85 text-sky-200 border-sky-400/35",
   },
   COMPLETED: {
     label: "Completado",
+    i18nKey: "status_completed",
     dot: "bg-emerald-400",
     pill: "bg-emerald-950/85 text-emerald-200 border-emerald-400/35",
   },
   ON_HOLD: {
     label: "En Pausa",
+    i18nKey: "status_on_hold",
     dot: "bg-amber-400",
     pill: "bg-amber-950/85 text-amber-200 border-amber-400/35",
   },
   ABANDONED: {
     label: "Abandonado",
+    i18nKey: "status_abandoned",
     dot: "bg-rose-400",
     pill: "bg-rose-950/85 text-rose-200 border-rose-400/35",
   },
@@ -60,6 +65,7 @@ export const LIBRARY_STATUS_META: Record<LibraryStatusKey, StatusStyleMeta> = {
   ...STATUS_META,
   WISH: {
     label: "Desexado",
+    i18nKey: "status_wish",
     dot: "bg-purple-400",
     pill: "bg-purple-950/85 text-purple-200 border-purple-400/35",
   },
@@ -138,6 +144,19 @@ type IGDBImageSize =
   | "screenshot_big"
   | "720p"
   | "1080p"
+
+/**
+ * Formats an EUR amount using locale-aware decimal formatting (comma in gl-ES / pt-PT).
+ */
+export function formatCurrency(amount: number, lang: "gl" | "pt" = "gl"): string {
+  const locale = lang === "pt" ? "pt-PT" : "gl-ES"
+  return new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency: "EUR",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(amount)
+}
 
 /**
  * Swaps the IGDB image size segment (e.g. t_cover_big → t_cover_small) so small

@@ -213,6 +213,7 @@ export default async function PlaythroughPage({ params }: PlaythroughPageProps) 
           {/* Left 2/3: Journal for this playthrough */}
           <div className="lg:col-span-2 min-w-0">
             <PlaythroughJournalSection
+              key={playthrough.id}
               playthroughId={playthrough.id}
               gameId={game.id}
               entries={serializedEntries}
@@ -222,6 +223,7 @@ export default async function PlaythroughPage({ params }: PlaythroughPageProps) 
           {/* Right 1/3: Rating, Details, Pricing & Actions */}
           <aside className="flex flex-col gap-4">
             <PlaythroughRatingCard
+              key={`rating-${playthrough.id}`}
               playthroughId={playthrough.id}
               gameId={game.id}
               initialRating={playthrough.rating}
@@ -229,6 +231,7 @@ export default async function PlaythroughPage({ params }: PlaythroughPageProps) 
             />
 
             <PlaythroughDetailsCard
+              key={`details-${playthrough.id}`}
               gameId={game.id}
               playthrough={{
                 id: playthrough.id,

@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { Gamepad2, WifiOff, RefreshCw, Home } from "lucide-react"
 import { GlassPanel } from "@/components/ui/GlassPanel"
-import { Button } from "@/components/ui/Button"
+import { Button, buttonVariants } from "@/components/ui/Button"
 import { useLanguage } from "@/contexts/LanguageContext"
 
 export default function OfflinePage() {
@@ -48,7 +48,7 @@ export default function OfflinePage() {
           </Button>
           <Link
             href="/"
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.05] hover:bg-white/[0.1] px-4 py-2.5 text-sm font-medium text-zinc-200 transition-colors"
+            className={`${buttonVariants({ variant: "glass", size: "md" })} w-full sm:w-auto`}
           >
             <Home className="w-4 h-4" aria-hidden="true" />
             <span>{t("home")}</span>

@@ -49,14 +49,14 @@ export async function addJournalEntry(libraryEntryId: string, formData: FormData
       ? `\n\n--- Entrada [${dateStr}] ---\n${content}`
       : ""
 
-    const journalEntry = await prisma.$transaction(async (tx) => {
+    await prisma.$transaction(async (tx) => {
       const existingEntry = await tx.journalEntry.findUnique({
         where: { libraryEntryId },
       })
 
       const updatedContent = ((existingEntry?.content ?? "") + newContentText).trim()
 
-      return tx.journalEntry.upsert({
+      const journalEntry = await tx.journalEntry.upsert({
         where: { libraryEntryId },
         update: {
           content: updatedContent,
@@ -66,17 +66,17 @@ export async function addJournalEntry(libraryEntryId: string, formData: FormData
           content: updatedContent,
         },
       })
-    })
 
-    if (uploadedUrl) {
-      await prisma.journalImage.create({
-        data: {
-          journalEntryId: journalEntry.id,
-          localUrl: uploadedUrl,
-          privacyLevel,
-        },
-      })
-    }
+      if (uploadedUrl) {
+        await tx.journalImage.create({
+          data: {
+            journalEntryId: journalEntry.id,
+            localUrl: uploadedUrl,
+            privacyLevel,
+          },
+        })
+      }
+    })
 
     revalidatePath(`/games/${libraryEntry.gameId}/journal`)
     revalidatePath(`/games/${libraryEntry.gameId}`)
@@ -103,12 +103,17 @@ export async function addPlaythroughJournalEntry(
     }
     const playthrough = await prisma.playthrough.findUnique({
       where: { id: playthroughId },
-      include: { libraryEntry: { select: { userId: true } } },
+      select: {
+        id: true,
+        libraryEntry: { select: { userId: true, gameId: true } },
+      },
     })
 
     if (!playthrough || playthrough.libraryEntry.userId !== user.id) {
       return { success: false, error: "Non tes permisos para editar este diario." }
     }
+
+    const verifiedGameId = playthrough.libraryEntry.gameId || gameId
 
     const content = normalizeTextInput(formData.get("content") as string | null) ?? ""
     const image = formData.get("image") as File | null
@@ -131,8 +136,8 @@ export async function addPlaythroughJournalEntry(
       },
     })
 
-    revalidatePath(`/games/${gameId}`)
-    revalidatePath(`/games/${gameId}/playthroughs/${playthroughId}`)
+    revalidatePath(`/games/${verifiedGameId}`)
+    revalidatePath(`/games/${verifiedGameId}/playthroughs/${playthroughId}`)
 
     return { success: true }
   } catch (error) {
@@ -154,10 +159,13 @@ export async function deletePlaythroughJournalEntry(
     }
     const entry = await prisma.playthroughJournalEntry.findUnique({
       where: { id: entryId },
-      include: {
+      select: {
+        id: true,
+        playthroughId: true,
+        imageUrl: true,
         playthrough: {
-          include: {
-            libraryEntry: { select: { userId: true } },
+          select: {
+            libraryEntry: { select: { userId: true, gameId: true } },
           },
         },
       },
@@ -171,14 +179,15 @@ export async function deletePlaythroughJournalEntry(
       return { success: false, error: "Non tes permisos para eliminar esta entrada." }
     }
 
-    await deleteLocalUpload(entry.imageUrl)
+    const verifiedGameId = entry.playthrough.libraryEntry.gameId || gameId
 
     await prisma.playthroughJournalEntry.delete({
       where: { id: entryId },
     })
+    await deleteLocalUpload(entry.imageUrl)
 
-    revalidatePath(`/games/${gameId}`)
-    revalidatePath(`/games/${gameId}/playthroughs/${playthroughId}`)
+    revalidatePath(`/games/${verifiedGameId}`)
+    revalidatePath(`/games/${verifiedGameId}/playthroughs/${playthroughId}`)
 
     return { success: true }
   } catch (error) {

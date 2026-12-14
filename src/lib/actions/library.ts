@@ -2,9 +2,11 @@
 
 import { prisma } from "@/lib/prisma"
 import { getAuthenticatedUser } from "@/lib/auth-user"
+import { deleteLocalUpload } from "@/lib/storage"
 import {
   isPlaythroughStatus,
-  normalizeDateString,
+  MAX_ENTITY_NAME_LENGTH,
+  normalizePartialDateString,
   normalizePrice,
   normalizeRating,
   normalizeTextInput,
@@ -51,26 +53,34 @@ async function validateStoreAndPlanOwnership(
   storeIds: (string | null)[],
   planId: string | null
 ): Promise<boolean> {
-  const requestedStoreIds = storeIds.filter((id): id is string => Boolean(id))
+  const requestedStoreIds = Array.from(
+    new Set(storeIds.filter((id): id is string => Boolean(id)))
+  )
 
-  if (requestedStoreIds.length > 0) {
-    const accessibleStores = await prisma.store.count({
-      where: {
-        id: { in: requestedStoreIds },
-        OR: [{ isDefault: true }, { userId }],
-      },
-    })
-    if (accessibleStores !== requestedStoreIds.length) return false
+  const [accessibleStores, accessiblePlans] = await Promise.all([
+    requestedStoreIds.length > 0
+      ? prisma.store.count({
+          where: {
+            id: { in: requestedStoreIds },
+            OR: [{ isDefault: true }, { userId }],
+          },
+        })
+      : Promise.resolve(0),
+    planId
+      ? prisma.plan.count({
+          where: {
+            id: planId,
+            OR: [{ isDefault: true }, { userId }],
+          },
+        })
+      : Promise.resolve(1),
+  ])
+
+  if (requestedStoreIds.length > 0 && accessibleStores !== requestedStoreIds.length) {
+    return false
   }
-
-  if (planId) {
-    const accessiblePlans = await prisma.plan.count({
-      where: {
-        id: planId,
-        OR: [{ isDefault: true }, { userId }],
-      },
-    })
-    if (accessiblePlans !== 1) return false
+  if (planId && accessiblePlans !== 1) {
+    return false
   }
 
   return true
@@ -145,21 +155,23 @@ export async function addGameToLibrary(gameId: string, data: AddGameData): Promi
     // 2. Create the Playthrough only if status is NOT "WISH"
     let createdPlaythroughId: string | undefined
     if (data.status !== "WISH") {
+      const normalizedPlatform =
+        normalizeTextInput(data.platform, MAX_ENTITY_NAME_LENGTH) || "PC"
       const created = await prisma.playthrough.create({
         data: {
           libraryEntryId: libraryEntry.id,
           status: data.status,
-          platform: toNullableString(data.platform) || "PC",
-          startDate: normalizeDateString(data.startDate) ?? toNullableString(data.startDate),
-          endDate: normalizeDateString(data.endDate) ?? toNullableString(data.endDate),
+          platform: normalizedPlatform,
+          startDate: normalizePartialDateString(data.startDate),
+          endDate: normalizePartialDateString(data.endDate),
           rating: normalizedRating,
           review: normalizedReview,
           purchasePrice: includedInPlan ? null : normalizePrice(data.purchasePrice),
           purchaseStoreId,
-          purchaseDate: includedInPlan ? null : normalizeDateString(data.purchaseDate) ?? toNullableString(data.purchaseDate),
+          purchaseDate: includedInPlan ? null : normalizePartialDateString(data.purchaseDate),
           salePrice: includedInPlan ? null : normalizePrice(data.salePrice),
           saleStoreId,
-          saleDate: includedInPlan ? null : normalizeDateString(data.saleDate) ?? toNullableString(data.saleDate),
+          saleDate: includedInPlan ? null : normalizePartialDateString(data.saleDate),
           includedInPlan,
           planId,
         },
@@ -193,18 +205,39 @@ export async function removeGameFromLibrary(gameId: string): Promise<ActionRespo
           gameId,
         },
       },
+      select: {
+        id: true,
+        gameCanvas: { select: { images: { select: { url: true } } } },
+        journalEntry: { select: { images: { select: { localUrl: true } } } },
+        playthroughs: {
+          select: {
+            journalEntries: { select: { imageUrl: true } },
+          },
+        },
+      },
     })
 
     if (!libraryEntry) {
       return { success: false, error: "O xogo non está na biblioteca." }
     }
 
+    const uploadUrlsToDelete: (string | null)[] = [
+      ...(libraryEntry.gameCanvas?.images.map((img) => img.url) ?? []),
+      ...(libraryEntry.journalEntry?.images.map((img) => img.localUrl) ?? []),
+      ...libraryEntry.playthroughs.flatMap((pt) =>
+        pt.journalEntries.map((entry) => entry.imageUrl)
+      ),
+    ]
+
     await prisma.libraryEntry.delete({
       where: { id: libraryEntry.id },
     })
 
+    await Promise.all(uploadUrlsToDelete.map((url) => deleteLocalUpload(url)))
+
     revalidatePath("/library")
     revalidatePath(`/games/${gameId}`)
+    revalidatePath("/dashboard")
     revalidatePath("/")
 
     return { success: true }
@@ -291,12 +324,32 @@ export async function updatePlaythrough(
 
     const playthrough = await prisma.playthrough.findUnique({
       where: { id: playthroughId },
-      include: { libraryEntry: true },
+      select: {
+        id: true,
+        includedInPlan: true,
+        purchaseStoreId: true,
+        saleStoreId: true,
+        planId: true,
+        platform: true,
+        startDate: true,
+        endDate: true,
+        rating: true,
+        review: true,
+        purchasePrice: true,
+        purchaseDate: true,
+        salePrice: true,
+        saleDate: true,
+        libraryEntry: {
+          select: { userId: true, gameId: true },
+        },
+      },
     })
 
     if (!playthrough || playthrough.libraryEntry.userId !== user.id) {
       return { success: false, error: "Non tes permisos para modificar esta partida." }
     }
+
+    const verifiedGameId = playthrough.libraryEntry.gameId || gameId
 
     const nextIncludedInPlan =
       data.includedInPlan !== undefined ? data.includedInPlan : playthrough.includedInPlan
@@ -330,9 +383,18 @@ export async function updatePlaythrough(
       where: { id: playthroughId },
       data: {
         status: data.status,
-        platform: toNullableString(data.platform) || playthrough.platform || "PC",
-        startDate: data.startDate !== undefined ? toNullableString(data.startDate) : playthrough.startDate,
-        endDate: data.endDate !== undefined ? toNullableString(data.endDate) : playthrough.endDate,
+        platform:
+          normalizeTextInput(data.platform, MAX_ENTITY_NAME_LENGTH) ||
+          playthrough.platform ||
+          "PC",
+        startDate:
+          data.startDate !== undefined
+            ? normalizePartialDateString(data.startDate)
+            : playthrough.startDate,
+        endDate:
+          data.endDate !== undefined
+            ? normalizePartialDateString(data.endDate)
+            : playthrough.endDate,
         rating: data.rating !== undefined ? normalizeRating(data.rating) : playthrough.rating,
         review: data.review !== undefined ? normalizeTextInput(data.review) : playthrough.review,
         includedInPlan: nextIncludedInPlan,
@@ -346,7 +408,7 @@ export async function updatePlaythrough(
         purchaseDate: nextIncludedInPlan
           ? null
           : data.purchaseDate !== undefined
-            ? toNullableString(data.purchaseDate)
+            ? normalizePartialDateString(data.purchaseDate)
             : playthrough.purchaseDate,
         salePrice: nextIncludedInPlan
           ? null
@@ -357,13 +419,13 @@ export async function updatePlaythrough(
         saleDate: nextIncludedInPlan
           ? null
           : data.saleDate !== undefined
-            ? toNullableString(data.saleDate)
+            ? normalizePartialDateString(data.saleDate)
             : playthrough.saleDate,
       },
     })
 
-    revalidatePath(`/games/${gameId}`)
-    revalidatePath(`/games/${gameId}/playthroughs/${playthroughId}`)
+    revalidatePath(`/games/${verifiedGameId}`)
+    revalidatePath(`/games/${verifiedGameId}/playthroughs/${playthroughId}`)
     revalidatePath("/library")
     revalidatePath("/dashboard")
     revalidatePath("/")
@@ -389,13 +451,20 @@ export async function updatePlaythroughRating(
 
     const playthrough = await prisma.playthrough.findUnique({
       where: { id: playthroughId },
-      include: { libraryEntry: true },
+      select: {
+        id: true,
+        libraryEntryId: true,
+        libraryEntry: {
+          select: { userId: true, gameId: true, rating: true },
+        },
+      },
     })
 
     if (!playthrough || playthrough.libraryEntry.userId !== user.id) {
       return { success: false, error: "Non tes permisos para valorar esta partida." }
     }
 
+    const verifiedGameId = playthrough.libraryEntry.gameId || gameId
     const normalizedRating = normalizeRating(rating)
 
     await prisma.playthrough.update({
@@ -414,8 +483,8 @@ export async function updatePlaythroughRating(
       })
     }
 
-    revalidatePath(`/games/${gameId}`)
-    revalidatePath(`/games/${gameId}/playthroughs/${playthroughId}`)
+    revalidatePath(`/games/${verifiedGameId}`)
+    revalidatePath(`/games/${verifiedGameId}/playthroughs/${playthroughId}`)
     revalidatePath("/library")
     revalidatePath("/dashboard")
 
@@ -438,18 +507,31 @@ export async function deletePlaythrough(
 
     const playthrough = await prisma.playthrough.findUnique({
       where: { id: playthroughId },
-      include: { libraryEntry: true },
+      select: {
+        id: true,
+        libraryEntry: {
+          select: { userId: true, gameId: true },
+        },
+        journalEntries: {
+          select: { imageUrl: true },
+        },
+      },
     })
 
     if (!playthrough || playthrough.libraryEntry.userId !== user.id) {
       return { success: false, error: "Non tes permisos para eliminar esta partida." }
     }
 
+    const verifiedGameId = playthrough.libraryEntry.gameId || gameId
+    const uploadUrlsToDelete = playthrough.journalEntries.map((entry) => entry.imageUrl)
+
     await prisma.playthrough.delete({
       where: { id: playthroughId },
     })
 
-    revalidatePath(`/games/${gameId}`)
+    await Promise.all(uploadUrlsToDelete.map((url) => deleteLocalUpload(url)))
+
+    revalidatePath(`/games/${verifiedGameId}`)
     revalidatePath("/library")
     revalidatePath("/dashboard")
     revalidatePath("/")

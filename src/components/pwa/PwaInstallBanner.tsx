@@ -52,7 +52,7 @@ export function PwaInstallBanner() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed inset-x-0 top-0 z-[60] flex justify-center px-3 pt-[max(0.5rem,env(safe-area-inset-top,0px))] pointer-events-none"
+          className="fixed inset-x-0 top-[calc(4.75rem+env(safe-area-inset-top,0px))] z-[60] flex justify-center px-3 pointer-events-none"
         >
           <div className="pointer-events-auto inline-flex items-center gap-2 rounded-full bg-amber-950/90 border border-amber-400/35 px-3.5 py-1.5 text-xs font-sans text-amber-100 shadow-lg backdrop-blur-xl">
             <WifiOff className="w-3.5 h-3.5 text-amber-300 shrink-0" aria-hidden="true" />
@@ -87,7 +87,7 @@ export function PwaInstallBanner() {
                 type="button"
                 onClick={dismissBanner}
                 aria-label={t("pwa_dismiss")}
-                className="p-2 -mr-1 -mt-1 rounded-xl text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+                className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 flex items-center justify-center p-2 -mr-1 -mt-1 rounded-xl text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -99,7 +99,7 @@ export function PwaInstallBanner() {
                   type="button"
                   onClick={handleInstallClick}
                   aria-disabled={isInstalling ? "true" : undefined}
-                  className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-purple-500 to-purple-700 hover:from-purple-400 hover:to-purple-600 px-4 py-2.5 text-xs font-medium text-white border border-purple-300/35 shadow-[0_6px_20px_-4px_rgba(168,85,247,0.55)] transition-all active:scale-[0.98] cursor-pointer aria-disabled:opacity-60"
+                  className="flex-1 min-h-[44px] sm:min-h-0 inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-purple-500 to-purple-700 hover:from-purple-400 hover:to-purple-600 px-4 py-2.5 text-xs font-medium text-white border border-purple-300/35 shadow-[0_6px_20px_-4px_rgba(168,85,247,0.55)] transition-all active:scale-[0.98] cursor-pointer aria-disabled:opacity-60"
                 >
                   <Download className="w-4 h-4" aria-hidden="true" />
                   <span>{isInstalling ? t("pwa_installing") : t("pwa_install_btn")}</span>
@@ -107,7 +107,7 @@ export function PwaInstallBanner() {
                 <button
                   type="button"
                   onClick={dismissBanner}
-                  className="px-3.5 py-2.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-xs font-sans text-zinc-300 transition-colors cursor-pointer"
+                  className="min-h-[44px] sm:min-h-0 px-3.5 py-2.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-xs font-sans text-zinc-300 transition-colors cursor-pointer"
                 >
                   {t("pwa_later")}
                 </button>

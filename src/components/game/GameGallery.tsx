@@ -1,9 +1,10 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import Image from "next/image"
 import { X, ChevronLeft, ChevronRight, Image as ImageIcon } from "lucide-react"
 import { GlassPanel } from "@/components/ui/GlassPanel"
+import { useLanguage } from "@/contexts/LanguageContext"
 
 export interface GalleryImageItem {
   id: string
@@ -19,8 +20,10 @@ interface GameGalleryProps {
 }
 
 export function GameGallery({ officialImages, userImages }: GameGalleryProps) {
+  const { t } = useLanguage()
   const [filter, setFilter] = useState<"all" | "mine" | "official">("all")
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null)
+  const lightboxCloseRef = useRef<HTMLButtonElement>(null)
 
   const hasUserImages = userImages.length > 0
   const allImages = [...userImages, ...officialImages]
@@ -36,6 +39,7 @@ export function GameGallery({ officialImages, userImages }: GameGalleryProps) {
     if (lightboxIdx === null) return
     const prevOverflow = document.body.style.overflow
     document.body.style.overflow = "hidden"
+    lightboxCloseRef.current?.focus()
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setLightboxIdx(null)
       if (e.key === "ArrowRight") {
@@ -66,7 +70,7 @@ export function GameGallery({ officialImages, userImages }: GameGalleryProps) {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-display font-semibold text-white tracking-tight flex items-center gap-2">
             <ImageIcon className="w-4 h-4 text-primary-hover" aria-hidden="true" />
-            <span>Capturas e Imaxes</span>
+            <span>{t("gallery_title")}</span>
           </h2>
 
           {hasUserImages ? (
@@ -80,7 +84,7 @@ export function GameGallery({ officialImages, userImages }: GameGalleryProps) {
                     : "text-zinc-400 hover:text-zinc-200"
                 }`}
               >
-                Todas ({allImages.length})
+                {t("gallery_all")} ({allImages.length})
               </button>
               <button
                 type="button"
@@ -91,7 +95,7 @@ export function GameGallery({ officialImages, userImages }: GameGalleryProps) {
                     : "text-zinc-400 hover:text-zinc-200"
                 }`}
               >
-                As miñas ({userImages.length})
+                {t("gallery_mine")} ({userImages.length})
               </button>
               {officialImages.length > 0 && (
                 <button
@@ -103,12 +107,12 @@ export function GameGallery({ officialImages, userImages }: GameGalleryProps) {
                       : "text-zinc-400 hover:text-zinc-200"
                   }`}
                 >
-                  Oficiais ({officialImages.length})
+                  {t("gallery_official")} ({officialImages.length})
                 </button>
               )}
             </div>
           ) : (
-            <span className="text-[11px] font-mono text-zinc-500">Preme para ampliar</span>
+            <span className="text-[11px] font-mono text-zinc-400">{t("gallery_zoom_hint")}</span>
           )}
         </div>
 
@@ -128,6 +132,7 @@ export function GameGallery({ officialImages, userImages }: GameGalleryProps) {
                 src={img.url}
                 alt={img.alt}
                 fill
+                sizes="(max-width: 640px) 46vw, 30vw"
                 className="object-cover group-hover:scale-105 transition-transform duration-300"
               />
               {img.isMine && (
@@ -148,6 +153,7 @@ export function GameGallery({ officialImages, userImages }: GameGalleryProps) {
           onClick={() => setLightboxIdx(null)}
           role="dialog"
           aria-modal="true"
+          aria-label={t("gallery_lightbox_aria")}
         >
           <div
             className="max-w-4xl w-full flex flex-col gap-3"
@@ -161,14 +167,15 @@ export function GameGallery({ officialImages, userImages }: GameGalleryProps) {
                 <span className="truncate">{activeItem.alt}</span>
               </div>
               <div className="flex items-center gap-2 shrink-0">
-                <span className="font-mono text-zinc-500">
+                <span className="font-mono text-zinc-400">
                   {lightboxIdx + 1} / {visibleImages.length}
                 </span>
                 <button
+                  ref={lightboxCloseRef}
                   type="button"
                   onClick={() => setLightboxIdx(null)}
                   className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer"
-                  aria-label="Pechar"
+                  aria-label={t("gallery_close")}
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -180,6 +187,7 @@ export function GameGallery({ officialImages, userImages }: GameGalleryProps) {
                 src={activeItem.url}
                 alt={activeItem.alt}
                 fill
+                sizes="95vw"
                 className="object-contain"
               />
 
@@ -193,7 +201,7 @@ export function GameGallery({ officialImages, userImages }: GameGalleryProps) {
                       )
                     }
                     className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/70 hover:bg-black/90 border border-white/15 flex items-center justify-center text-white cursor-pointer"
-                    aria-label="Anterior"
+                    aria-label={t("gallery_prev")}
                   >
                     <ChevronLeft className="w-5 h-5" aria-hidden="true" />
                   </button>
@@ -203,7 +211,7 @@ export function GameGallery({ officialImages, userImages }: GameGalleryProps) {
                       setLightboxIdx((lightboxIdx + 1) % visibleImages.length)
                     }
                     className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/70 hover:bg-black/90 border border-white/15 flex items-center justify-center text-white cursor-pointer"
-                    aria-label="Seguinte"
+                    aria-label={t("gallery_next")}
                   >
                     <ChevronRight className="w-5 h-5" aria-hidden="true" />
                   </button>

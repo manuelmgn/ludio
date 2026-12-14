@@ -87,9 +87,11 @@ export function SettingsClient({
   const [planMessage, setPlanMessage] = useState<{ type: "success" | "error"; text: string } | null>(null)
 
   const [isExporting, setIsExporting] = useState(false)
+  const [exportError, setExportError] = useState<string | null>(null)
 
   const handleExportData = async () => {
     setIsExporting(true)
+    setExportError(null)
     try {
       const res = await exportUserData()
       if (res.success && res.data) {
@@ -106,10 +108,10 @@ export function SettingsClient({
         downloadAnchor.remove()
         setTimeout(() => URL.revokeObjectURL(blobUrl), 1000)
       } else {
-        alert(res.error || "Erro ao exportar datos")
+        setExportError(res.error || t("backup_export_error"))
       }
     } catch {
-      alert("Erro ao xerar a copia de seguridade")
+      setExportError(t("backup_export_error"))
     } finally {
       setIsExporting(false)
     }
@@ -121,31 +123,38 @@ export function SettingsClient({
 
     setMessage(null)
     startTransition(async () => {
-      const result = await addCustomPlatform(platformName)
-      if (result.success && result.data) {
-        setMessage({ type: "success", text: "Plataforma engadida con éxito ✓" })
-        setPlatforms((prev) =>
-          sortByNameAlphabetically([...prev, { id: result.data.id, name: result.data.name }])
-        )
-        setPlatformName("")
-        setTimeout(() => setMessage(null), 3000)
-      } else {
-        setMessage({ type: "error", text: result.error || "Erro ao engadir a plataforma." })
+      try {
+        const result = await addCustomPlatform(platformName)
+        if (result.success && result.data) {
+          setMessage({ type: "success", text: t("platform_added_success") })
+          setPlatforms((prev) =>
+            sortByNameAlphabetically([...prev, { id: result.data.id, name: result.data.name }])
+          )
+          setPlatformName("")
+          setTimeout(() => setMessage(null), 3000)
+        } else {
+          setMessage({ type: "error", text: result.error || t("platform_add_error") })
+        }
+      } catch {
+        setMessage({ type: "error", text: t("platform_add_error") })
       }
     })
   }
 
   const handleDeletePlatform = async (id: string) => {
-    if (!confirm("Tes a certeza de que queres eliminar esta plataforma?")) return
-
     setDeletingId(id)
-    const result = await deleteCustomPlatform(id)
-    setDeletingId(null)
-
-    if (result.success) {
-      setPlatforms((prev) => prev.filter((p) => p.id !== id))
-    } else {
-      alert(result.error || "Erro ao eliminar.")
+    setMessage(null)
+    try {
+      const result = await deleteCustomPlatform(id)
+      if (result.success) {
+        setPlatforms((prev) => prev.filter((p) => p.id !== id))
+      } else {
+        setMessage({ type: "error", text: result.error || t("platform_delete_error") })
+      }
+    } catch {
+      setMessage({ type: "error", text: t("platform_delete_error") })
+    } finally {
+      setDeletingId(null)
     }
   }
 
@@ -155,38 +164,45 @@ export function SettingsClient({
 
     setStoreMessage(null)
     startStoreTransition(async () => {
-      const result = await addStore(storeName)
-      if (result.success && result.data) {
-        setStoreMessage({ type: "success", text: t("store_added_success") })
-        setStoresList((prev) =>
-          sortByNameAlphabetically([
-            ...prev,
-            {
-              id: result.data.id,
-              name: result.data.name,
-              isDefault: Boolean(result.data.isDefault),
-            },
-          ])
-        )
-        setStoreName("")
-        setTimeout(() => setStoreMessage(null), 3000)
-      } else {
-        setStoreMessage({ type: "error", text: result.error || t("store_add_error") })
+      try {
+        const result = await addStore(storeName)
+        if (result.success && result.data) {
+          setStoreMessage({ type: "success", text: t("store_added_success") })
+          setStoresList((prev) =>
+            sortByNameAlphabetically([
+              ...prev,
+              {
+                id: result.data.id,
+                name: result.data.name,
+                isDefault: Boolean(result.data.isDefault),
+              },
+            ])
+          )
+          setStoreName("")
+          setTimeout(() => setStoreMessage(null), 3000)
+        } else {
+          setStoreMessage({ type: "error", text: result.error || t("store_add_error") })
+        }
+      } catch {
+        setStoreMessage({ type: "error", text: t("store_add_error") })
       }
     })
   }
 
   const handleDeleteStore = async (id: string) => {
-    if (!confirm(t("store_delete_confirm"))) return
-
     setDeletingStoreId(id)
-    const result = await deleteStore(id)
-    setDeletingStoreId(null)
-
-    if (result.success) {
-      setStoresList((prev) => prev.filter((s) => s.id !== id))
-    } else {
-      alert(result.error || t("store_delete_error"))
+    setStoreMessage(null)
+    try {
+      const result = await deleteStore(id)
+      if (result.success) {
+        setStoresList((prev) => prev.filter((s) => s.id !== id))
+      } else {
+        setStoreMessage({ type: "error", text: result.error || t("store_delete_error") })
+      }
+    } catch {
+      setStoreMessage({ type: "error", text: t("store_delete_error") })
+    } finally {
+      setDeletingStoreId(null)
     }
   }
 
@@ -196,38 +212,45 @@ export function SettingsClient({
 
     setPlanMessage(null)
     startPlanTransition(async () => {
-      const result = await addPlan(planName)
-      if (result.success && result.data) {
-        setPlanMessage({ type: "success", text: t("plan_added_success") })
-        setPlansList((prev) =>
-          sortByNameAlphabetically([
-            ...prev,
-            {
-              id: result.data.id,
-              name: result.data.name,
-              isDefault: Boolean(result.data.isDefault),
-            },
-          ])
-        )
-        setPlanName("")
-        setTimeout(() => setPlanMessage(null), 3000)
-      } else {
-        setPlanMessage({ type: "error", text: result.error || t("plan_add_error") })
+      try {
+        const result = await addPlan(planName)
+        if (result.success && result.data) {
+          setPlanMessage({ type: "success", text: t("plan_added_success") })
+          setPlansList((prev) =>
+            sortByNameAlphabetically([
+              ...prev,
+              {
+                id: result.data.id,
+                name: result.data.name,
+                isDefault: Boolean(result.data.isDefault),
+              },
+            ])
+          )
+          setPlanName("")
+          setTimeout(() => setPlanMessage(null), 3000)
+        } else {
+          setPlanMessage({ type: "error", text: result.error || t("plan_add_error") })
+        }
+      } catch {
+        setPlanMessage({ type: "error", text: t("plan_add_error") })
       }
     })
   }
 
   const handleDeletePlan = async (id: string) => {
-    if (!confirm(t("plan_delete_confirm"))) return
-
     setDeletingPlanId(id)
-    const result = await deletePlan(id)
-    setDeletingPlanId(null)
-
-    if (result.success) {
-      setPlansList((prev) => prev.filter((p) => p.id !== id))
-    } else {
-      alert(result.error || t("plan_delete_error"))
+    setPlanMessage(null)
+    try {
+      const result = await deletePlan(id)
+      if (result.success) {
+        setPlansList((prev) => prev.filter((p) => p.id !== id))
+      } else {
+        setPlanMessage({ type: "error", text: result.error || t("plan_delete_error") })
+      }
+    } catch {
+      setPlanMessage({ type: "error", text: t("plan_delete_error") })
+    } finally {
+      setDeletingPlanId(null)
     }
   }
 
@@ -258,7 +281,7 @@ export function SettingsClient({
             <h2 className="text-lg font-display font-semibold text-white">{t("language")}</h2>
           </div>
           <p className="text-xs text-zinc-400 font-sans mb-4">
-            Selecciona o idioma principal da interface.
+            {t("language_select_desc")}
           </p>
           <div className="grid grid-cols-2 gap-3">
             <button
@@ -304,7 +327,7 @@ export function SettingsClient({
           onSubmit={handleAddPlatform}
           feedback={message}
           customItems={platforms}
-          customItemsLabel="As túas plataformas activas"
+          customItemsLabel={t("platforms_active_label")}
           emptyCustomText={t("no_custom_platforms")}
           deletingId={deletingId}
           deleteLabel={t("delete")}
@@ -425,27 +448,31 @@ export function SettingsClient({
           <div className="flex items-center gap-2.5 mb-1.5">
             <Download className="w-5 h-5 text-primary-hover" aria-hidden="true" />
             <h2 className="text-lg font-display font-semibold text-white">
-              {t("backup_title") || "Copia de Seguridade"}
+              {t("backup_title")}
             </h2>
           </div>
           <p className="text-xs text-zinc-300/80 mb-5 font-sans leading-relaxed">
-            {t("backup_desc") ||
-              "Exporta toda a túa biblioteca, partidas, prezos e notas nun ficheiro JSON estándar."}
+            {t("backup_desc")}
           </p>
 
-          <Button
-            type="button"
-            variant="glass"
-            onClick={handleExportData}
-            disabled={isExporting}
-          >
-            <Download className="w-4 h-4 text-primary-hover" aria-hidden="true" />
-            <span>
-              {isExporting
-                ? t("backup_exporting") || "Xerando..."
-                : t("backup_btn") || "Descargar Copia de Seguridade (JSON)"}
-            </span>
-          </Button>
+          <div className="flex flex-col items-start gap-2.5">
+            <Button
+              type="button"
+              variant="glass"
+              onClick={handleExportData}
+              disabled={isExporting}
+            >
+              <Download className="w-4 h-4 text-primary-hover" aria-hidden="true" />
+              <span>
+                {isExporting ? t("backup_exporting") : t("backup_btn")}
+              </span>
+            </Button>
+            {exportError && (
+              <p role="alert" className="text-xs font-mono text-rose-400">
+                {exportError}
+              </p>
+            )}
+          </div>
         </GlassPanel>
       </div>
     </PageContainer>

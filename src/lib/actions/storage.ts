@@ -13,13 +13,13 @@ export async function uploadCanvasImage(
     }
     const file = formData.get("file") as File | null
     if (!file || file.size === 0) {
-      return { success: false, error: "No se encontró ningún archivo." }
+      return { success: false, error: "Non se atopou ningún arquivo." }
     }
 
     const url = await uploadImage(file)
     return { success: true, url }
   } catch (error) {
-    console.error("Error al subir la imagen:", error)
-    return { success: false, error: "Ocurrió un error al guardar la imagen." }
+    console.error("Error uploading image:", error)
+    return { success: false, error: "Ocorreu un erro ao gardar a imaxe." }
   }
 }

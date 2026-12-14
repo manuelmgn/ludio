@@ -532,7 +532,7 @@ export default async function GamePage({ params }: GamePageProps) {
                 <div className="flex flex-col gap-2 text-xs">
                   <div className="flex items-center justify-between">
                     <span className="text-zinc-400">
-                      Invertido ({purchasesCount} {purchasesCount === 1 ? "compra" : "compras"})
+                      Investido ({purchasesCount} {purchasesCount === 1 ? "compra" : "compras"})
                     </span>
                     <span className="font-mono text-zinc-200 tabular-nums">
                       {totalSpent.toFixed(2)}€

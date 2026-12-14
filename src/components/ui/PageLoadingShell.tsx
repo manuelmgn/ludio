@@ -21,7 +21,7 @@ interface PageLoadingShellProps {
  * Unified loading skeleton system for all Dex routes (existing and future).
  * - Wrapped in `<ViewTransition exit="skeleton-exit" default="none">` so the skeleton
  *   hands off smoothly to the real page content when Suspense resolves.
- * - Uses `skeleton-delay-enter` (80ms delay) so cached/fast navigations never flash.
+ * - Uses `skeleton-delay-enter` so the skeleton fades in smoothly without jarring flashes.
  * - Exposes `role="status"` and `aria-busy="true"` for assistive technologies.
  */
 export function PageLoadingShell({

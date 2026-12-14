@@ -38,41 +38,42 @@ export async function searchUnified(
   try {
     const session = await auth()
     const userId = session?.user?.id
+    if (!userId) {
+      return { success: false, error: "Debes iniciar sesión." }
+    }
 
     const [libraryEntries, catalogResult] = await Promise.all([
-      userId
-        ? prisma.libraryEntry.findMany({
-            where: {
-              userId,
-              game: {
-                title: {
-                  contains: trimmed,
-                  mode: "insensitive",
-                },
-              },
+      prisma.libraryEntry.findMany({
+        where: {
+          userId,
+          game: {
+            title: {
+              contains: trimmed,
+              mode: "insensitive",
             },
-            take: 6,
+          },
+        },
+        take: 6,
+        orderBy: { updatedAt: "desc" },
+        include: {
+          game: {
+            select: {
+              id: true,
+              title: true,
+              coverUrl: true,
+              firstReleaseDate: true,
+            },
+          },
+          playthroughs: {
+            take: 1,
             orderBy: { updatedAt: "desc" },
-            include: {
-              game: {
-                select: {
-                  id: true,
-                  title: true,
-                  coverUrl: true,
-                  firstReleaseDate: true,
-                },
-              },
-              playthroughs: {
-                take: 1,
-                orderBy: { updatedAt: "desc" },
-                select: {
-                  status: true,
-                  platform: true,
-                },
-              },
+            select: {
+              status: true,
+              platform: true,
             },
-          })
-        : Promise.resolve([]),
+          },
+        },
+      }),
       searchGames(trimmed),
     ])
 
@@ -177,11 +178,19 @@ async function getIGDBToken(): Promise<string> {
     throw new Error("IGDB credentials not configured")
   }
 
-  const url = `https://id.twitch.tv/oauth2/token?client_id=${clientId}&client_secret=${clientSecret}&grant_type=client_credentials`
+  const body = new URLSearchParams({
+    client_id: clientId,
+    client_secret: clientSecret,
+    grant_type: "client_credentials",
+  })
 
   inFlightToken = (async () => {
-    const response = await fetch(url, {
+    const response = await fetch("https://id.twitch.tv/oauth2/token", {
       method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+      body: body.toString(),
       signal: AbortSignal.timeout(IGDB_FETCH_TIMEOUT_MS),
     })
 
@@ -190,6 +199,9 @@ async function getIGDBToken(): Promise<string> {
     }
 
     const data = await response.json()
+    if (typeof data?.access_token !== "string" || !data.access_token) {
+      throw new Error("Invalid IGDB token response")
+    }
     cachedToken = {
       token: data.access_token,
       expiresAt: Date.now() + (data.expires_in || 3600) * 1000,
@@ -243,6 +255,8 @@ async function executeSearchGames(trimmed: string, cacheKey: string): Promise<Se
     const igdbFields =
       "fields name, alternative_names.name, cover.url, total_rating_count, total_rating, rating, hypes, game_type, version_parent, first_release_date;"
 
+    let igdbHadError = false
+
     const searchPromise = fetch("https://api.igdb.com/v4/games", {
       method: "POST",
       headers: {
@@ -252,10 +266,23 @@ async function executeSearchGames(trimmed: string, cacheKey: string): Promise<Se
       },
       body: `search "${cleanSearchQuery}"; ${igdbFields} limit 80;`,
       signal: AbortSignal.timeout(IGDB_FETCH_TIMEOUT_MS),
-    }).then(async (r) => {
-      if (!r.ok) return []
-      return (await r.json()) as IGDBGame[]
-    }).catch(() => [] as IGDBGame[])
+    })
+      .then(async (r) => {
+        if (r.status === 401) {
+          cachedToken = null
+          igdbHadError = true
+          return []
+        }
+        if (!r.ok) {
+          igdbHadError = true
+          return []
+        }
+        return (await r.json()) as IGDBGame[]
+      })
+      .catch(() => {
+        igdbHadError = true
+        return [] as IGDBGame[]
+      })
 
     const whereConditions = variants
       .map((v) => {
@@ -273,10 +300,23 @@ async function executeSearchGames(trimmed: string, cacheKey: string): Promise<Se
       },
       body: `${igdbFields} where (${whereConditions}); sort total_rating_count desc; limit 80;`,
       signal: AbortSignal.timeout(IGDB_FETCH_TIMEOUT_MS),
-    }).then(async (r) => {
-      if (!r.ok) return []
-      return (await r.json()) as IGDBGame[]
-    }).catch(() => [] as IGDBGame[])
+    })
+      .then(async (r) => {
+        if (r.status === 401) {
+          cachedToken = null
+          igdbHadError = true
+          return []
+        }
+        if (!r.ok) {
+          igdbHadError = true
+          return []
+        }
+        return (await r.json()) as IGDBGame[]
+      })
+      .catch(() => {
+        igdbHadError = true
+        return [] as IGDBGame[]
+      })
 
     const [searchRes, popularityRes] = await Promise.all([searchPromise, popularityPromise])
 
@@ -322,7 +362,7 @@ async function executeSearchGames(trimmed: string, cacheKey: string): Promise<Se
         gameType: null,
       }))
 
-      if (formattedLocal.length > 0) {
+      if (formattedLocal.length > 0 && !igdbHadError) {
         setCachedSearch(cacheKey, formattedLocal)
       }
       return { success: true, data: formattedLocal }
@@ -442,7 +482,7 @@ export async function syncGameMetadataIfMissing(gameId: string) {
     if (!session?.user) return null
 
     const numericId = Number(gameId)
-    if (!Number.isFinite(numericId)) return null
+    if (!Number.isInteger(numericId) || numericId <= 0) return null
 
     // Skip the external fetch when details were synced recently.
     const existing = await prisma.game.findUnique({
@@ -465,6 +505,10 @@ export async function syncGameMetadataIfMissing(gameId: string) {
       body: `fields name, cover.url, summary, storyline, total_rating, total_rating_count, rating, first_release_date, platforms.name, genres.name, game_modes.name, screenshots.url, artworks.url, involved_companies.developer, involved_companies.publisher, involved_companies.company.name; where id = ${numericId}; limit 1;`,
       signal: AbortSignal.timeout(IGDB_FETCH_TIMEOUT_MS),
     })
+    if (res.status === 401) {
+      cachedToken = null
+      return null
+    }
     if (!res.ok) return null
     const items = (await res.json()) as IGDBGameDetails[]
     const igdbGame = items[0]

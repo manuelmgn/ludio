@@ -244,7 +244,19 @@ export async function updatePassword(
       }
     }
 
-    const isCurrentValid = await bcrypt.compare(currentPassword, user.passwordHash)
+    const dbUser = await prisma.user.findUnique({
+      where: { id: user.id },
+      select: { passwordHash: true },
+    })
+    if (!dbUser?.passwordHash) {
+      return {
+        success: false,
+        errorCode: "UNAUTHENTICATED",
+        error: "Debes iniciar sesión.",
+      }
+    }
+
+    const isCurrentValid = await bcrypt.compare(currentPassword, dbUser.passwordHash)
     if (!isCurrentValid) {
       return {
         success: false,

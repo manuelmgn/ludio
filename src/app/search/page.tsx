@@ -153,7 +153,7 @@ function SearchContent() {
         if (currentRequestId !== requestIdRef.current) return
         setState({
           results: [],
-          error: "Erro ao buscar xogos. Téntao de novo.",
+          error: t("search_error_generic"),
           hasSearched: true,
         })
       } finally {
@@ -162,11 +162,32 @@ function SearchContent() {
         }
       }
     },
-    [saveRecentSearch]
+    [saveRecentSearch, t]
+  )
+
+  const lastPushedQueryRef = useRef<string | null>(null)
+
+  const syncSearchUrl = useCallback(
+    (term: string, nextSort: SortOption, nextType: "all" | GameType) => {
+      const trimmed = term.trim()
+      if (trimmed.length < 2) {
+        lastPushedQueryRef.current = ""
+        router.replace("/search", { scroll: false })
+        return
+      }
+      const params = new URLSearchParams()
+      params.set("q", trimmed)
+      if (nextSort !== "relevance") params.set("sort", nextSort)
+      if (nextType !== "all") params.set("type", nextType)
+      lastPushedQueryRef.current = trimmed
+      router.replace(`/search?${params.toString()}`, { scroll: false })
+    },
+    [router]
   )
 
   // Sync with URL query param (e.g., navigation from Navbar / Home / Back button)
   useEffect(() => {
+    if (initialQ === lastPushedQueryRef.current) return
     if (initialQ && initialQ.trim().length >= 2) {
       const timer = setTimeout(() => {
         setQuery(initialQ)
@@ -192,10 +213,7 @@ function SearchContent() {
 
     debounceTimerRef.current = setTimeout(() => {
       setTypeFilter("all")
-      const params = new URLSearchParams()
-      params.set("q", trimmed)
-      if (sortBy !== "relevance") params.set("sort", sortBy)
-      router.replace(`/search?${params.toString()}`, { scroll: false })
+      syncSearchUrl(trimmed, sortBy, "all")
       void performSearch(trimmed, { saveRecent: false })
     }, DEBOUNCE_MS)
 
@@ -204,11 +222,11 @@ function SearchContent() {
         clearTimeout(debounceTimerRef.current)
       }
     }
-  }, [query, sortBy, router, performSearch])
+  }, [query, sortBy, syncSearchUrl, performSearch])
 
   const handleQueryChange = (nextValue: string) => {
     setQuery(nextValue)
-    if (nextValue.trim().length === 0 && state.hasSearched) {
+    if (nextValue.trim().length === 0 && (state.hasSearched || initialQ)) {
       if (debounceTimerRef.current) {
         clearTimeout(debounceTimerRef.current)
       }
@@ -217,6 +235,7 @@ function SearchContent() {
       setIsSearching(false)
       setState({ results: [], error: null, hasSearched: false })
       setTypeFilter("all")
+      syncSearchUrl("", sortBy, "all")
     }
   }
 
@@ -228,10 +247,7 @@ function SearchContent() {
     }
     setQuery(trimmed)
     setTypeFilter("all")
-    const params = new URLSearchParams()
-    params.set("q", trimmed)
-    if (sortBy !== "relevance") params.set("sort", sortBy)
-    router.replace(`/search?${params.toString()}`, { scroll: false })
+    syncSearchUrl(trimmed, sortBy, "all")
     void performSearch(trimmed, { saveRecent: true, force: true })
   }
 
@@ -276,17 +292,17 @@ function SearchContent() {
         : state.results.filter((g) => g.gameType === typeFilter)
     switch (sortBy) {
       case "release_desc":
-        return items.sort(
-          (a, b) =>
-            (releaseTimestamps.get(b.id) ?? -Infinity) -
-            (releaseTimestamps.get(a.id) ?? -Infinity)
-        )
+        return items.sort((a, b) => {
+          const tsA = releaseTimestamps.get(a.id) ?? -Infinity
+          const tsB = releaseTimestamps.get(b.id) ?? -Infinity
+          return tsA === tsB ? 0 : tsB - tsA
+        })
       case "release_asc":
-        return items.sort(
-          (a, b) =>
-            (releaseTimestamps.get(a.id) ?? Infinity) -
-            (releaseTimestamps.get(b.id) ?? Infinity)
-        )
+        return items.sort((a, b) => {
+          const tsA = releaseTimestamps.get(a.id) ?? Infinity
+          const tsB = releaseTimestamps.get(b.id) ?? Infinity
+          return tsA === tsB ? 0 : tsA - tsB
+        })
       case "rating_desc":
         return items.sort((a, b) => (b.rating || 0) - (a.rating || 0))
       case "title_asc":
@@ -322,7 +338,7 @@ function SearchContent() {
       <PageHeader
         icon={<Compass className="w-5 h-5" aria-hidden="true" />}
         title={t("search")}
-        description="Base de datos global con máis de 250.000 videoxogos e biblioteca local."
+        description={t("search_desc")}
         badge={
           <span className="text-[11px] font-mono uppercase tracking-wider text-purple-200 bg-primary/15 border border-primary/30 px-2.5 py-0.5 rounded-full">
             IGDB + Local
@@ -362,7 +378,7 @@ function SearchContent() {
                   setTypeFilter("all")
                   router.replace("/search", { scroll: false })
                 }}
-                aria-label="Limpar busca"
+                aria-label={t("header_search_clear")}
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-zinc-400 hover:text-white transition-colors cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" aria-hidden="true" />
@@ -395,7 +411,7 @@ function SearchContent() {
               </span>
               {totalPages > 1 && (
                 <span className="text-[11px] font-mono text-purple-200 bg-primary/15 border border-primary/30 px-2.5 py-0.5 rounded-full tabular-nums">
-                  Páxina {currentPage} {t("page_of")} {totalPages}
+                  {t("page_label")} {currentPage} {t("page_of")} {totalPages}
                 </span>
               )}
             </div>
@@ -409,6 +425,7 @@ function SearchContent() {
                   onClick={() => {
                     setSortBy(btn.id)
                     setCurrentPage(1)
+                    syncSearchUrl(query, btn.id, typeFilter)
                   }}
                   className={`px-3 py-1.5 rounded-xl text-xs font-sans transition-all cursor-pointer border ${
                     sortBy === btn.id
@@ -433,6 +450,7 @@ function SearchContent() {
                 onClick={() => {
                   setTypeFilter("all")
                   setCurrentPage(1)
+                  syncSearchUrl(query, sortBy, "all")
                 }}
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-sans transition-all cursor-pointer border ${
                   typeFilter === "all"
@@ -454,8 +472,10 @@ function SearchContent() {
                     key={type}
                     type="button"
                     onClick={() => {
-                      setTypeFilter(isActive ? "all" : type)
+                      const nextType = isActive ? "all" : type
+                      setTypeFilter(nextType)
                       setCurrentPage(1)
+                      syncSearchUrl(query, sortBy, nextType)
                     }}
                     className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-sans transition-all cursor-pointer border ${
                       isActive
@@ -475,7 +495,10 @@ function SearchContent() {
 
       {/* Error Message */}
       {state.error !== null && (
-        <GlassPanel className="w-full max-w-2xl mx-auto border-rose-500/30 bg-rose-950/20 flex items-center gap-3 p-4">
+        <GlassPanel
+          role="alert"
+          className="w-full max-w-2xl mx-auto border-rose-500/30 bg-rose-950/20 flex items-center gap-3 p-4"
+        >
           <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" aria-hidden="true" />
           <p className="text-rose-200 font-sans text-sm">{state.error}</p>
         </GlassPanel>
@@ -517,14 +540,14 @@ function SearchContent() {
               <div className="flex items-center justify-between w-full px-1 text-xs font-mono text-zinc-400">
                 <span className="inline-flex items-center gap-1.5">
                   <Clock className="w-3.5 h-3.5 text-primary-hover" aria-hidden="true" />
-                  <span>Buscas recentes</span>
+                  <span>{t("recent_searches")}</span>
                 </span>
                 <button
                   type="button"
                   onClick={clearRecentSearches}
-                  className="text-zinc-500 hover:text-rose-400 transition-colors cursor-pointer"
+                  className="text-zinc-400 hover:text-rose-400 transition-colors cursor-pointer"
                 >
-                  Limpar
+                  {t("clear_label")}
                 </button>
               </div>
               <div className="flex flex-wrap justify-center gap-2 w-full">

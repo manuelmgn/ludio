@@ -66,7 +66,12 @@ export function LibraryFilter({
   initialStatus = "ALL",
 }: LibraryFilterProps) {
   const { t } = useLanguage()
+  const [prevInitialStatus, setPrevInitialStatus] = useState<FilterTab>(initialStatus)
   const [activeTab, setActiveTab] = useState<FilterTab>(initialStatus)
+  if (initialStatus !== prevInitialStatus) {
+    setPrevInitialStatus(initialStatus)
+    setActiveTab(initialStatus)
+  }
   const [searchQuery, setSearchQuery] = useState("")
   const deferredSearchQuery = useDeferredValue(searchQuery)
   const [selectedPlatform, setSelectedPlatform] = useState("ALL")
@@ -228,12 +233,12 @@ export function LibraryFilter({
         case "release_desc": {
           const dA = releaseTimestamps.get(a.game.id) ?? -Infinity
           const dB = releaseTimestamps.get(b.game.id) ?? -Infinity
-          return dB - dA
+          return dA === dB ? 0 : dB - dA
         }
         case "release_asc": {
           const dA = releaseTimestamps.get(a.game.id) ?? Infinity
           const dB = releaseTimestamps.get(b.game.id) ?? Infinity
-          return dA - dB
+          return dA === dB ? 0 : dA - dB
         }
         case "price_desc": {
           const pA = Math.max(...a.playthroughs.map((p) => p.purchasePrice ?? -1), -1)
@@ -249,7 +254,7 @@ export function LibraryFilter({
             ...b.playthroughs.filter((p) => p.purchasePrice != null).map((p) => p.purchasePrice!),
             Infinity
           )
-          return pA - pB
+          return pA === pB ? 0 : pA - pB
         }
         case "updated_desc":
         default:
@@ -266,10 +271,10 @@ export function LibraryFilter({
       <PageHeader
         icon={<Library className="w-5 h-5" aria-hidden="true" />}
         title={t("library")}
-        description="Explora a túa colección persoal, notas e progreso."
+        description={t("library_desc")}
         badge={
           <span className="text-xs font-mono text-purple-200 bg-primary/15 border border-primary/30 px-2.5 py-0.5 rounded-full tabular-nums">
-            {entries.length} {entries.length === 1 ? "xogo" : "xogos"}
+            {entries.length} {entries.length === 1 ? t("game_singular") : t("game_plural")}
           </span>
         }
         actions={
@@ -412,33 +417,33 @@ export function LibraryFilter({
                 className="text-xs text-zinc-400 hover:text-rose-300 transition-colors px-2.5 py-1.5 rounded-lg hover:bg-rose-500/10 flex items-center gap-1.5 cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Limpar</span>
+                <span>{t("clear_filters")}</span>
               </button>
             )}
           </div>
 
           {/* Sort Select */}
           <div className="flex items-center gap-2">
-            <span className="text-xs text-zinc-500 font-sans hidden sm:inline-flex items-center gap-1">
+            <span className="text-xs text-zinc-400 font-sans hidden sm:inline-flex items-center gap-1">
               <ArrowUpDown className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{t("sort_by") || "Ordenar"}:</span>
+              <span>{t("sort_by")}:</span>
             </span>
             <div className="relative">
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as SortOption)}
-                aria-label="Ordenar xogos"
-                className="appearance-none rounded-xl border border-white/10 bg-[#0b0b12]/85 pl-3 pr-8 py-2 text-xs text-zinc-200 outline-none focus:border-primary/60 font-sans cursor-pointer hover:border-white/20 transition-colors"
+                aria-label={t("sort_by")}
+                className="appearance-none rounded-xl border border-white/10 bg-[#0b0b12]/85 pl-3 pr-8 py-2 text-xs text-zinc-200 focus:outline-2 focus:outline-transparent focus:border-primary/60 font-sans cursor-pointer hover:border-white/20 transition-colors"
               >
-                <option value="updated_desc">{t("sort_updated_desc") || "Actualizados recentemente"}</option>
-                <option value="title_asc">{t("sort_title") || "Título (A-Z)"}</option>
-                <option value="title_desc">{t("sort_title_desc") || "Título (Z-A)"}</option>
-                <option value="rating_desc">{t("sort_rating") || "A miña valoración"}</option>
-                <option value="igdb_desc">Valoración IGDB</option>
-                <option value="release_desc">Máis recentes (Ano)</option>
-                <option value="release_asc">Máis antigos (Ano)</option>
-                <option value="price_desc">{t("sort_price_desc") || "Prezo (Maior)"}</option>
-                <option value="price_asc">{t("sort_price_asc") || "Prezo (Menor)"}</option>
+                <option value="updated_desc">{t("sort_updated_desc")}</option>
+                <option value="title_asc">{t("sort_title")}</option>
+                <option value="title_desc">{t("sort_title_desc")}</option>
+                <option value="rating_desc">{t("sort_rating")}</option>
+                <option value="igdb_desc">{t("sort_igdb_rating")}</option>
+                <option value="release_desc">{t("sort_year_desc")}</option>
+                <option value="release_asc">{t("sort_year_asc")}</option>
+                <option value="price_desc">{t("sort_price_desc")}</option>
+                <option value="price_asc">{t("sort_price_asc")}</option>
               </select>
               <ChevronDown
                 aria-hidden="true"
@@ -515,17 +520,17 @@ export function LibraryFilter({
       ) : (
         <EmptyState
           icon={<Sparkles className="w-6 h-6" aria-hidden="true" />}
-          title={hasActiveFilters ? "Non hai xogos que coincidan cos filtros." : t("library_empty")}
+          title={hasActiveFilters ? t("library_filter_empty") : t("library_empty")}
           description={
             hasActiveFilters
-              ? "Proba a cambiar ou limpar os filtros de busca, plataforma ou tenda."
-              : "Busca calquera videoxogo e engádeo para comezar o teu diario e caderno de capturas."
+              ? t("filter_type_empty")
+              : t("library_desc")
           }
           action={
             hasActiveFilters ? (
               <Button type="button" variant="glass" size="sm" onClick={handleResetFilters}>
                 <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Limpar Filtros</span>
+                <span>{t("clear_filters")}</span>
               </Button>
             ) : (
               <Link href="/search" className={buttonVariants({ variant: "primary", size: "md" })}>

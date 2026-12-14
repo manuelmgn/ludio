@@ -5,6 +5,7 @@ import Link from "next/link"
 import { AlertTriangle, RotateCcw, Home } from "lucide-react"
 import { GlassPanel } from "@/components/ui/GlassPanel"
 import { Button, buttonVariants } from "@/components/ui/Button"
+import { useLanguage } from "@/contexts/LanguageContext"
 
 export default function GlobalError({
   error,
@@ -13,6 +14,8 @@ export default function GlobalError({
   error: Error & { digest?: string }
   reset: () => void
 }) {
+  const { t } = useLanguage()
+
   useEffect(() => {
     console.error("Global error caught:", error)
   }, [error])
@@ -27,27 +30,27 @@ export default function GlobalError({
           <AlertTriangle className="w-7 h-7" aria-hidden="true" />
         </span>
         <h1 className="text-2xl font-display font-bold text-white tracking-tight">
-          Algo fallou
+          {t("error_title")}
         </h1>
         <p className="text-sm font-sans text-zinc-300 leading-relaxed">
-          Produciuse un erro inesperado. Podes tentalo de novo ou volver ao inicio.
+          {t("error_description")}
         </p>
         {error.digest && (
           <p className="text-[11px] font-mono text-zinc-400 bg-white/[0.04] px-3 py-1.5 rounded-lg border border-white/10">
-            Código: {error.digest}
+            ID: {error.digest}
           </p>
         )}
         <div className="flex items-center gap-3 mt-3">
           <Button onClick={() => reset()} variant="primary">
             <RotateCcw className="w-4 h-4" aria-hidden="true" />
-            <span>Tentar de novo</span>
+            <span>{t("error_retry")}</span>
           </Button>
           <Link
             href="/"
             className={buttonVariants({ variant: "glass", size: "md" })}
           >
             <Home className="w-4 h-4" aria-hidden="true" />
-            <span>Inicio</span>
+            <span>{t("error_go_home")}</span>
           </Link>
         </div>
       </GlassPanel>

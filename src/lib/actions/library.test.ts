@@ -101,6 +101,22 @@ describe("addGameToLibrary", () => {
     const createCall = prismaMock.playthrough.create.mock.calls[0][0]
     expect(createCall.data.rating).toBeNull()
   })
+
+  it("allows buying and selling at the same store (deduplicated store IDs)", async () => {
+    prismaMock.store.count.mockResolvedValue(1)
+    const res = await addGameToLibrary("game-1", {
+      ...baseData,
+      purchaseStoreId: "store-cex",
+      saleStoreId: "store-cex",
+    })
+    expect(res.success).toBe(true)
+    expect(prismaMock.store.count).toHaveBeenCalledWith({
+      where: {
+        id: { in: ["store-cex"] },
+        OR: [{ isDefault: true }, { userId: "user-1" }],
+      },
+    })
+  })
 })
 
 describe("updatePlaythrough", () => {

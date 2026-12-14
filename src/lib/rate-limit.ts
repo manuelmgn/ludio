@@ -18,8 +18,16 @@ setInterval(() => {
 
 async function getClientKey(scope: string): Promise<string> {
   const headerList = await headers()
+  const realIp = headerList.get("x-real-ip")?.trim()
+  if (realIp) {
+    return `${scope}:${realIp}`
+  }
   const forwardedFor = headerList.get("x-forwarded-for")
-  const ip = forwardedFor?.split(",")[0]?.trim() || "unknown"
+  const parts = forwardedFor
+    ?.split(",")
+    .map((part) => part.trim())
+    .filter(Boolean)
+  const ip = parts && parts.length > 0 ? parts[parts.length - 1] : "unknown"
   return `${scope}:${ip}`
 }
 

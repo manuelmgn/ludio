@@ -26,7 +26,7 @@ interface ProgressState {
 
 /**
  * Subtle, non-intrusive top navigation progress bar.
- * - Waits 120ms before appearing so instant/cached navigations never flash.
+ * - Waits 80ms before appearing so instant/cached navigations never flash.
  * - Anchored via `view-transition-name: nav-progress` so it stays pinned above view transitions.
  * - Respects `prefers-reduced-motion` via CSS.
  */
@@ -156,6 +156,8 @@ export function NavigationProgress() {
     }
 
     const handlePopState = () => {
+      const nextKey = `${window.location.pathname}?${new URLSearchParams(window.location.search).toString()}`
+      if (nextKey === prevRouteKeyRef.current) return
       startNavigation()
     }
 

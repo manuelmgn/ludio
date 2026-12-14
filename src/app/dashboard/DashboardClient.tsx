@@ -1,6 +1,7 @@
 "use client"
 
 import { ViewTransition } from "react"
+import { useFormStatus } from "react-dom"
 import Link from "next/link"
 import Image from "next/image"
 import {
@@ -25,7 +26,17 @@ import { GlassPanel } from "@/components/ui/GlassPanel"
 import { Button, buttonVariants } from "@/components/ui/Button"
 import { EmptyState, PageContainer } from "@/components/ui/PageShell"
 import { StatusBadge } from "@/components/ui/StatusBadge"
-import type { LibraryStatusKey } from "@/lib/game-utils"
+import { formatCurrency, type LibraryStatusKey } from "@/lib/game-utils"
+
+function SignOutSubmitButton({ label, pendingLabel }: { label: string; pendingLabel: string }) {
+  const { pending } = useFormStatus()
+  return (
+    <Button type="submit" variant="glass" size="sm" disabled={pending}>
+      <LogOut className="w-3.5 h-3.5 text-zinc-400" aria-hidden="true" />
+      <span>{pending ? pendingLabel : label}</span>
+    </Button>
+  )
+}
 import type { UserStats } from "./page"
 
 interface DashboardClientProps {
@@ -38,7 +49,7 @@ interface DashboardClientProps {
 }
 
 export function DashboardClient({ user, stats, signOutAction }: DashboardClientProps) {
-  const { t } = useLanguage()
+  const { language, t } = useLanguage()
 
   const completionPct =
     stats.totalGames > 0 ? Math.round((stats.completedCount / stats.totalGames) * 100) : 0
@@ -131,10 +142,7 @@ export function DashboardClient({ user, stats, signOutAction }: DashboardClientP
                   }
                 }}
               >
-                <Button type="submit" variant="glass" size="sm">
-                  <LogOut className="w-3.5 h-3.5 text-zinc-400" aria-hidden="true" />
-                  <span>{t("logout")}</span>
-                </Button>
+                <SignOutSubmitButton label={t("logout")} pendingLabel={t("logout_pending")} />
               </form>
             </div>
           </div>
@@ -144,7 +152,7 @@ export function DashboardClient({ user, stats, signOutAction }: DashboardClientP
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <GlassPanel className="p-5 flex flex-col gap-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-sans text-zinc-400">Colección Total</span>
+              <span className="text-xs font-sans text-zinc-400">{t("dashboard_total_games")}</span>
               <span className="w-8 h-8 rounded-lg bg-purple-500/15 border border-purple-400/25 flex items-center justify-center text-purple-300">
                 <Library className="w-4 h-4" aria-hidden="true" />
               </span>
@@ -152,14 +160,14 @@ export function DashboardClient({ user, stats, signOutAction }: DashboardClientP
             <span className="text-3xl font-display font-bold text-white tabular-nums tracking-tight">
               {stats.totalGames}
             </span>
-            <span className="text-[11px] font-mono text-zinc-500">
-              {stats.totalGames === 1 ? "1 xogo rexistrado" : `${stats.totalGames} xogos rexistrados`}
+            <span className="text-[11px] font-mono text-zinc-400">
+              {stats.totalGames} {stats.totalGames === 1 ? t("game_singular") : t("game_plural")}
             </span>
           </GlassPanel>
 
           <GlassPanel className="p-5 flex flex-col gap-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-sans text-zinc-400">Xogos Completados</span>
+              <span className="text-xs font-sans text-zinc-400">{t("dashboard_completed")}</span>
               <span className="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-400/25 flex items-center justify-center text-emerald-300">
                 <Trophy className="w-4 h-4" aria-hidden="true" />
               </span>
@@ -182,7 +190,7 @@ export function DashboardClient({ user, stats, signOutAction }: DashboardClientP
 
           <GlassPanel className="p-5 flex flex-col gap-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-sans text-zinc-400">Actualmente Xogando</span>
+              <span className="text-xs font-sans text-zinc-400">{t("dashboard_playing")}</span>
               <span className="w-8 h-8 rounded-lg bg-sky-500/15 border border-sky-400/25 flex items-center justify-center text-sky-300">
                 <Gamepad2 className="w-4 h-4" aria-hidden="true" />
               </span>
@@ -190,12 +198,12 @@ export function DashboardClient({ user, stats, signOutAction }: DashboardClientP
             <span className="text-3xl font-display font-bold text-sky-400 tabular-nums tracking-tight">
               {stats.playingCount}
             </span>
-            <span className="text-[11px] font-mono text-zinc-500">Partidas en curso</span>
+            <span className="text-[11px] font-mono text-zinc-400">{t("filter_playing")}</span>
           </GlassPanel>
 
           <GlassPanel className="p-5 flex flex-col gap-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-sans text-zinc-400">Valoración Media</span>
+              <span className="text-xs font-sans text-zinc-400">{t("dashboard_avg_rating")}</span>
               <span className="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-400/25 flex items-center justify-center text-amber-300">
                 <Star className="w-4 h-4" aria-hidden="true" />
               </span>
@@ -203,10 +211,8 @@ export function DashboardClient({ user, stats, signOutAction }: DashboardClientP
             <span className="text-3xl font-display font-bold text-amber-400 tabular-nums tracking-tight">
               {stats.averageRating ? `${stats.averageRating} / 5` : "—"}
             </span>
-            <span className="text-[11px] font-mono text-zinc-500">
-              {stats.ratedGamesCount > 0
-                ? `${stats.ratedGamesCount} con puntuación`
-                : "Sen valorar aínda"}
+            <span className="text-[11px] font-mono text-zinc-400">
+              {stats.ratedGamesCount > 0 ? `${stats.ratedGamesCount} / ${stats.totalGames}` : "—"}
             </span>
           </GlassPanel>
         </div>
@@ -215,10 +221,10 @@ export function DashboardClient({ user, stats, signOutAction }: DashboardClientP
         <GlassPanel className="p-5 sm:p-6 flex flex-col gap-4">
           <div className="flex items-center justify-between">
             <h2 className="text-xs font-mono text-zinc-300 font-medium uppercase tracking-wider">
-              Distribución da Biblioteca
+              {t("dashboard_stats_title")}
             </h2>
-            <span className="text-[11px] font-mono text-zinc-500 tabular-nums">
-              {stats.totalGames} total
+            <span className="text-[11px] font-mono text-zinc-400 tabular-nums">
+              {stats.totalGames}
             </span>
           </div>
 
@@ -285,33 +291,32 @@ export function DashboardClient({ user, stats, signOutAction }: DashboardClientP
                 <span>{t("total_spent") || "Total Invertido (Compras)"}</span>
               </span>
               <span className="text-2xl font-display font-bold text-rose-300 tabular-nums tracking-tight">
-                {stats.totalSpent.toFixed(2)}€
+                {formatCurrency(stats.totalSpent, language)}
               </span>
             </div>
 
             <div className="p-4 rounded-xl bg-emerald-950/20 border border-emerald-500/20 flex flex-col gap-1.5">
               <span className="text-xs text-emerald-300/85 font-sans flex items-center gap-1.5">
                 <TrendingUp className="w-3.5 h-3.5 text-emerald-400" aria-hidden="true" />
-                <span>{t("total_earned") || "Total Recuperado (Vendas)"}</span>
+                <span>{t("total_earned")}</span>
               </span>
               <span className="text-2xl font-display font-bold text-emerald-300 tabular-nums tracking-tight">
-                {stats.totalEarned.toFixed(2)}€
+                {formatCurrency(stats.totalEarned, language)}
               </span>
             </div>
 
             <div className="p-4 rounded-xl bg-purple-950/20 border border-purple-500/20 flex flex-col gap-1.5">
               <span className="text-xs text-purple-300/85 font-sans flex items-center gap-1.5">
                 <Scale className="w-3.5 h-3.5 text-purple-300" aria-hidden="true" />
-                <span>{t("net_balance") || "Balance Neto"}</span>
+                <span>{t("net_balance")}</span>
               </span>
               <span
                 className={`text-2xl font-display font-bold tabular-nums tracking-tight ${
                   stats.netBalance >= 0 ? "text-emerald-300" : "text-zinc-100"
                 }`}
               >
-                {stats.netBalance >= 0
-                  ? `+${stats.netBalance.toFixed(2)}€`
-                  : `${stats.netBalance.toFixed(2)}€`}
+                {stats.netBalance > 0 ? "+" : ""}
+                {formatCurrency(stats.netBalance, language)}
               </span>
             </div>
           </div>
@@ -322,13 +327,13 @@ export function DashboardClient({ user, stats, signOutAction }: DashboardClientP
           <div className="flex items-center justify-between">
             <h2 className="text-xl font-display font-semibold text-white tracking-tight flex items-center gap-2">
               <Clock className="w-5 h-5 text-primary-hover" aria-hidden="true" />
-              <span>Actividade Recente</span>
+              <span>{t("dashboard_recent")}</span>
             </h2>
             <Link
               href="/library"
               className="inline-flex items-center gap-1 text-xs font-mono text-primary-hover hover:text-white transition-colors"
             >
-              <span>Ver toda a biblioteca</span>
+              <span>{t("library")}</span>
               <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
             </Link>
           </div>
@@ -406,7 +411,7 @@ export function DashboardClient({ user, stats, signOutAction }: DashboardClientP
                           className="inline-flex items-center gap-1 text-primary-hover hover:text-white transition-colors"
                         >
                           <Palette className="w-3 h-3" aria-hidden="true" />
-                          <span>Canvas</span>
+                          <span>{t("canvas")}</span>
                         </Link>
                         <Link
                           href={`/games/${entry.game.id}/journal`}
@@ -414,7 +419,7 @@ export function DashboardClient({ user, stats, signOutAction }: DashboardClientP
                           className="inline-flex items-center gap-1 text-zinc-400 hover:text-white transition-colors"
                         >
                           <BookOpen className="w-3 h-3" aria-hidden="true" />
-                          <span>Diario</span>
+                          <span>{t("journal")}</span>
                         </Link>
                       </div>
                     </div>
@@ -425,14 +430,14 @@ export function DashboardClient({ user, stats, signOutAction }: DashboardClientP
           ) : (
             <EmptyState
               icon={<Gamepad2 className="w-6 h-6" aria-hidden="true" />}
-              title="Aínda non tes xogos na túa biblioteca."
-              description="Comeza explorando xogos e engádeos para rexistrar partidas, valoracións e prezos."
+              title={t("library_empty")}
+              description={t("library_desc")}
               action={
                 <Link
                   href="/search"
                   className={buttonVariants({ variant: "primary", size: "sm" })}
                 >
-                  <span>Buscar Xogos</span>
+                  <span>{t("library_explore_cta")}</span>
                   <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                 </Link>
               }

@@ -71,6 +71,7 @@ export default async function JournalPage({ params }: JournalPageProps) {
           </p>
           <Link
             href={`/games/${id}`}
+            transitionTypes={["nav-back"]}
             className={buttonVariants({ variant: "primary", size: "sm", className: "mt-2" })}
           >
             <span>Ir á ficha do xogo</span>
@@ -157,6 +158,7 @@ export default async function JournalPage({ params }: JournalPageProps) {
                         src={image.localUrl}
                         alt="Captura do diario"
                         fill
+                        sizes="(max-width: 640px) 92vw, (max-width: 768px) 46vw, 31vw"
                         className="object-cover group-hover:scale-105 transition-transform duration-500"
                       />
                       <div className="absolute top-2 right-2 bg-black/75 backdrop-blur-md px-2 py-0.5 rounded-md text-[10px] text-zinc-200 font-mono border border-white/15">

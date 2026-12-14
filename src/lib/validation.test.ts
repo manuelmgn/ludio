@@ -4,19 +4,22 @@ import {
   isPrivacyLevel,
   isValidUsername,
   normalizeDateString,
+  normalizePartialDateString,
   normalizePrice,
   normalizeRating,
   normalizeTextInput,
 } from "./validation"
 
 describe("normalizeRating", () => {
-  it("accepts ratings in the 0-5 range", () => {
+  it("accepts integer ratings in the 1-5 range", () => {
+    expect(normalizeRating(1)).toBe(1)
     expect(normalizeRating(3)).toBe(3)
-    expect(normalizeRating(0)).toBe(0)
     expect(normalizeRating(5)).toBe(5)
   })
 
-  it("rejects out-of-range and non-finite values", () => {
+  it("rejects 0, non-integers, out-of-range and non-finite values", () => {
+    expect(normalizeRating(0)).toBeNull()
+    expect(normalizeRating(3.5)).toBeNull()
     expect(normalizeRating(6)).toBeNull()
     expect(normalizeRating(-1)).toBeNull()
     expect(normalizeRating(NaN)).toBeNull()
@@ -80,6 +83,21 @@ describe("normalizeDateString", () => {
     expect(normalizeDateString("not a date")).toBeNull()
     expect(normalizeDateString("")).toBeNull()
     expect(normalizeDateString(null)).toBeNull()
+  })
+})
+
+describe("normalizePartialDateString", () => {
+  it("accepts YYYY, YYYY-MM, and YYYY-MM-DD", () => {
+    expect(normalizePartialDateString("2024")).toBe("2024")
+    expect(normalizePartialDateString("2024-05")).toBe("2024-05")
+    expect(normalizePartialDateString("2024-05-12")).toBe("2024-05-12")
+  })
+
+  it("rejects invalid partial dates", () => {
+    expect(normalizePartialDateString("2024-13")).toBeNull()
+    expect(normalizePartialDateString("1800")).toBeNull()
+    expect(normalizePartialDateString("yesterday")).toBeNull()
+    expect(normalizePartialDateString("")).toBeNull()
   })
 })
 

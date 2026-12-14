@@ -3,6 +3,7 @@
 import { prisma } from "@/lib/prisma"
 import { getAuthenticatedUser } from "@/lib/auth-user"
 import { sortByNameAlphabetically } from "@/lib/game-utils"
+import { MAX_ENTITY_NAME_LENGTH } from "@/lib/validation"
 import { revalidatePath } from "next/cache"
 
 // Default stores/plans are provisioned exclusively by `prisma/seed.ts`
@@ -28,23 +29,31 @@ export async function getCustomPlatforms() {
 }
 
 export async function addCustomPlatform(name: string) {
-  if (!name || name.trim().length === 0) {
+  const trimmed = typeof name === "string" ? name.trim() : ""
+  if (!trimmed) {
     return { success: false, error: "O nome da plataforma é obrigatorio." }
+  }
+  if (trimmed.length > MAX_ENTITY_NAME_LENGTH) {
+    return {
+      success: false,
+      error: `O nome non pode superar ${MAX_ENTITY_NAME_LENGTH} caracteres.`,
+    }
   }
 
   try {
     const user = await getAuthenticatedUser()
     if (!user) return { success: false, error: "Debes iniciar sesión." }
 
-    // Comprobar si ya existe una plataforma con ese nombre para este usuario
+    // Check if a platform with the same name already exists for this user
     const existing = await prisma.customPlatform.findFirst({
       where: {
         userId: user.id,
         name: {
-          equals: name.trim(),
-          mode: "insensitive"
-        }
-      }
+          equals: trimmed,
+          mode: "insensitive",
+        },
+      },
+      select: { id: true },
     })
 
     if (existing) {
@@ -53,9 +62,9 @@ export async function addCustomPlatform(name: string) {
 
     const platform = await prisma.customPlatform.create({
       data: {
-        name: name.trim(),
-        userId: user.id
-      }
+        name: trimmed,
+        userId: user.id,
+      },
     })
 
     revalidatePath("/settings")
@@ -72,12 +81,16 @@ export async function deleteCustomPlatform(platformId: string) {
   try {
     const user = await getAuthenticatedUser()
     if (!user) return { success: false, error: "Debes iniciar sesión." }
-    await prisma.customPlatform.deleteMany({
+    const deleted = await prisma.customPlatform.deleteMany({
       where: {
         id: platformId,
-        userId: user.id
-      }
+        userId: user.id,
+      },
     })
+
+    if (deleted.count === 0) {
+      return { success: false, error: "Plataforma non atopada." }
+    }
 
     revalidatePath("/settings")
     revalidatePath("/library")
@@ -110,7 +123,9 @@ interface NamedEntityDelegate {
   create(args: {
     data: { name: string; isDefault: boolean; userId: string }
   }): Promise<NamedEntity>
-  delete(args: { where: { id: string } }): Promise<unknown>
+  deleteMany(args: {
+    where: { id: string; isDefault: boolean; userId: string }
+  }): Promise<{ count: number }>
 }
 
 interface NamedEntityMessages {
@@ -143,8 +158,15 @@ function createNamedEntityActions(delegate: NamedEntityDelegate, messages: Named
   }
 
   async function add(name: string) {
-    if (!name || name.trim().length === 0) {
+    const trimmed = typeof name === "string" ? name.trim() : ""
+    if (!trimmed) {
       return { success: false, error: messages.required }
+    }
+    if (trimmed.length > MAX_ENTITY_NAME_LENGTH) {
+      return {
+        success: false,
+        error: `O nome non pode superar ${MAX_ENTITY_NAME_LENGTH} caracteres.`,
+      }
     }
 
     try {
@@ -153,7 +175,7 @@ function createNamedEntityActions(delegate: NamedEntityDelegate, messages: Named
 
       const existing = await delegate.findFirst({
         where: {
-          name: { equals: name.trim(), mode: "insensitive" },
+          name: { equals: trimmed, mode: "insensitive" },
           OR: [{ isDefault: true }, { userId: user.id }],
         },
       })
@@ -164,15 +186,24 @@ function createNamedEntityActions(delegate: NamedEntityDelegate, messages: Named
 
       const item = await delegate.create({
         data: {
-          name: name.trim(),
+          name: trimmed,
           isDefault: false,
           userId: user.id,
         },
       })
 
       revalidatePath("/settings")
+      revalidatePath("/library")
       return { success: true, data: item }
     } catch (error) {
+      if (
+        typeof error === "object" &&
+        error !== null &&
+        "code" in error &&
+        (error as { code?: string }).code === "P2002"
+      ) {
+        return { success: false, error: messages.alreadyExists }
+      }
       console.error(`${messages.logPrefix} add error:`, error)
       return { success: false, error: messages.addError }
     }
@@ -183,8 +214,8 @@ function createNamedEntityActions(delegate: NamedEntityDelegate, messages: Named
       const user = await getAuthenticatedUser()
       if (!user) return { success: false, error: "Debes iniciar sesión." }
 
-      // Only allow deleting non-default (user-created) entries owned by the user
-      const item = await delegate.findFirst({
+      // Atomically delete only non-default (user-created) entries owned by the user
+      const deleted = await delegate.deleteMany({
         where: {
           id,
           isDefault: false,
@@ -192,13 +223,12 @@ function createNamedEntityActions(delegate: NamedEntityDelegate, messages: Named
         },
       })
 
-      if (!item) {
+      if (deleted.count === 0) {
         return { success: false, error: messages.deleteDefaultError }
       }
 
-      await delegate.delete({ where: { id } })
-
       revalidatePath("/settings")
+      revalidatePath("/library")
       return { success: true }
     } catch (error) {
       console.error(`${messages.logPrefix} delete error:`, error)

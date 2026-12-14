@@ -55,35 +55,34 @@ function PasswordField({
   const [visible, setVisible] = useState(false)
 
   return (
-    <div className="relative">
-      <Input
-        id={id}
-        type={visible ? "text" : "password"}
-        label={label}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        autoComplete={autoComplete}
-        disabled={disabled}
-        minLength={minLength}
-        maxLength={maxLength}
-        required
-        className="pr-11"
-      />
-      <button
-        type="button"
-        onClick={() => setVisible((prev) => !prev)}
-        disabled={disabled}
-        aria-label={visible ? hideLabel : showLabel}
-        aria-pressed={visible}
-        className="absolute right-2.5 bottom-[7px] sm:bottom-[5px] p-1.5 rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.08] transition-colors cursor-pointer disabled:opacity-40"
-      >
-        {visible ? (
-          <EyeOff className="w-4 h-4" aria-hidden="true" />
-        ) : (
-          <Eye className="w-4 h-4" aria-hidden="true" />
-        )}
-      </button>
-    </div>
+    <Input
+      id={id}
+      type={visible ? "text" : "password"}
+      label={label}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      autoComplete={autoComplete}
+      disabled={disabled}
+      minLength={minLength}
+      maxLength={maxLength}
+      required
+      endAdornment={
+        <button
+          type="button"
+          onClick={() => setVisible((prev) => !prev)}
+          disabled={disabled}
+          aria-label={visible ? hideLabel : showLabel}
+          aria-pressed={visible}
+          className="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.08] transition-colors cursor-pointer disabled:opacity-40"
+        >
+          {visible ? (
+            <EyeOff className="w-4 h-4" aria-hidden="true" />
+          ) : (
+            <Eye className="w-4 h-4" aria-hidden="true" />
+          )}
+        </button>
+      }
+    />
   )
 }
 

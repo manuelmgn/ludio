@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 const prismaMock = vi.hoisted(() => ({
   user: {
     findFirst: vi.fn(),
+    findUnique: vi.fn(),
     update: vi.fn(),
   },
 }))
@@ -47,6 +48,7 @@ beforeEach(() => {
   authUserMock.mockResolvedValue(mockUser as never)
   rateLimitMock.mockResolvedValue({ allowed: true, retryAfterSeconds: 0 })
   prismaMock.user.findFirst.mockResolvedValue(null)
+  prismaMock.user.findUnique.mockResolvedValue({ passwordHash: "$2b$10$existinghash" })
   prismaMock.user.update.mockResolvedValue({ username: "new_player" })
   bcryptMock.compare.mockResolvedValue(true)
   bcryptMock.hash.mockResolvedValue("$2b$10$newhash")

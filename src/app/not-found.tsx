@@ -2,8 +2,11 @@ import Link from "next/link"
 import { Home, Library } from "lucide-react"
 import { GlassPanel } from "@/components/ui/GlassPanel"
 import { buttonVariants } from "@/components/ui/Button"
+import { getServerI18n } from "@/lib/i18n-server"
 
-export default function NotFound() {
+export default async function NotFound() {
+  const { t } = await getServerI18n()
+
   return (
     <div className="flex flex-1 flex-col items-center justify-center p-4">
       <GlassPanel variant="elevated" className="max-w-md w-full p-8 flex flex-col items-center text-center gap-4">
@@ -11,10 +14,10 @@ export default function NotFound() {
           404
         </span>
         <h1 className="text-xl font-display font-bold text-white tracking-tight">
-          Xogo non atopado
+          {t("not_found_title")}
         </h1>
         <p className="text-sm font-sans text-zinc-400 leading-relaxed">
-          A pantalla ou recurso que buscas parece que non existe neste nivel.
+          {t("not_found_description")}
         </p>
         <div className="flex items-center gap-3 mt-3">
           <Link
@@ -22,14 +25,14 @@ export default function NotFound() {
             className={buttonVariants({ variant: "primary", size: "md" })}
           >
             <Home className="w-4 h-4" aria-hidden="true" />
-            <span>Inicio</span>
+            <span>{t("home")}</span>
           </Link>
           <Link
             href="/library"
             className={buttonVariants({ variant: "glass", size: "md" })}
           >
             <Library className="w-4 h-4" aria-hidden="true" />
-            <span>Biblioteca</span>
+            <span>{t("library")}</span>
           </Link>
         </div>
       </GlassPanel>

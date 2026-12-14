@@ -1,5 +1,8 @@
+"use client"
+
 import React from "react"
 import { LIBRARY_STATUS_META, type LibraryStatusKey } from "@/lib/game-utils"
+import { useLanguage } from "@/contexts/LanguageContext"
 import { cn } from "./GlassPanel"
 
 interface StatusBadgeProps {
@@ -9,6 +12,7 @@ interface StatusBadgeProps {
 }
 
 export function StatusBadge({ status, label, className }: StatusBadgeProps) {
+  const { t } = useLanguage()
   const meta = LIBRARY_STATUS_META[status]
   if (!meta) return null
 
@@ -20,8 +24,8 @@ export function StatusBadge({ status, label, className }: StatusBadgeProps) {
         className
       )}
     >
-      <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${meta.dot}`} />
-      <span>{label || meta.label}</span>
+      <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${meta.dot}`} aria-hidden="true" />
+      <span>{label || t(meta.i18nKey)}</span>
     </span>
   )
 }
