@@ -4,6 +4,9 @@ interface RateLimitBucket {
   timestamps: number[]
 }
 
+const MAX_BUCKETS = 10_000
+const MAX_KEY_PART_LENGTH = 64
+
 const buckets = new Map<string, RateLimitBucket>()
 
 setInterval(() => {
@@ -17,18 +20,22 @@ setInterval(() => {
 }, 60_000).unref()
 
 async function getClientKey(scope: string): Promise<string> {
+  const safeScope = scope.slice(0, MAX_KEY_PART_LENGTH)
   const headerList = await headers()
-  const realIp = headerList.get("x-real-ip")?.trim()
+  const realIp = headerList.get("x-real-ip")?.trim().slice(0, MAX_KEY_PART_LENGTH)
   if (realIp) {
-    return `${scope}:${realIp}`
+    return `${safeScope}:${realIp}`
   }
   const forwardedFor = headerList.get("x-forwarded-for")
   const parts = forwardedFor
     ?.split(",")
     .map((part) => part.trim())
     .filter(Boolean)
-  const ip = parts && parts.length > 0 ? parts[parts.length - 1] : "unknown"
-  return `${scope}:${ip}`
+  const ip =
+    parts && parts.length > 0
+      ? parts[parts.length - 1].slice(0, MAX_KEY_PART_LENGTH)
+      : "unknown"
+  return `${safeScope}:${ip}`
 }
 
 export interface RateLimitResult {
@@ -52,7 +59,14 @@ export async function rateLimit(
     const oldest = bucket.timestamps[0]
     return {
       allowed: false,
-      retryAfterSeconds: Math.ceil((oldest + windowMs - now) / 1000),
+      retryAfterSeconds: Math.max(1, Math.ceil((oldest + windowMs - now) / 1000)),
+    }
+  }
+
+  if (!buckets.has(key) && buckets.size >= MAX_BUCKETS) {
+    const oldestKey = buckets.keys().next().value
+    if (oldestKey !== undefined) {
+      buckets.delete(oldestKey)
     }
   }
 

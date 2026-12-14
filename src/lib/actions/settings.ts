@@ -1,7 +1,8 @@
 "use server"
 
-import { requireActionUser } from "@/lib/action-helpers"
+import { rateLimitError, requireActionUser } from "@/lib/action-helpers"
 import { isPrismaUniqueConstraintError, prisma } from "@/lib/prisma"
+import { rateLimit } from "@/lib/rate-limit"
 import { revalidateSettingsPaths } from "@/lib/revalidate"
 import { MAX_ENTITY_NAME_LENGTH } from "@/lib/validation"
 
@@ -228,6 +229,11 @@ export async function exportUserData() {
   try {
     const authResult = await requireActionUser()
     if (!authResult.ok) return { success: false, error: authResult.error }
+
+    const limitResult = await rateLimit(`export:${authResult.user.id}`, 5, 60_000)
+    if (!limitResult.allowed) {
+      return { success: false, error: rateLimitError(limitResult.retryAfterSeconds).error }
+    }
 
     const data = await prisma.user.findUnique({
       where: { id: authResult.user.id },

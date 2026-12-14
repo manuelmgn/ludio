@@ -209,6 +209,7 @@ export type StoreOrderByWithRelationInput = {
 
 export type StoreWhereUniqueInput = Prisma.AtLeast<{
   id?: string
+  name_userId?: Prisma.StoreNameUserIdCompoundUniqueInput
   AND?: Prisma.StoreWhereInput | Prisma.StoreWhereInput[]
   OR?: Prisma.StoreWhereInput[]
   NOT?: Prisma.StoreWhereInput | Prisma.StoreWhereInput[]
@@ -220,7 +221,7 @@ export type StoreWhereUniqueInput = Prisma.AtLeast<{
   user?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
   purchasePlaythroughs?: Prisma.PlaythroughListRelationFilter
   salePlaythroughs?: Prisma.PlaythroughListRelationFilter
-}, "id">
+}, "id" | "name_userId">
 
 export type StoreOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
@@ -329,6 +330,11 @@ export type StoreOrderByRelationAggregateInput = {
 export type StoreNullableScalarRelationFilter = {
   is?: Prisma.StoreWhereInput | null
   isNot?: Prisma.StoreWhereInput | null
+}
+
+export type StoreNameUserIdCompoundUniqueInput = {
+  name: string
+  userId: string
 }
 
 export type StoreCountOrderByAggregateInput = {

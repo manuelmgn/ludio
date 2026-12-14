@@ -50,10 +50,16 @@ async function main() {
   console.log("🎮 Verificando e insertando plans por defecto...")
   await seedDefaults(prisma.plan, DEFAULT_PLANS, "Plan")
 
-  // 2. Usuario administrador / inicial
+  // 3. Usuario administrador / inicial
   const adminEmail = (process.env.ADMIN_EMAIL || "admin@dex.app").trim()
   const adminUsername = (process.env.ADMIN_USERNAME || "admin").trim()
   const adminPassword = process.env.ADMIN_PASSWORD || "dex_admin_123"
+
+  if (process.env.NODE_ENV === "production" && !process.env.ADMIN_PASSWORD) {
+    console.warn(
+      "⚠️ [SECURITY] ADMIN_PASSWORD no está definida en producción; se está usando el valor por defecto. Cámbiala cuanto antes en .env."
+    )
+  }
 
   const existingUser = await prisma.user.findFirst({
     where: {

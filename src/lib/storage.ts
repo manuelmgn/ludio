@@ -57,12 +57,16 @@ function detectImageType(buffer: Buffer): AllowedImageType | null {
  * from the client-supplied filename.
  */
 export async function uploadImage(file: File): Promise<string> {
-  if (file.size > MAX_FILE_SIZE_BYTES) {
+  if (file.size === 0 || file.size > MAX_FILE_SIZE_BYTES) {
     throw new Error(`Image exceeds the ${MAX_FILE_SIZE_BYTES / (1024 * 1024)} MB limit`)
   }
 
   const bytes = await file.arrayBuffer()
   const buffer = Buffer.from(bytes)
+
+  if (buffer.length === 0 || buffer.length > MAX_FILE_SIZE_BYTES) {
+    throw new Error(`Image exceeds the ${MAX_FILE_SIZE_BYTES / (1024 * 1024)} MB limit`)
+  }
 
   const detected = detectImageType(buffer)
   if (!detected) {
@@ -73,7 +77,7 @@ export async function uploadImage(file: File): Promise<string> {
     fs.mkdirSync(UPLOADS_DIR, { recursive: true })
   }
 
-  const uniqueSuffix = crypto.randomUUID().slice(0, 8)
+  const uniqueSuffix = crypto.randomUUID()
   const fileName = `${Date.now()}-${uniqueSuffix}${detected.ext}`
   const filePath = path.join(UPLOADS_DIR, fileName)
 
@@ -91,7 +95,10 @@ export async function deleteLocalUpload(url: string | null | undefined): Promise
   const fileName = path.basename(url)
   if (!fileName || fileName === "." || fileName === "..") return
 
-  const filePath = path.join(UPLOADS_DIR, fileName)
+  const uploadsRoot = path.resolve(UPLOADS_DIR)
+  const filePath = path.resolve(uploadsRoot, fileName)
+  if (!filePath.startsWith(uploadsRoot + path.sep)) return
+
   if (fs.existsSync(filePath)) {
     try {
       await fs.promises.unlink(filePath)

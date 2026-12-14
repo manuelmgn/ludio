@@ -1,8 +1,9 @@
 "use server"
 
-import { requireActionUser, verifyOwnedLibraryEntry } from "@/lib/action-helpers"
+import { rateLimitError, requireActionUser, verifyOwnedLibraryEntry } from "@/lib/action-helpers"
 import { getServerI18n } from "@/lib/i18n-server"
 import { prisma } from "@/lib/prisma"
+import { rateLimit } from "@/lib/rate-limit"
 import { revalidateGameSubpage } from "@/lib/revalidate"
 import { deleteLocalUpload, uploadImage } from "@/lib/storage"
 import { normalizeTextInput, parsePrivacyLevel } from "@/lib/validation"
@@ -33,6 +34,10 @@ export async function addJournalEntry(libraryEntryId: string, formData: FormData
     }
 
     if (image && image.size > 0) {
+      const limitResult = await rateLimit(`upload:${authResult.user.id}`, 20, 60_000)
+      if (!limitResult.allowed) {
+        return { success: false, error: rateLimitError(limitResult.retryAfterSeconds).error }
+      }
       uploadedUrl = await uploadImage(image)
     }
 
@@ -111,6 +116,10 @@ export async function addPlaythroughJournalEntry(
     }
 
     if (image && image.size > 0) {
+      const limitResult = await rateLimit(`upload:${authResult.user.id}`, 20, 60_000)
+      if (!limitResult.allowed) {
+        return { success: false, error: rateLimitError(limitResult.retryAfterSeconds).error }
+      }
       uploadedUrl = await uploadImage(image)
     }
 

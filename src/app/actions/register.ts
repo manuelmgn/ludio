@@ -32,6 +32,11 @@ export async function registerUser(
   prevState: unknown,
   formData: FormData
 ): Promise<RegisterActionResult> {
+  const limitResult = await rateLimit("register", 5, 60_000)
+  if (!limitResult.allowed) {
+    return rateLimitError(limitResult.retryAfterSeconds)
+  }
+
   const email = (formData.get("email") as string | null)?.trim().toLowerCase() ?? ""
   const username = (formData.get("username") as string | null)?.trim() ?? ""
   const password = (formData.get("password") as string | null) ?? ""
@@ -69,11 +74,6 @@ export async function registerUser(
       errorCode: "PASSWORD_TOO_LONG",
       error: `O contrasinal non pode superar ${MAX_PASSWORD_LENGTH} caracteres.`,
     }
-  }
-
-  const limitResult = await rateLimit("register", 5, 60_000)
-  if (!limitResult.allowed) {
-    return rateLimitError(limitResult.retryAfterSeconds)
   }
 
   const existingUser = await prisma.user.findFirst({

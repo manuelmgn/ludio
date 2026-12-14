@@ -1,7 +1,8 @@
 "use server"
 
-import { requireActionUser, verifyOwnedLibraryEntry } from "@/lib/action-helpers"
+import { rateLimitError, requireActionUser, verifyOwnedLibraryEntry } from "@/lib/action-helpers"
 import { prisma } from "@/lib/prisma"
+import { rateLimit } from "@/lib/rate-limit"
 import { revalidateGameSubpage } from "@/lib/revalidate"
 import { deleteLocalUpload, uploadImage } from "@/lib/storage"
 import { normalizeTextInput, parsePrivacyLevel } from "@/lib/validation"
@@ -60,6 +61,11 @@ export async function uploadAndSaveCanvasImage(
     const file = formData.get("file") as File | null
     if (!file || file.size === 0) {
       return { success: false, error: "Non se atopou ningún arquivo." }
+    }
+
+    const limitResult = await rateLimit(`upload:${authResult.user.id}`, 20, 60_000)
+    if (!limitResult.allowed) {
+      return { success: false, error: rateLimitError(limitResult.retryAfterSeconds).error }
     }
 
     uploadedUrl = await uploadImage(file)

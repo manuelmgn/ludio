@@ -3,7 +3,7 @@
 import { after } from "next/server"
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
-import { UNAUTHENTICATED_ERROR } from "@/lib/action-helpers"
+import { rateLimitError, UNAUTHENTICATED_ERROR } from "@/lib/action-helpers"
 import { mapIGDBGameType, type GameType } from "@/lib/game-types"
 import {
   extractUniqueNames,
@@ -12,6 +12,7 @@ import {
   parseIGDBCoreFields,
 } from "@/lib/igdb-format"
 import { LATEST_PLAYTHROUGH_SELECT } from "@/lib/prisma-selects"
+import { rateLimit } from "@/lib/rate-limit"
 import {
   evaluateGameRelevance,
   getQueryVariants,
@@ -216,13 +217,24 @@ async function getIGDBToken(): Promise<string> {
   return inFlightToken
 }
 
+const MAX_SEARCH_QUERY_LENGTH = 100
+
+function sanitizeIGDBQuery(raw: string): string {
+  return raw
+    .replace(/[\u0000-\u001f\u007f"\\;*]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, MAX_SEARCH_QUERY_LENGTH)
+}
+
 export async function searchGames(query: string): Promise<SearchResult> {
   const session = await auth()
-  if (!session?.user) {
+  const userId = session?.user?.id
+  if (!userId) {
     return { success: false, error: UNAUTHENTICATED_ERROR }
   }
 
-  const trimmed = query.trim()
+  const trimmed = sanitizeIGDBQuery(query)
 
   if (trimmed.length < 2) {
     return { success: false, error: "A busca debe ter polo menos 2 caracteres." }
@@ -232,6 +244,11 @@ export async function searchGames(query: string): Promise<SearchResult> {
   const cached = getCachedSearch(cacheKey)
   if (cached) {
     return { success: true, data: cached }
+  }
+
+  const limitResult = await rateLimit(`igdb-search:${userId}`, 60, 60_000)
+  if (!limitResult.allowed) {
+    return { success: false, error: rateLimitError(limitResult.retryAfterSeconds).error }
   }
 
   const existingInFlight = inFlightSearches.get(cacheKey)
@@ -304,15 +321,14 @@ async function executeSearchGames(trimmed: string, cacheKey: string): Promise<Se
     const variants = getQueryVariants(trimmed)
 
     // Parallel IGDB requests with balanced limits for low latency
-    const cleanSearchQuery = trimmed.replace(/["\\]/g, "")
+    const cleanSearchQuery = sanitizeIGDBQuery(trimmed)
     const igdbFields =
       "fields name, alternative_names.name, cover.url, total_rating_count, total_rating, rating, hypes, game_type, version_parent, first_release_date;"
 
     const whereConditions = variants
-      .map((v) => {
-        const clean = v.replace(/["\\]/g, "")
-        return `name ~ *"${clean}"* | alternative_names.name ~ *"${clean}"*`
-      })
+      .map((v) => sanitizeIGDBQuery(v))
+      .filter(Boolean)
+      .map((clean) => `name ~ *"${clean}"* | alternative_names.name ~ *"${clean}"*`)
       .join(" | ")
 
     const [searchFetch, popularityFetch] = await Promise.all([

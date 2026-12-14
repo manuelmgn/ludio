@@ -24,7 +24,9 @@ describe("uploadImage", () => {
     const url = await uploadImage(makeFile(PNG_BYTES, "../../evil.php.png"))
     createdUrls.push(url)
 
-    expect(url).toMatch(/^\/uploads\/\d+-[a-f0-9]{8}\.png$/)
+    expect(url).toMatch(
+      /^\/uploads\/\d+-[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}\.png$/
+    )
     expect(fs.existsSync(path.join(UPLOADS_DIR, path.basename(url)))).toBe(true)
   })
 
@@ -47,6 +49,11 @@ describe("uploadImage", () => {
       type: "image/png",
     })
     await expect(uploadImage(big)).rejects.toThrow(/5 MB/)
+  })
+
+  it("rejects empty files", async () => {
+    const empty = makeFile([], "empty.png")
+    await expect(uploadImage(empty)).rejects.toThrow(/5 MB/)
   })
 })
 

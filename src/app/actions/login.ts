@@ -26,7 +26,11 @@ export async function authenticate(
   const password = (formData.get("password") as string | null) ?? ""
 
   if (username) {
-    const userLimit = await rateLimit(`login-user:${username.toLowerCase()}`, 10, 60_000)
+    const userLimit = await rateLimit(
+      `login-user:${username.slice(0, 64).toLowerCase()}`,
+      10,
+      60_000
+    )
     if (!userLimit.allowed) {
       return rateLimitError(userLimit.retryAfterSeconds)
     }

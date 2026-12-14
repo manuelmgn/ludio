@@ -3,6 +3,7 @@ import Credentials from "next-auth/providers/credentials"
 import { prisma } from "./lib/prisma"
 import bcrypt from "bcryptjs"
 import { authConfig } from "./auth.config"
+import { MAX_PASSWORD_LENGTH } from "./lib/validation"
 
 // Precomputed bcrypt (cost 10) dummy hash used to keep response time constant
 // when the user does not exist, without blocking startup with hashSync.
@@ -24,7 +25,12 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
         const rawPassword =
           typeof credentials?.password === "string" ? credentials.password : ""
 
-        if (!rawUsername || !rawPassword) {
+        if (
+          !rawUsername ||
+          !rawPassword ||
+          rawUsername.length > 64 ||
+          rawPassword.length > MAX_PASSWORD_LENGTH
+        ) {
           return null
         }
 
