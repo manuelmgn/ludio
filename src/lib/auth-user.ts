@@ -3,6 +3,8 @@ import { redirect } from "next/navigation"
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
 
+const getSession = cache(() => auth())
+
 /**
  * Returns the currently authenticated database user, or null if not logged in.
  * Memoized per request via React `cache` to avoid duplicate session/DB lookups.
@@ -10,7 +12,7 @@ import { prisma } from "@/lib/prisma"
  * (those could map a stale token to the wrong account).
  */
 export const getAuthenticatedUser = cache(async () => {
-  const session = await auth()
+  const session = await getSession()
   if (!session?.user?.id) {
     return null
   }
@@ -38,7 +40,7 @@ export const getAuthenticatedUser = cache(async () => {
  *   `/dashboard` <-> `/login` redirect loop.
  */
 export async function requireAuthenticatedUser() {
-  const session = await auth()
+  const session = await getSession()
   if (!session?.user?.id) {
     redirect("/login")
   }
