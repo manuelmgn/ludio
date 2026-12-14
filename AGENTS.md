@@ -12,6 +12,37 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 - **Always commit when finishing a task**: After completing and verifying any change, always create a clean conventional commit in git before finishing your response. Never leave completed work uncommitted.
 
+## Code Quality, Reuse & Resource Optimization
+
+Write clean, minimal, reusable code on the first pass — never duplicate logic or markup and never leave dead exports, unused helpers, or overfetching queries behind:
+
+- **Search & reuse before creating**: Before writing any new UI block, hook, Server Action pattern, or Prisma query, check the shared modules below and reuse or generalize them.
+- **Extract on repetition**: Whenever a non-trivial UI pattern or backend helper appears in 2+ places, extract it into a focused shared component, hook, or `src/lib/` module right away.
+- **Zero dead code**: Remove unused exports, obsolete components, and redundant branches as part of the task.
+- **Optimize queries & resources**:
+  - Always use minimal Prisma `select` projections (never fetch `summary`, `storyline`, `screenshots`, `artworks`, or full relations when only card/header fields are needed).
+  - Run independent DB/API reads in parallel with `Promise.all(...)`.
+  - Keep request-scoped lookups memoized with React `cache()` (e.g. `getAuthenticatedUser()`).
+  - Never expose `passwordHash` or internal DB errors to clients; apply `rateLimit()` to auth, uploads, external API calls, and heavy exports; validate all inputs and file magic bytes server-side.
+
+## Shared Building Blocks (Reuse These First)
+
+- **UI primitives (`src/components/ui/`)**: `Button`, `Input`, `PasswordInput`, `Select` (supports `variant="compact"`), `FileInput`, `AlertBanner`, `BrandLogo`, `GameCover`, `GameCard`, `GlassPanel`, `ImageLightbox`, `Modal`, `PageShell` (`PageContainer`, `EmptyState`), `PageLoadingShell`, `StarRating`, `StatusBadge`, `Toast`.
+- **Game & PWA composites (`src/components/game/`, `src/components/pwa/`)**: `GameSubpageHeader`, `NotInLibraryState`, `PlaythroughAcquisitionFields`, `IosInstallSteps`.
+- **Hooks (`src/hooks/`)**: `useTransientMessage` (auto-clearing status/error messages with timer cleanup).
+- **Server Action & revalidation helpers (`src/lib/`)**:
+  - `src/lib/action-helpers.ts`: `UNAUTHENTICATED_ERROR`, `requireActionUser()`, `verifyOwnedLibraryEntry()`, `rateLimitError()`.
+  - `src/lib/revalidate.ts`: `revalidateLibraryGame()`, `revalidateGameSubpage()`, `revalidateSettingsPaths()`.
+  - `src/lib/rate-limit.ts`: `rateLimit(scope, limit, windowMs)` (bounded in-memory sliding window).
+  - `src/lib/storage.ts`: `uploadImage()` (magic-byte + size validated, UUID filename) and `deleteLocalUpload()`.
+- **Queries, selects & domain utils (`src/lib/`)**:
+  - `src/lib/queries/user-catalog.ts`: `getUserCatalogOptions(userId)` (parallel custom platforms, stores, plans).
+  - `src/lib/prisma-selects.ts`: `GAME_CARD_SELECT`, `GAME_SUBPAGE_SELECT`, `LATEST_PLAYTHROUGH_SELECT`.
+  - `src/lib/igdb-format.ts`: `GAME_METADATA_STALE_MS`, `isGameMetadataStale()`, `formatIGDBImageUrl()`, `formatIGDBImageList()`, `extractUniqueNames()`, `parseIGDBCoreFields()`.
+  - `src/lib/validation.ts`: `isValidEmail`, `isValidUsername`, `parsePrivacyLevel`, `parseOptionalPrice`, `isValidDateRange`, `normalizeTextInput`, `normalizeRating`, `normalizePrice`, `normalizePartialDateString`.
+  - `src/lib/prisma.ts`: `prisma`, `isPrismaUniqueConstraintError()`.
+  - `src/lib/game-utils.ts`: `STATUS_META`, `PRIVACY_I18N_KEY`, `PRIVACY_OPTIONS`, currency/date/platform formatters, alphabetical sorters.
+
 ## Unified Page Transitions & Loading Convention
 
 All existing and future pages automatically inherit unified transitions and loading states:
