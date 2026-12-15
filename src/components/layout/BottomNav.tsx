@@ -28,7 +28,6 @@ export function BottomNav() {
   return (
     <nav
       aria-label={t("nav_mobile_aria")}
-      style={{ viewTransitionName: "site-bottom-nav" }}
       className="md:hidden fixed inset-x-0 bottom-0 z-50 px-3 pb-[max(1.25rem,calc(env(safe-area-inset-bottom,0px)+12px))] pointer-events-none"
     >
       <div className="mx-auto max-w-md flex items-center gap-2.5 pointer-events-auto">
