@@ -1,6 +1,7 @@
 import type { OwnershipStatus } from "@generated/prisma/enums"
 import type { LibraryStatusKey } from "@/lib/game-utils"
 import { getMediaKindFromPath, normalizeMediaPath } from "@/lib/importers/import-media"
+import { normalizeCompanionNames } from "@/lib/validation"
 
 export type ImportWarningCode =
   | "ambiguous_status"
@@ -29,9 +30,11 @@ export interface ParsedPlaythrough {
   rating: number | null
   startDate: string | null
   endDate: string | null
+  companions: string[]
   purchaseDate: string | null
   purchasePrice: number | null
   salePrice: number | null
+  saleDate: string | null
   storeName: string | null
   saleStoreName: string | null
   includedInPlan: boolean
@@ -576,8 +579,10 @@ function parseBearFile(filename: string, normalized: string): ParsedMarkdownGame
 
   let rawPrice: string | null = null
   let rawPurchaseDate: string | null = null
+  let rawSaleDate: string | null = null
   let rawStartDate: string | null = null
   let rawEndDate: string | null = null
+  const rawCompanions: string[] = []
 
   for (const line of buckets.meta) {
     const s = line.trim()
@@ -647,10 +652,21 @@ function parseBearFile(filename: string, normalized: string): ParsedMarkdownGame
           rawPrice = val || null
         } else if (key === "data de compra") {
           rawPurchaseDate = val || null
+        } else if (key === "data de venda" || key === "data de venta") {
+          rawSaleDate = val || null
         } else if (key === "data de início" || key === "data de inicio" || key === "datas de início" || key === "datas de inicio") {
           rawStartDate = val || null
         } else if (key === "data de fim") {
           rawEndDate = val || null
+        } else if (
+          key === "compañía" ||
+          key === "compañia" ||
+          key === "companhia" ||
+          key === "companions" ||
+          key === "con" ||
+          key === "com"
+        ) {
+          if (val) rawCompanions.push(val)
         }
       }
     }
@@ -732,6 +748,9 @@ function parseBearFile(filename: string, normalized: string): ParsedMarkdownGame
       rawValue: purchaseDateParsed.invalidRaw,
     })
   }
+
+  const saleDateParsed = parseFlexibleDate(rawSaleDate)
+  const companions = normalizeCompanionNames(rawCompanions)
 
   const startDateParsed = parseFlexibleDate(rawStartDate)
   if (startDateParsed.invalidRaw) {
@@ -822,9 +841,11 @@ function parseBearFile(filename: string, normalized: string): ParsedMarkdownGame
     rating: ratings[idx] ?? (ratings.length === 1 ? ratings[0] : null),
     startDate,
     endDate,
+    companions: idx === 0 ? companions : [],
     purchaseDate: idx === 0 ? purchaseDateParsed.value : null,
     purchasePrice: idx === 0 ? priceParsed.purchasePrice : null,
     salePrice: idx === 0 ? priceParsed.salePrice : null,
+    saleDate: idx === 0 ? saleDateParsed.value : null,
     storeName: idx === 0 ? storeName : null,
     saleStoreName: idx === 0 ? saleStoreName : null,
     includedInPlan: idx === 0 ? includedInPlan : false,
@@ -897,6 +918,25 @@ export function parseMarkdownGameFile(filename: string, content: string): Parsed
   const startParsed = parseFlexibleDate(meta.startdate || meta.start_date || meta.inicio)
   const endParsed = parseFlexibleDate(meta.enddate || meta.end_date || meta.fin)
   const purchaseParsed = parseFlexibleDate(meta.purchasedate || meta.purchase_date || meta.compra)
+  const saleDateParsed = parseFlexibleDate(meta.saledate || meta.sale_date || meta.venda || meta.venta)
+
+  const salePriceRaw = meta.saleprice || meta.sale_price
+  const salePriceNum = salePriceRaw ? Number.parseFloat(salePriceRaw.replace(",", ".")) : NaN
+  const salePrice =
+    priceParsed.salePrice ?? (Number.isFinite(salePriceNum) && salePriceNum >= 0 ? salePriceNum : null)
+
+  const planName = meta.plan?.trim() || null
+  const includedInPlanRaw = (meta.includedinplan || meta.included_in_plan || "").toLowerCase()
+  const includedInPlan =
+    Boolean(planName) ||
+    includedInPlanRaw === "true" ||
+    includedInPlanRaw === "1" ||
+    includedInPlanRaw === "si" ||
+    includedInPlanRaw === "yes"
+
+  const companions = normalizeCompanionNames(
+    meta.companions || meta.compania || meta.compañia || meta.compañía || meta.companhia || meta.with
+  )
 
   return {
     filename,
@@ -913,13 +953,15 @@ export function parseMarkdownGameFile(filename: string, content: string): Parsed
         rating,
         startDate: startParsed.value,
         endDate: endParsed.value,
+        companions,
         purchaseDate: purchaseParsed.value,
         purchasePrice: priceParsed.purchasePrice,
-        salePrice: priceParsed.salePrice,
+        salePrice,
+        saleDate: saleDateParsed.value,
         storeName: meta.store || meta.tenda || meta.tienda || null,
-        saleStoreName: null,
-        includedInPlan: false,
-        planName: null,
+        saleStoreName: meta.salestore || meta.sale_store || meta.tenda_venda || meta.tienda_venta || null,
+        includedInPlan,
+        planName,
         review: meta.review || null,
       },
     ],

@@ -71,12 +71,14 @@ import { Select } from "@/components/ui/Select"
 import { Input } from "@/components/ui/Input"
 import { DateInput } from "@/components/ui/DateInput"
 import { Modal } from "@/components/ui/Modal"
+import { CompanionInput } from "@/components/game/CompanionInput"
 import { cn } from "@/components/ui/GlassPanel"
 
 interface ImportLimboClientProps {
   customPlatforms: string[]
   stores: string[]
   plans: string[]
+  companionSuggestions: string[]
 }
 
 interface StagingRow extends ParsedMarkdownGame {
@@ -285,6 +287,7 @@ export function ImportLimboClient({
   customPlatforms,
   stores,
   plans,
+  companionSuggestions,
 }: ImportLimboClientProps) {
   const { t } = useLanguage()
   const router = useRouter()
@@ -1713,9 +1716,11 @@ export function ImportLimboClient({
                                     rating: null,
                                     startDate: null,
                                     endDate: null,
+                                    companions: [],
                                     purchaseDate: null,
                                     purchasePrice: null,
                                     salePrice: null,
+                                    saleDate: null,
                                     storeName: null,
                                     saleStoreName: null,
                                     includedInPlan: false,
@@ -1802,7 +1807,7 @@ export function ImportLimboClient({
                               </Select>
                             </div>
 
-                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                               <DateInput
                                 label={t("start_date_label")}
                                 allowPartial
@@ -1823,18 +1828,17 @@ export function ImportLimboClient({
                                   })
                                 }
                               />
-                              <DateInput
-                                label="Data compra"
-                                value={pt.purchaseDate ?? ""}
-                                onChange={(val) =>
-                                  updatePlaythrough(row.id, ptIdx, {
-                                    purchaseDate: val || null,
-                                  })
-                                }
-                              />
                             </div>
 
-                            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                            <CompanionInput
+                              value={pt.companions ?? []}
+                              suggestions={companionSuggestions}
+                              onChange={(companions) =>
+                                updatePlaythrough(row.id, ptIdx, { companions })
+                              }
+                            />
+
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                               <Input
                                 label="Prezo compra (€)"
                                 type="number"
@@ -1861,6 +1865,19 @@ export function ImportLimboClient({
                                   })
                                 }
                               />
+                              <DateInput
+                                label="Data compra"
+                                disabled={pt.includedInPlan}
+                                value={pt.purchaseDate ?? ""}
+                                onChange={(val) =>
+                                  updatePlaythrough(row.id, ptIdx, {
+                                    purchaseDate: val || null,
+                                  })
+                                }
+                              />
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
                               <Input
                                 label="Prezo venda (€)"
                                 type="number"
@@ -1882,6 +1899,16 @@ export function ImportLimboClient({
                                 onChange={(e) =>
                                   updatePlaythrough(row.id, ptIdx, {
                                     saleStoreName: e.target.value || null,
+                                  })
+                                }
+                              />
+                              <DateInput
+                                label="Data venda"
+                                disabled={pt.includedInPlan}
+                                value={pt.saleDate ?? ""}
+                                onChange={(val) =>
+                                  updatePlaythrough(row.id, ptIdx, {
+                                    saleDate: val || null,
                                   })
                                 }
                               />

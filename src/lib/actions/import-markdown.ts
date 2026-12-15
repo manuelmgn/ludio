@@ -9,6 +9,7 @@ import { revalidateSettingsPaths } from "@/lib/revalidate"
 import { deleteLocalUpload } from "@/lib/storage"
 import { searchGames, type SearchGameItem } from "@/lib/api/games"
 import { STANDARD_PLATFORMS } from "@/lib/game-utils"
+import { companionConnections, resolveCompanionIds } from "@/lib/playthrough-companions"
 import { normalizeText } from "@/lib/search-scoring"
 import {
   isOwnershipStatus,
@@ -465,6 +466,7 @@ export async function importStagingGames(items: StagingImportGame[]): Promise<
           const purchaseStoreId = includedInPlan ? null : await resolveStoreId(pt.storeName)
           const saleStoreId = includedInPlan ? null : await resolveStoreId(pt.saleStoreName)
           const planId = includedInPlan ? await resolvePlanId(pt.planName) : null
+          const companionIds = await resolveCompanionIds(userId, pt.companions, tx)
 
           const createdPlaythrough = await tx.playthrough.create({
             data: {
@@ -480,8 +482,12 @@ export async function importStagingGames(items: StagingImportGame[]): Promise<
               purchaseStoreId,
               salePrice: includedInPlan ? null : normalizePrice(pt.salePrice),
               saleStoreId,
+              saleDate: includedInPlan ? null : normalizePartialDateString(pt.saleDate),
               includedInPlan,
               planId,
+              ...(companionIds.length > 0
+                ? { companions: { create: companionConnections(companionIds) } }
+                : {}),
             },
             select: { id: true },
           })

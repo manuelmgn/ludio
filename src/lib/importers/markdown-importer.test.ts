@@ -412,4 +412,47 @@ describe("helper parsers", () => {
     expect(cleanSearchQuery("Kingdom Come Deliverance (PS5)")).toBe("Kingdom Come Deliverance")
     expect(cleanSearchQuery("Hollow Knight")).toBe("Hollow Knight")
   })
+
+  it("parses companions, saleDate, saleStore and plan in Bear and YAML formats", () => {
+    const bear = parseMarkdownGameFile(
+      "it-takes-two.md",
+      `# It Takes Two
+- #Videojogos/Consola/PS5
+- #Videojogos/Estado/Completado
+- Preço (€): 39.99 - 20 = 19.99€
+- Data de compra: 15/04/2024
+- Data de venda: 20/08/2024
+- Compañía: Ana, Brais`
+    )
+    expect(bear.playthroughs[0]).toMatchObject({
+      companions: ["Ana", "Brais"],
+      purchaseDate: "2024-04-15",
+      saleDate: "2024-08-20",
+      purchasePrice: 39.99,
+      salePrice: 20,
+    })
+
+    const yaml = parseMarkdownGameFile(
+      "portal2.md",
+      `---
+title: Portal 2
+platform: PC
+status: completed
+companions: Carlos, Marta
+sale_price: 12.5
+sale_store: Wallapop
+sale_date: 2025-03-10
+plan: Game Pass
+---
+Co-op genial.`
+    )
+    expect(yaml.playthroughs[0]).toMatchObject({
+      companions: ["Carlos", "Marta"],
+      salePrice: 12.5,
+      saleStoreName: "Wallapop",
+      saleDate: "2025-03-10",
+      includedInPlan: true,
+      planName: "Game Pass",
+    })
+  })
 })
