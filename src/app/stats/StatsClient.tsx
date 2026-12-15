@@ -214,6 +214,7 @@ export function StatsClient({ entries }: { entries: StatsEntry[] }) {
           value={period}
           onChange={setPeriod}
           options={periodOptions}
+          className="self-start sm:self-auto"
         />
       </header>
 
