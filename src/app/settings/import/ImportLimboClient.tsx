@@ -244,13 +244,12 @@ export function ImportLimboClient({
       alreadyInLibrary: false,
     }))
 
-    setRows((prev) => {
-      const existingNames = new Set(prev.map((r) => r.filename))
-      const deduped = newRows.filter((r) => !existingNames.has(r.filename))
-      return [...prev, ...deduped]
-    })
+    const existingNames = new Set(rows.map((r) => r.filename))
+    const deduped = newRows.filter((r) => !existingNames.has(r.filename))
+    if (deduped.length === 0) return
 
-    await runIGDBMatching(newRows)
+    setRows((prev) => [...prev, ...deduped])
+    await runIGDBMatching(deduped)
   }
 
   const updateRow = (id: string, updater: (row: StagingRow) => StagingRow) => {
@@ -314,8 +313,27 @@ export function ImportLimboClient({
     const importedIds = new Set<string>()
     let failedError: string | null = null
 
-    for (let i = 0; i < selectedRows.length; i += IMPORT_BATCH_SIZE) {
-      const slice = selectedRows.slice(i, i + IMPORT_BATCH_SIZE)
+    // Group rows sharing the same IGDB game ID so they stay in the same batch and merge cleanly
+    const batches: StagingRow[][] = []
+    const byGameGroup = new Map<string, StagingRow[]>()
+    for (const r of selectedRows) {
+      const groupKey = r.igdbGame?.id ? `igdb:${r.igdbGame.id}` : `row:${r.id}`
+      const list = byGameGroup.get(groupKey)
+      if (list) list.push(r)
+      else byGameGroup.set(groupKey, [r])
+    }
+    let currentBatch: StagingRow[] = []
+    for (const group of byGameGroup.values()) {
+      if (currentBatch.length > 0 && currentBatch.length + group.length > IMPORT_BATCH_SIZE) {
+        batches.push(currentBatch)
+        currentBatch = []
+      }
+      currentBatch.push(...group)
+    }
+    if (currentBatch.length > 0) batches.push(currentBatch)
+
+    let processed = 0
+    for (const slice of batches) {
       const payload: StagingImportGame[] = slice.map((r) => ({
         filename: r.filename,
         title: r.title,
@@ -338,7 +356,8 @@ export function ImportLimboClient({
       totalPlaythroughs += res.summary.importedPlaythroughs
       for (const r of slice) importedIds.add(r.id)
 
-      setImportingProgress({ done: Math.min(i + slice.length, selectedRows.length), total: selectedRows.length })
+      processed += slice.length
+      setImportingProgress({ done: processed, total: selectedRows.length })
     }
 
     setImportingProgress(null)
@@ -1047,7 +1066,7 @@ export function ImportLimboClient({
                               />
                             </div>
 
-                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
                               <Input
                                 label="Prezo compra (€)"
                                 type="number"
@@ -1079,6 +1098,16 @@ export function ImportLimboClient({
                                 onChange={(e) =>
                                   updatePlaythrough(row.id, ptIdx, {
                                     salePrice: e.target.value === "" ? null : Number(e.target.value),
+                                  })
+                                }
+                              />
+                              <Input
+                                label="Tenda venda"
+                                list="limbo-stores"
+                                value={pt.saleStoreName ?? ""}
+                                onChange={(e) =>
+                                  updatePlaythrough(row.id, ptIdx, {
+                                    saleStoreName: e.target.value || null,
                                   })
                                 }
                               />
