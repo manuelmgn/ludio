@@ -1,11 +1,12 @@
 "use client"
 
-import { useState, useCallback } from "react"
+import { useCallback, useState } from "react"
 import Image from "next/image"
-import { Image as ImageIcon } from "lucide-react"
-import { GlassPanel } from "@/components/ui/GlassPanel"
 import { ImageLightbox } from "@/components/ui/ImageLightbox"
+import { SectionHeader } from "@/components/ui/SectionHeader"
+import { SegmentedControl } from "@/components/ui/SegmentedControl"
 import { useLanguage } from "@/contexts/LanguageContext"
+import { cn } from "@/components/ui/GlassPanel"
 
 export interface GalleryImageItem {
   id: string
@@ -42,9 +43,7 @@ export function GameGallery({ officialImages, userImages }: GameGalleryProps) {
     )
   }, [visibleImages.length])
   const handleNext = useCallback(() => {
-    setLightboxIdx((prev) =>
-      prev === null ? null : (prev + 1) % visibleImages.length
-    )
+    setLightboxIdx((prev) => (prev === null ? null : (prev + 1) % visibleImages.length))
   }, [visibleImages.length])
 
   if (allImages.length === 0) return null
@@ -52,86 +51,57 @@ export function GameGallery({ officialImages, userImages }: GameGalleryProps) {
   const activeItem = lightboxIdx !== null ? visibleImages[lightboxIdx] : null
 
   return (
-    <>
-      <GlassPanel className="p-5 flex flex-col gap-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-display font-semibold text-white tracking-tight flex items-center gap-2">
-            <ImageIcon className="w-4 h-4 text-primary-hover" aria-hidden="true" />
-            <span>{t("gallery_title")}</span>
-          </h2>
+    <section>
+      <SectionHeader
+        action={
+          hasUserImages ? (
+            <SegmentedControl
+              size="sm"
+              ariaLabel={t("gallery_title")}
+              value={filter}
+              onChange={setFilter}
+              options={[
+                { value: "all", label: `${t("gallery_all")} (${allImages.length})` },
+                { value: "mine", label: `${t("gallery_mine")} (${userImages.length})` },
+                ...(officialImages.length > 0
+                  ? [{ value: "official" as const, label: `${t("gallery_official")} (${officialImages.length})` }]
+                  : []),
+              ]}
+            />
+          ) : null
+        }
+      >
+        {t("gallery_title")}
+      </SectionHeader>
 
-          {hasUserImages ? (
-            <div className="flex items-center gap-1 bg-white/[0.04] p-0.5 rounded-lg border border-white/[0.08] text-[11px]">
-              <button
-                type="button"
-                onClick={() => setFilter("all")}
-                className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${
-                  filter === "all"
-                    ? "bg-white/12 text-white font-medium"
-                    : "text-zinc-400 hover:text-zinc-200"
-                }`}
-              >
-                {t("gallery_all")} ({allImages.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setFilter("mine")}
-                className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${
-                  filter === "mine"
-                    ? "bg-primary/25 text-purple-100 font-medium"
-                    : "text-zinc-400 hover:text-zinc-200"
-                }`}
-              >
-                {t("gallery_mine")} ({userImages.length})
-              </button>
-              {officialImages.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setFilter("official")}
-                  className={`px-2.5 py-1 rounded-md transition-all cursor-pointer ${
-                    filter === "official"
-                      ? "bg-white/12 text-white font-medium"
-                      : "text-zinc-400 hover:text-zinc-200"
-                  }`}
-                >
-                  {t("gallery_official")} ({officialImages.length})
-                </button>
-              )}
-            </div>
-          ) : (
-            <span className="text-[11px] font-mono text-zinc-400">{t("gallery_zoom_hint")}</span>
-          )}
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-          {visibleImages.map((img, idx) => (
-            <button
-              key={img.id}
-              type="button"
-              onClick={() => setLightboxIdx(idx)}
-              className={`group relative aspect-video rounded-xl overflow-hidden bg-[#0c0c14] border transition-all cursor-pointer text-left ${
-                img.isMine
-                  ? "border-primary/35 hover:border-primary/80"
-                  : "border-white/10 hover:border-white/30"
-              }`}
-            >
-              <Image
-                src={img.url}
-                alt={img.alt}
-                fill
-                sizes="(max-width: 640px) 46vw, 30vw"
-                className="object-cover group-hover:scale-105 transition-transform duration-300"
-              />
-              {img.isMine && (
-                <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-black/75 backdrop-blur-md border border-primary/35 text-[10px] font-mono text-purple-200">
-                  {img.sourceLabel}
-                </span>
-              )}
-              <div className="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition-colors" />
-            </button>
-          ))}
-        </div>
-      </GlassPanel>
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        {visibleImages.map((img, idx) => (
+          <button
+            key={img.id}
+            type="button"
+            onClick={() => setLightboxIdx(idx)}
+            className={cn(
+              "group relative aspect-video rounded-xl overflow-hidden bg-surface-grouped border transition-colors cursor-pointer text-left",
+              img.isMine
+                ? "border-primary-border hover:border-primary"
+                : "border-separator hover:border-separator-strong"
+            )}
+          >
+            <Image
+              src={img.url}
+              alt={img.alt}
+              fill
+              sizes="(max-width: 640px) 46vw, 30vw"
+              className="object-cover group-hover:scale-105 transition-transform duration-300"
+            />
+            {img.isMine && (
+              <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-black/75 backdrop-blur-md text-[10px] font-status font-semibold text-primary-text">
+                {img.sourceLabel}
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
 
       {activeItem && lightboxIdx !== null && (
         <ImageLightbox
@@ -149,6 +119,6 @@ export function GameGallery({ officialImages, userImages }: GameGalleryProps) {
           nextLabel={t("gallery_next")}
         />
       )}
-    </>
+    </section>
   )
 }

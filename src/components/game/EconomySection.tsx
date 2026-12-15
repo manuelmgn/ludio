@@ -1,0 +1,202 @@
+"use client"
+
+import { useState } from "react"
+import { Layers } from "lucide-react"
+import { useLanguage } from "@/contexts/LanguageContext"
+import { formatCurrency, formatDisplayDate, getShortPlatformName } from "@/lib/game-utils"
+import { SectionHeader } from "@/components/ui/SectionHeader"
+import { InsetList, InsetRow } from "@/components/ui/InsetList"
+import { Modal } from "@/components/ui/Modal"
+
+export interface EconomyPlaythroughItem {
+  id: string
+  number: number
+  platform: string
+  includedInPlan: boolean
+  planName: string | null
+  purchasePrice: number | null
+  purchaseStoreName: string | null
+  purchaseDate: string | null
+  salePrice: number | null
+  saleStoreName: string | null
+  saleDate: string | null
+}
+
+/** Adaptive Economy card: inline detail for 1 purchase; summary + breakdown modal for 2+. */
+export function EconomySection({ items }: { items: EconomyPlaythroughItem[] }) {
+  const { language, t } = useLanguage()
+  const [modalOpen, setModalOpen] = useState(false)
+
+  const relevant = items.filter(
+    (p) => p.includedInPlan || p.purchasePrice != null || p.salePrice != null
+  )
+  if (relevant.length === 0) return null
+
+  const purchases = relevant.filter((p) => !p.includedInPlan && (p.purchasePrice != null || p.salePrice != null))
+  const planOnly = purchases.length === 0 ? relevant.filter((p) => p.includedInPlan) : []
+
+  const totalInvested = purchases.reduce((acc, p) => acc + (p.purchasePrice ?? 0), 0)
+  const totalRecovered = purchases.reduce((acc, p) => acc + (p.salePrice ?? 0), 0)
+  const totalNet = totalInvested - totalRecovered
+
+  return (
+    <section>
+      <SectionHeader>{t("game_economy")}</SectionHeader>
+
+      {planOnly.length > 0 && (
+        <InsetList>
+          <InsetRow
+            label={t("acquisition_plan_tab")}
+            value={
+              <span className="inline-flex items-center justify-end gap-1.5 text-primary-text font-medium">
+                <Layers className="w-3.5 h-3.5" aria-hidden="true" />
+                {planOnly[0].planName || t("included_in_plan_badge")}
+              </span>
+            }
+          />
+        </InsetList>
+      )}
+
+      {purchases.length === 1 && (
+        <InsetList>
+          {purchases[0].purchasePrice != null && (
+            <InsetRow
+              label={t("game_economy_purchase")}
+              value={
+                <span className="font-mono tabular-nums">
+                  {formatCurrency(purchases[0].purchasePrice, language)}
+                </span>
+              }
+            />
+          )}
+          {purchases[0].purchaseStoreName && (
+            <InsetRow label={t("store_label")} value={purchases[0].purchaseStoreName} />
+          )}
+          {purchases[0].purchaseDate && (
+            <InsetRow label={t("date_label")} value={formatDisplayDate(purchases[0].purchaseDate)} />
+          )}
+          {purchases[0].salePrice != null && (
+            <InsetRow
+              label={t("game_economy_sale")}
+              value={
+                <span className="font-mono text-[#6ce58b] tabular-nums">
+                  +{formatCurrency(purchases[0].salePrice, language)}
+                </span>
+              }
+            />
+          )}
+          {purchases[0].salePrice != null && (
+            <InsetRow
+              label={t("game_economy_net")}
+              value={
+                <span className="font-mono font-semibold tabular-nums">
+                  {formatCurrency(totalNet, language)}
+                </span>
+              }
+            />
+          )}
+        </InsetList>
+      )}
+
+      {purchases.length >= 2 && (
+        <>
+          <InsetList>
+            <InsetRow
+              label={t("game_economy_invested")}
+              value={<span className="font-mono tabular-nums">{formatCurrency(totalInvested, language)}</span>}
+            />
+            {totalRecovered > 0 && (
+              <InsetRow
+                label={t("game_economy_recovered")}
+                value={
+                  <span className="font-mono text-[#6ce58b] tabular-nums">
+                    {formatCurrency(totalRecovered, language)}
+                  </span>
+                }
+              />
+            )}
+            <InsetRow
+              label={t("game_economy_net")}
+              value={<span className="font-mono font-semibold tabular-nums">{formatCurrency(totalNet, language)}</span>}
+            />
+            <InsetRow
+              value={<span className="text-primary-text font-medium">{t("game_economy_detail")}</span>}
+              onClick={() => setModalOpen(true)}
+            />
+          </InsetList>
+
+          <Modal
+            open={modalOpen}
+            onClose={() => setModalOpen(false)}
+            variant="sheet"
+            widthClassName="max-w-lg"
+            title={t("game_economy")}
+          >
+            <div className="p-5 flex flex-col gap-4">
+              {purchases.map((p) => {
+                const net = (p.purchasePrice ?? 0) - (p.salePrice ?? 0)
+                return (
+                  <InsetList key={p.id}>
+                    <div className="px-4 py-2.5 bg-fill-tertiary flex items-center justify-between text-xs font-mono text-muted">
+                      <span>
+                        #{p.number} · {getShortPlatformName(p.platform)}
+                      </span>
+                      {p.purchaseDate && <span>{formatDisplayDate(p.purchaseDate, true)}</span>}
+                    </div>
+                    {p.purchasePrice != null && (
+                      <InsetRow
+                        label={
+                          p.purchaseStoreName
+                            ? `${t("game_economy_purchase")} (${p.purchaseStoreName})`
+                            : t("game_economy_purchase")
+                        }
+                        value={
+                          <span className="font-mono tabular-nums">
+                            {formatCurrency(p.purchasePrice, language)}
+                          </span>
+                        }
+                      />
+                    )}
+                    {p.salePrice != null && (
+                      <InsetRow
+                        label={
+                          p.saleStoreName
+                            ? `${t("game_economy_sale")} (${p.saleStoreName})`
+                            : t("game_economy_sale")
+                        }
+                        value={
+                          <span className="font-mono text-[#6ce58b] tabular-nums">
+                            +{formatCurrency(p.salePrice, language)}
+                          </span>
+                        }
+                      />
+                    )}
+                    <InsetRow
+                      label={t("game_economy_net")}
+                      value={
+                        <span className="font-mono font-semibold tabular-nums">
+                          {formatCurrency(net, language)}
+                        </span>
+                      }
+                    />
+                  </InsetList>
+                )
+              })}
+
+              <InsetList>
+                <InsetRow
+                  label={t("game_economy_total_net")}
+                  value={
+                    <span className="font-mono font-bold text-base tabular-nums">
+                      {formatCurrency(totalNet, language)}
+                    </span>
+                  }
+                />
+              </InsetList>
+            </div>
+          </Modal>
+        </>
+      )}
+    </section>
+  )
+}
