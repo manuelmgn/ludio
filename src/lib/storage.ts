@@ -49,17 +49,31 @@ const ALLOWED_IMAGE_TYPES: Record<string, AllowedMediaType> = {
 }
 
 const MP4_BRAND_RE =
-  /^(isom|iso[2-9]|mp4[12]|mp71|mmp4|avc1|hvc1|hev1|m4v |m4a |f4v |3g[2-9p][0-9a-z ]?|dash|msdh|msix|msnv|nvr1)$/i
+  /^(isom|iso[2-9]|mp4[12]|mp71|mmp4|avc1|hvc1|hev1|m4v |m4a |f4v |3g[2-9p][0-9a-z ]?|dash|msdh|msix|msnv|nvr1|xavc|sony|ndxc|ndxh)$/i
+const NON_VIDEO_FTYP_BRANDS = new Set(["avif", "avis", "heic", "heix", "hevc", "hevx", "mif1", "msf1", "qt  "])
 const QUICKTIME_ATOMS = new Set(["moov", "mdat", "wide", "free", "skip", "pnot"])
+
+function isMp4Video(b: Buffer): boolean {
+  if (b.length < 12 || b.toString("ascii", 4, 8) !== "ftyp") return false
+  const majorBrand = b.toString("ascii", 8, 12)
+  if (NON_VIDEO_FTYP_BRANDS.has(majorBrand.toLowerCase())) return false
+  if (MP4_BRAND_RE.test(majorBrand)) return true
+
+  // Inspect compatible brands inside the ftyp box (bytes 16..boxSize) for console/camera MP4s (PS4/PS5, Sony, etc.)
+  const boxSize = b.readUInt32BE(0)
+  const limit = Math.min(b.length, boxSize >= 16 && boxSize <= 512 ? boxSize : 64)
+  for (let offset = 16; offset + 4 <= limit; offset += 4) {
+    const compat = b.toString("ascii", offset, offset + 4)
+    if (MP4_BRAND_RE.test(compat)) return true
+  }
+  return false
+}
 
 const ALLOWED_VIDEO_TYPES: AllowedMediaType[] = [
   {
     kind: "video",
     ext: ".mp4",
-    sniff: (b) =>
-      b.length >= 12 &&
-      b.toString("ascii", 4, 8) === "ftyp" &&
-      MP4_BRAND_RE.test(b.toString("ascii", 8, 12)),
+    sniff: isMp4Video,
   },
   {
     kind: "video",
@@ -99,6 +113,12 @@ async function saveUpload(file: File, allowVideo: boolean): Promise<string> {
 
   const detected = detectMediaType(buffer)
   if (!detected || (!allowVideo && detected.kind === "video")) {
+    const headerHex = buffer.subarray(0, 24).toString("hex")
+    const headerAscii = buffer
+      .subarray(0, 24)
+      .toString("ascii")
+      .replace(/[^\x20-\x7e]/g, ".")
+    console.warn(`[storage] Rejected upload "${file.name}" (${buffer.length}B) header=${headerHex} (${headerAscii})`)
     throw new Error(allowVideo ? "Unsupported or invalid media file" : "Unsupported or invalid image file")
   }
   const typeLimit = detected.kind === "video" ? MAX_VIDEO_FILE_SIZE_BYTES : MAX_IMAGE_FILE_SIZE_BYTES

@@ -24,7 +24,20 @@ export async function POST(request: Request) {
     const url = await uploadImportMedia(file)
     return NextResponse.json({ url })
   } catch (error) {
+    if (error instanceof Error && (error.message === "aborted" || (error as NodeJS.ErrnoException).code === "ECONNRESET")) {
+      return NextResponse.json({ error: "Subida cancelada." }, { status: 499 })
+    }
     console.error("[import-upload-media] Error:", error)
+    const msg = error instanceof Error ? error.message : ""
+    if (/exceeds the/i.test(msg)) {
+      return NextResponse.json(
+        { error: "O arquivo supera o límite permitido (5 MB imaxes / 100 MB vídeos)." },
+        { status: 413 }
+      )
+    }
+    if (/unsupported or invalid/i.test(msg)) {
+      return NextResponse.json({ error: "Formato multimedia non admitido." }, { status: 400 })
+    }
     return NextResponse.json({ error: "Erro ao subir o arquivo multimedia." }, { status: 400 })
   }
 }
