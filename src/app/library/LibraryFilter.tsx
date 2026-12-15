@@ -19,9 +19,9 @@ import { Button, buttonVariants } from "@/components/ui/Button"
 import { GameCard } from "@/components/ui/GameCard"
 import { EmptyState, PageHeader } from "@/components/ui/PageShell"
 import { useLanguage } from "@/contexts/LanguageContext"
+import type { PlaythroughStatus } from "@generated/prisma/enums"
 import { sortAlphabetically } from "@/lib/game-utils"
 
-type PlaythroughStatus = "PLAYING" | "COMPLETED" | "ABANDONED" | "ON_HOLD"
 type FilterTab = PlaythroughStatus | "WISH" | "ALL"
 type SortOption =
   | "updated_desc"

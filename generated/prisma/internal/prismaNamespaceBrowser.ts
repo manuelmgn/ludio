@@ -89,6 +89,7 @@ export const UserScalarFieldEnum = {
   email: 'email',
   passwordHash: 'passwordHash',
   username: 'username',
+  displayName: 'displayName',
   avatarUrl: 'avatarUrl',
   bio: 'bio',
   theme: 'theme',
@@ -143,6 +144,8 @@ export const LibraryEntryScalarFieldEnum = {
   rating: 'rating',
   publicReview: 'publicReview',
   reviewPlatform: 'reviewPlatform',
+  isFavorite: 'isFavorite',
+  quickNotes: 'quickNotes',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -177,8 +180,10 @@ export type PlaythroughScalarFieldEnum = (typeof PlaythroughScalarFieldEnum)[key
 export const PlaythroughJournalEntryScalarFieldEnum = {
   id: 'id',
   playthroughId: 'playthroughId',
+  title: 'title',
   content: 'content',
   imageUrl: 'imageUrl',
+  isReview: 'isReview',
   privacyLevel: 'privacyLevel',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'

@@ -731,10 +731,6 @@ export type NullableFloatFieldUpdateOperationsInput = {
   divide?: number
 }
 
-export type BoolFieldUpdateOperationsInput = {
-  set?: boolean
-}
-
 export type PlaythroughCreateNestedOneWithoutJournalEntriesInput = {
   create?: Prisma.XOR<Prisma.PlaythroughCreateWithoutJournalEntriesInput, Prisma.PlaythroughUncheckedCreateWithoutJournalEntriesInput>
   connectOrCreate?: Prisma.PlaythroughCreateOrConnectWithoutJournalEntriesInput

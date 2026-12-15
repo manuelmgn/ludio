@@ -80,12 +80,12 @@ export type PrismaVersion = {
 }
 
 /**
- * Prisma Client JS version: 7.9.1
- * Query Engine version: e922089b7d7502aff4249d5da3420f6fa55fc6ad
+ * Prisma Client JS version: 7.10.1
+ * Query Engine version: d1b3f377ca835d73fd50954a5e22128b9ebdd6b8
  */
 export const prismaVersion: PrismaVersion = {
-  client: "7.9.1",
-  engine: "e922089b7d7502aff4249d5da3420f6fa55fc6ad"
+  client: "7.10.1",
+  engine: "d1b3f377ca835d73fd50954a5e22128b9ebdd6b8"
 }
 
 /**
@@ -1585,6 +1585,7 @@ export const UserScalarFieldEnum = {
   email: 'email',
   passwordHash: 'passwordHash',
   username: 'username',
+  displayName: 'displayName',
   avatarUrl: 'avatarUrl',
   bio: 'bio',
   theme: 'theme',
@@ -1639,6 +1640,8 @@ export const LibraryEntryScalarFieldEnum = {
   rating: 'rating',
   publicReview: 'publicReview',
   reviewPlatform: 'reviewPlatform',
+  isFavorite: 'isFavorite',
+  quickNotes: 'quickNotes',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -1673,8 +1676,10 @@ export type PlaythroughScalarFieldEnum = (typeof PlaythroughScalarFieldEnum)[key
 export const PlaythroughJournalEntryScalarFieldEnum = {
   id: 'id',
   playthroughId: 'playthroughId',
+  title: 'title',
   content: 'content',
   imageUrl: 'imageUrl',
+  isReview: 'isReview',
   privacyLevel: 'privacyLevel',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -1904,6 +1909,13 @@ export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel,
 
 
 /**
+ * Reference to a field of type 'Boolean'
+ */
+export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Boolean'>
+    
+
+
+/**
  * Reference to a field of type 'PlaythroughStatus'
  */
 export type EnumPlaythroughStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'PlaythroughStatus'>
@@ -1928,13 +1940,6 @@ export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, '
  * Reference to a field of type 'Float[]'
  */
 export type ListFloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float[]'>
-    
-
-
-/**
- * Reference to a field of type 'Boolean'
- */
-export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Boolean'>
     
 
 

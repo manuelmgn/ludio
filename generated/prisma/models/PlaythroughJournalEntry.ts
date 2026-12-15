@@ -27,8 +27,10 @@ export type AggregatePlaythroughJournalEntry = {
 export type PlaythroughJournalEntryMinAggregateOutputType = {
   id: string | null
   playthroughId: string | null
+  title: string | null
   content: string | null
   imageUrl: string | null
+  isReview: boolean | null
   privacyLevel: $Enums.PrivacyLevel | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -37,8 +39,10 @@ export type PlaythroughJournalEntryMinAggregateOutputType = {
 export type PlaythroughJournalEntryMaxAggregateOutputType = {
   id: string | null
   playthroughId: string | null
+  title: string | null
   content: string | null
   imageUrl: string | null
+  isReview: boolean | null
   privacyLevel: $Enums.PrivacyLevel | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -47,8 +51,10 @@ export type PlaythroughJournalEntryMaxAggregateOutputType = {
 export type PlaythroughJournalEntryCountAggregateOutputType = {
   id: number
   playthroughId: number
+  title: number
   content: number
   imageUrl: number
+  isReview: number
   privacyLevel: number
   createdAt: number
   updatedAt: number
@@ -59,8 +65,10 @@ export type PlaythroughJournalEntryCountAggregateOutputType = {
 export type PlaythroughJournalEntryMinAggregateInputType = {
   id?: true
   playthroughId?: true
+  title?: true
   content?: true
   imageUrl?: true
+  isReview?: true
   privacyLevel?: true
   createdAt?: true
   updatedAt?: true
@@ -69,8 +77,10 @@ export type PlaythroughJournalEntryMinAggregateInputType = {
 export type PlaythroughJournalEntryMaxAggregateInputType = {
   id?: true
   playthroughId?: true
+  title?: true
   content?: true
   imageUrl?: true
+  isReview?: true
   privacyLevel?: true
   createdAt?: true
   updatedAt?: true
@@ -79,8 +89,10 @@ export type PlaythroughJournalEntryMaxAggregateInputType = {
 export type PlaythroughJournalEntryCountAggregateInputType = {
   id?: true
   playthroughId?: true
+  title?: true
   content?: true
   imageUrl?: true
+  isReview?: true
   privacyLevel?: true
   createdAt?: true
   updatedAt?: true
@@ -162,8 +174,10 @@ export type PlaythroughJournalEntryGroupByArgs<ExtArgs extends runtime.Types.Ext
 export type PlaythroughJournalEntryGroupByOutputType = {
   id: string
   playthroughId: string
+  title: string | null
   content: string
   imageUrl: string | null
+  isReview: boolean
   privacyLevel: $Enums.PrivacyLevel
   createdAt: Date
   updatedAt: Date
@@ -193,8 +207,10 @@ export type PlaythroughJournalEntryWhereInput = {
   NOT?: Prisma.PlaythroughJournalEntryWhereInput | Prisma.PlaythroughJournalEntryWhereInput[]
   id?: Prisma.StringFilter<"PlaythroughJournalEntry"> | string
   playthroughId?: Prisma.StringFilter<"PlaythroughJournalEntry"> | string
+  title?: Prisma.StringNullableFilter<"PlaythroughJournalEntry"> | string | null
   content?: Prisma.StringFilter<"PlaythroughJournalEntry"> | string
   imageUrl?: Prisma.StringNullableFilter<"PlaythroughJournalEntry"> | string | null
+  isReview?: Prisma.BoolFilter<"PlaythroughJournalEntry"> | boolean
   privacyLevel?: Prisma.EnumPrivacyLevelFilter<"PlaythroughJournalEntry"> | $Enums.PrivacyLevel
   createdAt?: Prisma.DateTimeFilter<"PlaythroughJournalEntry"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"PlaythroughJournalEntry"> | Date | string
@@ -204,8 +220,10 @@ export type PlaythroughJournalEntryWhereInput = {
 export type PlaythroughJournalEntryOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   playthroughId?: Prisma.SortOrder
+  title?: Prisma.SortOrderInput | Prisma.SortOrder
   content?: Prisma.SortOrder
   imageUrl?: Prisma.SortOrderInput | Prisma.SortOrder
+  isReview?: Prisma.SortOrder
   privacyLevel?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -218,8 +236,10 @@ export type PlaythroughJournalEntryWhereUniqueInput = Prisma.AtLeast<{
   OR?: Prisma.PlaythroughJournalEntryWhereInput[]
   NOT?: Prisma.PlaythroughJournalEntryWhereInput | Prisma.PlaythroughJournalEntryWhereInput[]
   playthroughId?: Prisma.StringFilter<"PlaythroughJournalEntry"> | string
+  title?: Prisma.StringNullableFilter<"PlaythroughJournalEntry"> | string | null
   content?: Prisma.StringFilter<"PlaythroughJournalEntry"> | string
   imageUrl?: Prisma.StringNullableFilter<"PlaythroughJournalEntry"> | string | null
+  isReview?: Prisma.BoolFilter<"PlaythroughJournalEntry"> | boolean
   privacyLevel?: Prisma.EnumPrivacyLevelFilter<"PlaythroughJournalEntry"> | $Enums.PrivacyLevel
   createdAt?: Prisma.DateTimeFilter<"PlaythroughJournalEntry"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"PlaythroughJournalEntry"> | Date | string
@@ -229,8 +249,10 @@ export type PlaythroughJournalEntryWhereUniqueInput = Prisma.AtLeast<{
 export type PlaythroughJournalEntryOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   playthroughId?: Prisma.SortOrder
+  title?: Prisma.SortOrderInput | Prisma.SortOrder
   content?: Prisma.SortOrder
   imageUrl?: Prisma.SortOrderInput | Prisma.SortOrder
+  isReview?: Prisma.SortOrder
   privacyLevel?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -245,8 +267,10 @@ export type PlaythroughJournalEntryScalarWhereWithAggregatesInput = {
   NOT?: Prisma.PlaythroughJournalEntryScalarWhereWithAggregatesInput | Prisma.PlaythroughJournalEntryScalarWhereWithAggregatesInput[]
   id?: Prisma.StringWithAggregatesFilter<"PlaythroughJournalEntry"> | string
   playthroughId?: Prisma.StringWithAggregatesFilter<"PlaythroughJournalEntry"> | string
+  title?: Prisma.StringNullableWithAggregatesFilter<"PlaythroughJournalEntry"> | string | null
   content?: Prisma.StringWithAggregatesFilter<"PlaythroughJournalEntry"> | string
   imageUrl?: Prisma.StringNullableWithAggregatesFilter<"PlaythroughJournalEntry"> | string | null
+  isReview?: Prisma.BoolWithAggregatesFilter<"PlaythroughJournalEntry"> | boolean
   privacyLevel?: Prisma.EnumPrivacyLevelWithAggregatesFilter<"PlaythroughJournalEntry"> | $Enums.PrivacyLevel
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"PlaythroughJournalEntry"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"PlaythroughJournalEntry"> | Date | string
@@ -254,8 +278,10 @@ export type PlaythroughJournalEntryScalarWhereWithAggregatesInput = {
 
 export type PlaythroughJournalEntryCreateInput = {
   id?: string
+  title?: string | null
   content: string
   imageUrl?: string | null
+  isReview?: boolean
   privacyLevel?: $Enums.PrivacyLevel
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -265,8 +291,10 @@ export type PlaythroughJournalEntryCreateInput = {
 export type PlaythroughJournalEntryUncheckedCreateInput = {
   id?: string
   playthroughId: string
+  title?: string | null
   content: string
   imageUrl?: string | null
+  isReview?: boolean
   privacyLevel?: $Enums.PrivacyLevel
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -274,8 +302,10 @@ export type PlaythroughJournalEntryUncheckedCreateInput = {
 
 export type PlaythroughJournalEntryUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   content?: Prisma.StringFieldUpdateOperationsInput | string
   imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isReview?: Prisma.BoolFieldUpdateOperationsInput | boolean
   privacyLevel?: Prisma.EnumPrivacyLevelFieldUpdateOperationsInput | $Enums.PrivacyLevel
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -285,8 +315,10 @@ export type PlaythroughJournalEntryUpdateInput = {
 export type PlaythroughJournalEntryUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   playthroughId?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   content?: Prisma.StringFieldUpdateOperationsInput | string
   imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isReview?: Prisma.BoolFieldUpdateOperationsInput | boolean
   privacyLevel?: Prisma.EnumPrivacyLevelFieldUpdateOperationsInput | $Enums.PrivacyLevel
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -295,8 +327,10 @@ export type PlaythroughJournalEntryUncheckedUpdateInput = {
 export type PlaythroughJournalEntryCreateManyInput = {
   id?: string
   playthroughId: string
+  title?: string | null
   content: string
   imageUrl?: string | null
+  isReview?: boolean
   privacyLevel?: $Enums.PrivacyLevel
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -304,8 +338,10 @@ export type PlaythroughJournalEntryCreateManyInput = {
 
 export type PlaythroughJournalEntryUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   content?: Prisma.StringFieldUpdateOperationsInput | string
   imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isReview?: Prisma.BoolFieldUpdateOperationsInput | boolean
   privacyLevel?: Prisma.EnumPrivacyLevelFieldUpdateOperationsInput | $Enums.PrivacyLevel
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -314,8 +350,10 @@ export type PlaythroughJournalEntryUpdateManyMutationInput = {
 export type PlaythroughJournalEntryUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   playthroughId?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   content?: Prisma.StringFieldUpdateOperationsInput | string
   imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isReview?: Prisma.BoolFieldUpdateOperationsInput | boolean
   privacyLevel?: Prisma.EnumPrivacyLevelFieldUpdateOperationsInput | $Enums.PrivacyLevel
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -334,8 +372,10 @@ export type PlaythroughJournalEntryOrderByRelationAggregateInput = {
 export type PlaythroughJournalEntryCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   playthroughId?: Prisma.SortOrder
+  title?: Prisma.SortOrder
   content?: Prisma.SortOrder
   imageUrl?: Prisma.SortOrder
+  isReview?: Prisma.SortOrder
   privacyLevel?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -344,8 +384,10 @@ export type PlaythroughJournalEntryCountOrderByAggregateInput = {
 export type PlaythroughJournalEntryMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   playthroughId?: Prisma.SortOrder
+  title?: Prisma.SortOrder
   content?: Prisma.SortOrder
   imageUrl?: Prisma.SortOrder
+  isReview?: Prisma.SortOrder
   privacyLevel?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -354,8 +396,10 @@ export type PlaythroughJournalEntryMaxOrderByAggregateInput = {
 export type PlaythroughJournalEntryMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   playthroughId?: Prisma.SortOrder
+  title?: Prisma.SortOrder
   content?: Prisma.SortOrder
   imageUrl?: Prisma.SortOrder
+  isReview?: Prisma.SortOrder
   privacyLevel?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -409,8 +453,10 @@ export type EnumPrivacyLevelFieldUpdateOperationsInput = {
 
 export type PlaythroughJournalEntryCreateWithoutPlaythroughInput = {
   id?: string
+  title?: string | null
   content: string
   imageUrl?: string | null
+  isReview?: boolean
   privacyLevel?: $Enums.PrivacyLevel
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -418,8 +464,10 @@ export type PlaythroughJournalEntryCreateWithoutPlaythroughInput = {
 
 export type PlaythroughJournalEntryUncheckedCreateWithoutPlaythroughInput = {
   id?: string
+  title?: string | null
   content: string
   imageUrl?: string | null
+  isReview?: boolean
   privacyLevel?: $Enums.PrivacyLevel
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -457,8 +505,10 @@ export type PlaythroughJournalEntryScalarWhereInput = {
   NOT?: Prisma.PlaythroughJournalEntryScalarWhereInput | Prisma.PlaythroughJournalEntryScalarWhereInput[]
   id?: Prisma.StringFilter<"PlaythroughJournalEntry"> | string
   playthroughId?: Prisma.StringFilter<"PlaythroughJournalEntry"> | string
+  title?: Prisma.StringNullableFilter<"PlaythroughJournalEntry"> | string | null
   content?: Prisma.StringFilter<"PlaythroughJournalEntry"> | string
   imageUrl?: Prisma.StringNullableFilter<"PlaythroughJournalEntry"> | string | null
+  isReview?: Prisma.BoolFilter<"PlaythroughJournalEntry"> | boolean
   privacyLevel?: Prisma.EnumPrivacyLevelFilter<"PlaythroughJournalEntry"> | $Enums.PrivacyLevel
   createdAt?: Prisma.DateTimeFilter<"PlaythroughJournalEntry"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"PlaythroughJournalEntry"> | Date | string
@@ -466,8 +516,10 @@ export type PlaythroughJournalEntryScalarWhereInput = {
 
 export type PlaythroughJournalEntryCreateManyPlaythroughInput = {
   id?: string
+  title?: string | null
   content: string
   imageUrl?: string | null
+  isReview?: boolean
   privacyLevel?: $Enums.PrivacyLevel
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -475,8 +527,10 @@ export type PlaythroughJournalEntryCreateManyPlaythroughInput = {
 
 export type PlaythroughJournalEntryUpdateWithoutPlaythroughInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   content?: Prisma.StringFieldUpdateOperationsInput | string
   imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isReview?: Prisma.BoolFieldUpdateOperationsInput | boolean
   privacyLevel?: Prisma.EnumPrivacyLevelFieldUpdateOperationsInput | $Enums.PrivacyLevel
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -484,8 +538,10 @@ export type PlaythroughJournalEntryUpdateWithoutPlaythroughInput = {
 
 export type PlaythroughJournalEntryUncheckedUpdateWithoutPlaythroughInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   content?: Prisma.StringFieldUpdateOperationsInput | string
   imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isReview?: Prisma.BoolFieldUpdateOperationsInput | boolean
   privacyLevel?: Prisma.EnumPrivacyLevelFieldUpdateOperationsInput | $Enums.PrivacyLevel
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -493,8 +549,10 @@ export type PlaythroughJournalEntryUncheckedUpdateWithoutPlaythroughInput = {
 
 export type PlaythroughJournalEntryUncheckedUpdateManyWithoutPlaythroughInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   content?: Prisma.StringFieldUpdateOperationsInput | string
   imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isReview?: Prisma.BoolFieldUpdateOperationsInput | boolean
   privacyLevel?: Prisma.EnumPrivacyLevelFieldUpdateOperationsInput | $Enums.PrivacyLevel
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -505,8 +563,10 @@ export type PlaythroughJournalEntryUncheckedUpdateManyWithoutPlaythroughInput = 
 export type PlaythroughJournalEntrySelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   playthroughId?: boolean
+  title?: boolean
   content?: boolean
   imageUrl?: boolean
+  isReview?: boolean
   privacyLevel?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -516,8 +576,10 @@ export type PlaythroughJournalEntrySelect<ExtArgs extends runtime.Types.Extensio
 export type PlaythroughJournalEntrySelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   playthroughId?: boolean
+  title?: boolean
   content?: boolean
   imageUrl?: boolean
+  isReview?: boolean
   privacyLevel?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -527,8 +589,10 @@ export type PlaythroughJournalEntrySelectCreateManyAndReturn<ExtArgs extends run
 export type PlaythroughJournalEntrySelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   playthroughId?: boolean
+  title?: boolean
   content?: boolean
   imageUrl?: boolean
+  isReview?: boolean
   privacyLevel?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -538,14 +602,16 @@ export type PlaythroughJournalEntrySelectUpdateManyAndReturn<ExtArgs extends run
 export type PlaythroughJournalEntrySelectScalar = {
   id?: boolean
   playthroughId?: boolean
+  title?: boolean
   content?: boolean
   imageUrl?: boolean
+  isReview?: boolean
   privacyLevel?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type PlaythroughJournalEntryOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "playthroughId" | "content" | "imageUrl" | "privacyLevel" | "createdAt" | "updatedAt", ExtArgs["result"]["playthroughJournalEntry"]>
+export type PlaythroughJournalEntryOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "playthroughId" | "title" | "content" | "imageUrl" | "isReview" | "privacyLevel" | "createdAt" | "updatedAt", ExtArgs["result"]["playthroughJournalEntry"]>
 export type PlaythroughJournalEntryInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   playthrough?: boolean | Prisma.PlaythroughDefaultArgs<ExtArgs>
 }
@@ -564,8 +630,10 @@ export type $PlaythroughJournalEntryPayload<ExtArgs extends runtime.Types.Extens
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     playthroughId: string
+    title: string | null
     content: string
     imageUrl: string | null
+    isReview: boolean
     privacyLevel: $Enums.PrivacyLevel
     createdAt: Date
     updatedAt: Date
@@ -995,8 +1063,10 @@ export interface Prisma__PlaythroughJournalEntryClient<T, Null = never, ExtArgs 
 export interface PlaythroughJournalEntryFieldRefs {
   readonly id: Prisma.FieldRef<"PlaythroughJournalEntry", 'String'>
   readonly playthroughId: Prisma.FieldRef<"PlaythroughJournalEntry", 'String'>
+  readonly title: Prisma.FieldRef<"PlaythroughJournalEntry", 'String'>
   readonly content: Prisma.FieldRef<"PlaythroughJournalEntry", 'String'>
   readonly imageUrl: Prisma.FieldRef<"PlaythroughJournalEntry", 'String'>
+  readonly isReview: Prisma.FieldRef<"PlaythroughJournalEntry", 'Boolean'>
   readonly privacyLevel: Prisma.FieldRef<"PlaythroughJournalEntry", 'PrivacyLevel'>
   readonly createdAt: Prisma.FieldRef<"PlaythroughJournalEntry", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"PlaythroughJournalEntry", 'DateTime'>

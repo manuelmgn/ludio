@@ -30,36 +30,98 @@ export type LibraryStatusKey = PlaythroughStatus | "WISH"
 export interface StatusStyleMeta {
   label: string
   i18nKey: string
+  /** Solid color for dots / bars (hex). */
+  color: string
+  /** Tailwind classes (static strings so Tailwind can detect them). */
   dot: string
   pill: string
+  /** Sub-status (Casual under Playing, Infinite under Completed). */
+  parent?: PlaythroughStatus
 }
 
-export const STATUS_META: Record<PlaythroughStatus, StatusStyleMeta> = {
+/**
+ * Single source of truth for the 8 library states, in display order
+ * (`Desexado` always last). Colors follow the iOS dark palette.
+ */
+export const LIBRARY_STATUS_META: Record<LibraryStatusKey, StatusStyleMeta> = {
+  NOT_STARTED: {
+    label: "Sen comezar",
+    i18nKey: "status_not_started",
+    color: "#F472B6",
+    dot: "bg-[#F472B6]",
+    pill: "bg-[#F472B6]/16 text-[#F9A8D4] border-[#F472B6]/30",
+  },
   PLAYING: {
     label: "Xogando",
     i18nKey: "status_playing",
-    dot: "bg-sky-400",
-    pill: "bg-sky-950/85 text-sky-200 border-sky-400/35",
+    color: "#0A84FF",
+    dot: "bg-[#0A84FF]",
+    pill: "bg-[#0A84FF]/18 text-[#64B5FF] border-[#0A84FF]/30",
   },
-  COMPLETED: {
-    label: "Completado",
-    i18nKey: "status_completed",
-    dot: "bg-emerald-400",
-    pill: "bg-emerald-950/85 text-emerald-200 border-emerald-400/35",
+  CASUAL: {
+    label: "Casual",
+    i18nKey: "status_casual",
+    color: "#64D2FF",
+    dot: "bg-[#64D2FF]",
+    pill: "bg-[#64D2FF]/16 text-[#7EE0FF] border-[#64D2FF]/30",
+    parent: "PLAYING",
   },
   ON_HOLD: {
-    label: "En Pausa",
+    label: "Pausado",
     i18nKey: "status_on_hold",
-    dot: "bg-amber-400",
-    pill: "bg-amber-950/85 text-amber-200 border-amber-400/35",
+    color: "#FF9F0A",
+    dot: "bg-[#FF9F0A]",
+    pill: "bg-[#FF9F0A]/18 text-[#FFBE4D] border-[#FF9F0A]/30",
   },
   ABANDONED: {
     label: "Abandonado",
     i18nKey: "status_abandoned",
-    dot: "bg-rose-400",
-    pill: "bg-rose-950/85 text-rose-200 border-rose-400/35",
+    color: "#FF453A",
+    dot: "bg-[#FF453A]",
+    pill: "bg-[#FF453A]/18 text-[#FF7D75] border-[#FF453A]/30",
+  },
+  COMPLETED: {
+    label: "Completado",
+    i18nKey: "status_completed",
+    color: "#30D158",
+    dot: "bg-[#30D158]",
+    pill: "bg-[#30D158]/18 text-[#6CE58B] border-[#30D158]/30",
+  },
+  INFINITE: {
+    label: "Infinito",
+    i18nKey: "status_infinite",
+    color: "#7ED957",
+    dot: "bg-[#7ED957]",
+    pill: "bg-[#7ED957]/16 text-[#A8F285] border-[#7ED957]/30",
+    parent: "COMPLETED",
+  },
+  WISH: {
+    label: "Desexado",
+    i18nKey: "status_wish",
+    color: "#5E5CE6",
+    dot: "bg-[#5E5CE6]",
+    pill: "bg-[#5E5CE6]/20 text-[#8E8CFF] border-[#5E5CE6]/38",
   },
 }
+
+/** Display order of every state (Desexado last). */
+export const STATUS_ORDER = [
+  "NOT_STARTED",
+  "PLAYING",
+  "CASUAL",
+  "ON_HOLD",
+  "ABANDONED",
+  "COMPLETED",
+  "INFINITE",
+  "WISH",
+] as const satisfies readonly LibraryStatusKey[]
+
+/** Statuses a playthrough can have (everything except the wishlist pseudo-state). */
+export const PLAYTHROUGH_STATUS_ORDER = STATUS_ORDER.filter(
+  (s): s is PlaythroughStatus => s !== "WISH"
+)
+
+export const STATUS_META: Record<PlaythroughStatus, StatusStyleMeta> = LIBRARY_STATUS_META
 
 export const PRIVACY_I18N_KEY: Record<PrivacyLevel, string> = {
   PRIVATE: "privacy_private",
@@ -72,16 +134,6 @@ export const PRIVACY_OPTIONS: { value: PrivacyLevel; i18nKey: string }[] = [
   { value: "FOLLOWERS", i18nKey: "privacy_followers" },
   { value: "PUBLIC", i18nKey: "privacy_public" },
 ]
-
-export const LIBRARY_STATUS_META: Record<LibraryStatusKey, StatusStyleMeta> = {
-  ...STATUS_META,
-  WISH: {
-    label: "Desexado",
-    i18nKey: "status_wish",
-    dot: "bg-purple-400",
-    pill: "bg-purple-950/85 text-purple-200 border-purple-400/35",
-  },
-}
 
 function extractYear(dateStr?: string | null): number | null {
   if (!dateStr) return null
@@ -141,6 +193,7 @@ export function getShortPlatformName(platform: string): string {
     "Nintendo 3DS": "3DS",
     "Xbox Series X/S": "Xbox Series",
     "Xbox Series X|S": "Xbox Series",
+    "Steam Deck": "Deck",
     "PC (Microsoft Windows)": "PC",
     "Retro / Emulador": "Retro",
   }
@@ -177,4 +230,46 @@ export function formatCurrency(amount: number, lang: "gl" | "pt" = "gl"): string
 export function igdbImageSize(url: string | null, size: IGDBImageSize): string | null {
   if (!url) return null
   return url.replace(/\/t_[a-z0-9_]+\//, `/t_${size}/`)
+}
+
+/** Status of a library entry: latest playthrough's status, or wishlist when it has none. */
+export function getEffectiveStatus(
+  playthroughs: { status: PlaythroughStatus }[]
+): LibraryStatusKey {
+  return playthroughs[0]?.status ?? "WISH"
+}
+
+/** Average of the non-null playthrough ratings (1 decimal), falling back to a legacy rating. */
+export function computeAverageRating(
+  playthroughs: { rating?: number | null }[],
+  legacyRating?: number | null
+): number | null {
+  const rated = playthroughs.map((p) => p.rating).filter((r): r is number => typeof r === "number")
+  if (rated.length === 0) return legacyRating ?? null
+  return Math.round((rated.reduce((a, b) => a + b, 0) / rated.length) * 10) / 10
+}
+
+const FULL_DATE = /^\d{4}-\d{2}-\d{2}$/
+
+/** Inclusive day count between two full `YYYY-MM-DD` dates; null for partial/invalid dates. */
+export function computeDurationDays(
+  startDate?: string | null,
+  endDate?: string | null
+): number | null {
+  if (!startDate || !endDate || !FULL_DATE.test(startDate) || !FULL_DATE.test(endDate)) return null
+  const diff = (Date.parse(endDate) - Date.parse(startDate)) / 86_400_000
+  return Number.isNaN(diff) || diff < 0 ? null : Math.round(diff) + 1
+}
+
+const MONTHS_GL = ["xan", "feb", "mar", "abr", "mai", "xun", "xul", "ago", "set", "out", "nov", "dec"]
+
+/**
+ * Formats a stored date string. Full dates: `12 mai 2023` (or `12/05/2023` when `compact`).
+ * Partial dates (`2023`, `2023-05`) are returned as-is.
+ */
+export function formatDisplayDate(dateStr?: string | null, compact = false): string {
+  if (!dateStr) return ""
+  if (!FULL_DATE.test(dateStr)) return dateStr
+  const [y, m, d] = dateStr.split("-")
+  return compact ? `${d}/${m}/${y}` : `${Number(d)} ${MONTHS_GL[Number(m) - 1]} ${y}`
 }

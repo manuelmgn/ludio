@@ -13,6 +13,7 @@ export function revalidateLibraryGame(
   }
   revalidatePath("/library")
   revalidatePath("/dashboard")
+  revalidatePath("/stats")
   if (options?.includeHome !== false) {
     revalidatePath("/")
   }

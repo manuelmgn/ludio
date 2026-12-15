@@ -35,10 +35,13 @@ export type FollowStatus = (typeof FollowStatus)[keyof typeof FollowStatus]
 
 
 export const PlaythroughStatus = {
+  NOT_STARTED: 'NOT_STARTED',
   PLAYING: 'PLAYING',
-  COMPLETED: 'COMPLETED',
+  CASUAL: 'CASUAL',
+  ON_HOLD: 'ON_HOLD',
   ABANDONED: 'ABANDONED',
-  ON_HOLD: 'ON_HOLD'
+  COMPLETED: 'COMPLETED',
+  INFINITE: 'INFINITE'
 } as const
 
 export type PlaythroughStatus = (typeof PlaythroughStatus)[keyof typeof PlaythroughStatus]

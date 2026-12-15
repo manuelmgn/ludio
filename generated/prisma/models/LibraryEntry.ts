@@ -41,6 +41,8 @@ export type LibraryEntryMinAggregateOutputType = {
   rating: number | null
   publicReview: string | null
   reviewPlatform: string | null
+  isFavorite: boolean | null
+  quickNotes: string | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -52,6 +54,8 @@ export type LibraryEntryMaxAggregateOutputType = {
   rating: number | null
   publicReview: string | null
   reviewPlatform: string | null
+  isFavorite: boolean | null
+  quickNotes: string | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -63,6 +67,8 @@ export type LibraryEntryCountAggregateOutputType = {
   rating: number
   publicReview: number
   reviewPlatform: number
+  isFavorite: number
+  quickNotes: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -84,6 +90,8 @@ export type LibraryEntryMinAggregateInputType = {
   rating?: true
   publicReview?: true
   reviewPlatform?: true
+  isFavorite?: true
+  quickNotes?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -95,6 +103,8 @@ export type LibraryEntryMaxAggregateInputType = {
   rating?: true
   publicReview?: true
   reviewPlatform?: true
+  isFavorite?: true
+  quickNotes?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -106,6 +116,8 @@ export type LibraryEntryCountAggregateInputType = {
   rating?: true
   publicReview?: true
   reviewPlatform?: true
+  isFavorite?: true
+  quickNotes?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -204,6 +216,8 @@ export type LibraryEntryGroupByOutputType = {
   rating: number | null
   publicReview: string | null
   reviewPlatform: string | null
+  isFavorite: boolean
+  quickNotes: string | null
   createdAt: Date
   updatedAt: Date
   _count: LibraryEntryCountAggregateOutputType | null
@@ -238,6 +252,8 @@ export type LibraryEntryWhereInput = {
   rating?: Prisma.IntNullableFilter<"LibraryEntry"> | number | null
   publicReview?: Prisma.StringNullableFilter<"LibraryEntry"> | string | null
   reviewPlatform?: Prisma.StringNullableFilter<"LibraryEntry"> | string | null
+  isFavorite?: Prisma.BoolFilter<"LibraryEntry"> | boolean
+  quickNotes?: Prisma.StringNullableFilter<"LibraryEntry"> | string | null
   createdAt?: Prisma.DateTimeFilter<"LibraryEntry"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"LibraryEntry"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
@@ -254,6 +270,8 @@ export type LibraryEntryOrderByWithRelationInput = {
   rating?: Prisma.SortOrderInput | Prisma.SortOrder
   publicReview?: Prisma.SortOrderInput | Prisma.SortOrder
   reviewPlatform?: Prisma.SortOrderInput | Prisma.SortOrder
+  isFavorite?: Prisma.SortOrder
+  quickNotes?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   user?: Prisma.UserOrderByWithRelationInput
@@ -274,6 +292,8 @@ export type LibraryEntryWhereUniqueInput = Prisma.AtLeast<{
   rating?: Prisma.IntNullableFilter<"LibraryEntry"> | number | null
   publicReview?: Prisma.StringNullableFilter<"LibraryEntry"> | string | null
   reviewPlatform?: Prisma.StringNullableFilter<"LibraryEntry"> | string | null
+  isFavorite?: Prisma.BoolFilter<"LibraryEntry"> | boolean
+  quickNotes?: Prisma.StringNullableFilter<"LibraryEntry"> | string | null
   createdAt?: Prisma.DateTimeFilter<"LibraryEntry"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"LibraryEntry"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
@@ -290,6 +310,8 @@ export type LibraryEntryOrderByWithAggregationInput = {
   rating?: Prisma.SortOrderInput | Prisma.SortOrder
   publicReview?: Prisma.SortOrderInput | Prisma.SortOrder
   reviewPlatform?: Prisma.SortOrderInput | Prisma.SortOrder
+  isFavorite?: Prisma.SortOrder
+  quickNotes?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.LibraryEntryCountOrderByAggregateInput
@@ -309,6 +331,8 @@ export type LibraryEntryScalarWhereWithAggregatesInput = {
   rating?: Prisma.IntNullableWithAggregatesFilter<"LibraryEntry"> | number | null
   publicReview?: Prisma.StringNullableWithAggregatesFilter<"LibraryEntry"> | string | null
   reviewPlatform?: Prisma.StringNullableWithAggregatesFilter<"LibraryEntry"> | string | null
+  isFavorite?: Prisma.BoolWithAggregatesFilter<"LibraryEntry"> | boolean
+  quickNotes?: Prisma.StringNullableWithAggregatesFilter<"LibraryEntry"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"LibraryEntry"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"LibraryEntry"> | Date | string
 }
@@ -318,6 +342,8 @@ export type LibraryEntryCreateInput = {
   rating?: number | null
   publicReview?: string | null
   reviewPlatform?: string | null
+  isFavorite?: boolean
+  quickNotes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutLibraryEntriesInput
@@ -334,6 +360,8 @@ export type LibraryEntryUncheckedCreateInput = {
   rating?: number | null
   publicReview?: string | null
   reviewPlatform?: string | null
+  isFavorite?: boolean
+  quickNotes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   playthroughs?: Prisma.PlaythroughUncheckedCreateNestedManyWithoutLibraryEntryInput
@@ -346,6 +374,8 @@ export type LibraryEntryUpdateInput = {
   rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   publicReview?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reviewPlatform?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFavorite?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  quickNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutLibraryEntriesNestedInput
@@ -362,6 +392,8 @@ export type LibraryEntryUncheckedUpdateInput = {
   rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   publicReview?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reviewPlatform?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFavorite?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  quickNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   playthroughs?: Prisma.PlaythroughUncheckedUpdateManyWithoutLibraryEntryNestedInput
@@ -376,6 +408,8 @@ export type LibraryEntryCreateManyInput = {
   rating?: number | null
   publicReview?: string | null
   reviewPlatform?: string | null
+  isFavorite?: boolean
+  quickNotes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -385,6 +419,8 @@ export type LibraryEntryUpdateManyMutationInput = {
   rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   publicReview?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reviewPlatform?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFavorite?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  quickNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -396,6 +432,8 @@ export type LibraryEntryUncheckedUpdateManyInput = {
   rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   publicReview?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reviewPlatform?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFavorite?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  quickNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -422,6 +460,8 @@ export type LibraryEntryCountOrderByAggregateInput = {
   rating?: Prisma.SortOrder
   publicReview?: Prisma.SortOrder
   reviewPlatform?: Prisma.SortOrder
+  isFavorite?: Prisma.SortOrder
+  quickNotes?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -437,6 +477,8 @@ export type LibraryEntryMaxOrderByAggregateInput = {
   rating?: Prisma.SortOrder
   publicReview?: Prisma.SortOrder
   reviewPlatform?: Prisma.SortOrder
+  isFavorite?: Prisma.SortOrder
+  quickNotes?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -448,6 +490,8 @@ export type LibraryEntryMinOrderByAggregateInput = {
   rating?: Prisma.SortOrder
   publicReview?: Prisma.SortOrder
   reviewPlatform?: Prisma.SortOrder
+  isFavorite?: Prisma.SortOrder
+  quickNotes?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -545,6 +589,10 @@ export type LibraryEntryUncheckedUpdateManyWithoutGameNestedInput = {
   deleteMany?: Prisma.LibraryEntryScalarWhereInput | Prisma.LibraryEntryScalarWhereInput[]
 }
 
+export type BoolFieldUpdateOperationsInput = {
+  set?: boolean
+}
+
 export type LibraryEntryCreateNestedOneWithoutPlaythroughsInput = {
   create?: Prisma.XOR<Prisma.LibraryEntryCreateWithoutPlaythroughsInput, Prisma.LibraryEntryUncheckedCreateWithoutPlaythroughsInput>
   connectOrCreate?: Prisma.LibraryEntryCreateOrConnectWithoutPlaythroughsInput
@@ -592,6 +640,8 @@ export type LibraryEntryCreateWithoutUserInput = {
   rating?: number | null
   publicReview?: string | null
   reviewPlatform?: string | null
+  isFavorite?: boolean
+  quickNotes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   game: Prisma.GameCreateNestedOneWithoutLibraryEntriesInput
@@ -606,6 +656,8 @@ export type LibraryEntryUncheckedCreateWithoutUserInput = {
   rating?: number | null
   publicReview?: string | null
   reviewPlatform?: string | null
+  isFavorite?: boolean
+  quickNotes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   playthroughs?: Prisma.PlaythroughUncheckedCreateNestedManyWithoutLibraryEntryInput
@@ -649,6 +701,8 @@ export type LibraryEntryScalarWhereInput = {
   rating?: Prisma.IntNullableFilter<"LibraryEntry"> | number | null
   publicReview?: Prisma.StringNullableFilter<"LibraryEntry"> | string | null
   reviewPlatform?: Prisma.StringNullableFilter<"LibraryEntry"> | string | null
+  isFavorite?: Prisma.BoolFilter<"LibraryEntry"> | boolean
+  quickNotes?: Prisma.StringNullableFilter<"LibraryEntry"> | string | null
   createdAt?: Prisma.DateTimeFilter<"LibraryEntry"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"LibraryEntry"> | Date | string
 }
@@ -658,6 +712,8 @@ export type LibraryEntryCreateWithoutGameInput = {
   rating?: number | null
   publicReview?: string | null
   reviewPlatform?: string | null
+  isFavorite?: boolean
+  quickNotes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutLibraryEntriesInput
@@ -672,6 +728,8 @@ export type LibraryEntryUncheckedCreateWithoutGameInput = {
   rating?: number | null
   publicReview?: string | null
   reviewPlatform?: string | null
+  isFavorite?: boolean
+  quickNotes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   playthroughs?: Prisma.PlaythroughUncheckedCreateNestedManyWithoutLibraryEntryInput
@@ -710,6 +768,8 @@ export type LibraryEntryCreateWithoutPlaythroughsInput = {
   rating?: number | null
   publicReview?: string | null
   reviewPlatform?: string | null
+  isFavorite?: boolean
+  quickNotes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutLibraryEntriesInput
@@ -725,6 +785,8 @@ export type LibraryEntryUncheckedCreateWithoutPlaythroughsInput = {
   rating?: number | null
   publicReview?: string | null
   reviewPlatform?: string | null
+  isFavorite?: boolean
+  quickNotes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   journalEntry?: Prisma.JournalEntryUncheckedCreateNestedOneWithoutLibraryEntryInput
@@ -752,6 +814,8 @@ export type LibraryEntryUpdateWithoutPlaythroughsInput = {
   rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   publicReview?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reviewPlatform?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFavorite?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  quickNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutLibraryEntriesNestedInput
@@ -767,6 +831,8 @@ export type LibraryEntryUncheckedUpdateWithoutPlaythroughsInput = {
   rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   publicReview?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reviewPlatform?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFavorite?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  quickNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   journalEntry?: Prisma.JournalEntryUncheckedUpdateOneWithoutLibraryEntryNestedInput
@@ -778,6 +844,8 @@ export type LibraryEntryCreateWithoutJournalEntryInput = {
   rating?: number | null
   publicReview?: string | null
   reviewPlatform?: string | null
+  isFavorite?: boolean
+  quickNotes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutLibraryEntriesInput
@@ -793,6 +861,8 @@ export type LibraryEntryUncheckedCreateWithoutJournalEntryInput = {
   rating?: number | null
   publicReview?: string | null
   reviewPlatform?: string | null
+  isFavorite?: boolean
+  quickNotes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   playthroughs?: Prisma.PlaythroughUncheckedCreateNestedManyWithoutLibraryEntryInput
@@ -820,6 +890,8 @@ export type LibraryEntryUpdateWithoutJournalEntryInput = {
   rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   publicReview?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reviewPlatform?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFavorite?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  quickNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutLibraryEntriesNestedInput
@@ -835,6 +907,8 @@ export type LibraryEntryUncheckedUpdateWithoutJournalEntryInput = {
   rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   publicReview?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reviewPlatform?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFavorite?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  quickNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   playthroughs?: Prisma.PlaythroughUncheckedUpdateManyWithoutLibraryEntryNestedInput
@@ -846,6 +920,8 @@ export type LibraryEntryCreateWithoutGameCanvasInput = {
   rating?: number | null
   publicReview?: string | null
   reviewPlatform?: string | null
+  isFavorite?: boolean
+  quickNotes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutLibraryEntriesInput
@@ -861,6 +937,8 @@ export type LibraryEntryUncheckedCreateWithoutGameCanvasInput = {
   rating?: number | null
   publicReview?: string | null
   reviewPlatform?: string | null
+  isFavorite?: boolean
+  quickNotes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   playthroughs?: Prisma.PlaythroughUncheckedCreateNestedManyWithoutLibraryEntryInput
@@ -888,6 +966,8 @@ export type LibraryEntryUpdateWithoutGameCanvasInput = {
   rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   publicReview?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reviewPlatform?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFavorite?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  quickNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutLibraryEntriesNestedInput
@@ -903,6 +983,8 @@ export type LibraryEntryUncheckedUpdateWithoutGameCanvasInput = {
   rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   publicReview?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reviewPlatform?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFavorite?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  quickNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   playthroughs?: Prisma.PlaythroughUncheckedUpdateManyWithoutLibraryEntryNestedInput
@@ -915,6 +997,8 @@ export type LibraryEntryCreateManyUserInput = {
   rating?: number | null
   publicReview?: string | null
   reviewPlatform?: string | null
+  isFavorite?: boolean
+  quickNotes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -924,6 +1008,8 @@ export type LibraryEntryUpdateWithoutUserInput = {
   rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   publicReview?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reviewPlatform?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFavorite?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  quickNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   game?: Prisma.GameUpdateOneRequiredWithoutLibraryEntriesNestedInput
@@ -938,6 +1024,8 @@ export type LibraryEntryUncheckedUpdateWithoutUserInput = {
   rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   publicReview?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reviewPlatform?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFavorite?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  quickNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   playthroughs?: Prisma.PlaythroughUncheckedUpdateManyWithoutLibraryEntryNestedInput
@@ -951,6 +1039,8 @@ export type LibraryEntryUncheckedUpdateManyWithoutUserInput = {
   rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   publicReview?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reviewPlatform?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFavorite?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  quickNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -961,6 +1051,8 @@ export type LibraryEntryCreateManyGameInput = {
   rating?: number | null
   publicReview?: string | null
   reviewPlatform?: string | null
+  isFavorite?: boolean
+  quickNotes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -970,6 +1062,8 @@ export type LibraryEntryUpdateWithoutGameInput = {
   rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   publicReview?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reviewPlatform?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFavorite?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  quickNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutLibraryEntriesNestedInput
@@ -984,6 +1078,8 @@ export type LibraryEntryUncheckedUpdateWithoutGameInput = {
   rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   publicReview?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reviewPlatform?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFavorite?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  quickNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   playthroughs?: Prisma.PlaythroughUncheckedUpdateManyWithoutLibraryEntryNestedInput
@@ -997,6 +1093,8 @@ export type LibraryEntryUncheckedUpdateManyWithoutGameInput = {
   rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   publicReview?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reviewPlatform?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFavorite?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  quickNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -1039,6 +1137,8 @@ export type LibraryEntrySelect<ExtArgs extends runtime.Types.Extensions.Internal
   rating?: boolean
   publicReview?: boolean
   reviewPlatform?: boolean
+  isFavorite?: boolean
+  quickNotes?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -1056,6 +1156,8 @@ export type LibraryEntrySelectCreateManyAndReturn<ExtArgs extends runtime.Types.
   rating?: boolean
   publicReview?: boolean
   reviewPlatform?: boolean
+  isFavorite?: boolean
+  quickNotes?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -1069,6 +1171,8 @@ export type LibraryEntrySelectUpdateManyAndReturn<ExtArgs extends runtime.Types.
   rating?: boolean
   publicReview?: boolean
   reviewPlatform?: boolean
+  isFavorite?: boolean
+  quickNotes?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -1082,11 +1186,13 @@ export type LibraryEntrySelectScalar = {
   rating?: boolean
   publicReview?: boolean
   reviewPlatform?: boolean
+  isFavorite?: boolean
+  quickNotes?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type LibraryEntryOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "gameId" | "rating" | "publicReview" | "reviewPlatform" | "createdAt" | "updatedAt", ExtArgs["result"]["libraryEntry"]>
+export type LibraryEntryOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "gameId" | "rating" | "publicReview" | "reviewPlatform" | "isFavorite" | "quickNotes" | "createdAt" | "updatedAt", ExtArgs["result"]["libraryEntry"]>
 export type LibraryEntryInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   game?: boolean | Prisma.GameDefaultArgs<ExtArgs>
@@ -1120,6 +1226,8 @@ export type $LibraryEntryPayload<ExtArgs extends runtime.Types.Extensions.Intern
     rating: number | null
     publicReview: string | null
     reviewPlatform: string | null
+    isFavorite: boolean
+    quickNotes: string | null
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["libraryEntry"]>
@@ -1556,6 +1664,8 @@ export interface LibraryEntryFieldRefs {
   readonly rating: Prisma.FieldRef<"LibraryEntry", 'Int'>
   readonly publicReview: Prisma.FieldRef<"LibraryEntry", 'String'>
   readonly reviewPlatform: Prisma.FieldRef<"LibraryEntry", 'String'>
+  readonly isFavorite: Prisma.FieldRef<"LibraryEntry", 'Boolean'>
+  readonly quickNotes: Prisma.FieldRef<"LibraryEntry", 'String'>
   readonly createdAt: Prisma.FieldRef<"LibraryEntry", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"LibraryEntry", 'DateTime'>
 }

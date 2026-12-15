@@ -4,6 +4,7 @@ import { after } from "next/server"
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
 import { rateLimitError, UNAUTHENTICATED_ERROR } from "@/lib/action-helpers"
+import type { LibraryStatusKey } from "@/lib/game-utils"
 import { mapIGDBGameType, type GameType } from "@/lib/game-types"
 import {
   extractUniqueNames,
@@ -26,7 +27,7 @@ export interface UnifiedLibraryHit {
   coverUrl: string | null
   releaseYear: number | null
   rating: number | null
-  status: "PLAYING" | "COMPLETED" | "ON_HOLD" | "ABANDONED" | "WISH"
+  status: LibraryStatusKey
   platform: string | null
 }
 

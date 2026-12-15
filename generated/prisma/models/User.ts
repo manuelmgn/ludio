@@ -29,6 +29,7 @@ export type UserMinAggregateOutputType = {
   email: string | null
   passwordHash: string | null
   username: string | null
+  displayName: string | null
   avatarUrl: string | null
   bio: string | null
   theme: $Enums.Theme | null
@@ -42,6 +43,7 @@ export type UserMaxAggregateOutputType = {
   email: string | null
   passwordHash: string | null
   username: string | null
+  displayName: string | null
   avatarUrl: string | null
   bio: string | null
   theme: $Enums.Theme | null
@@ -55,6 +57,7 @@ export type UserCountAggregateOutputType = {
   email: number
   passwordHash: number
   username: number
+  displayName: number
   avatarUrl: number
   bio: number
   theme: number
@@ -70,6 +73,7 @@ export type UserMinAggregateInputType = {
   email?: true
   passwordHash?: true
   username?: true
+  displayName?: true
   avatarUrl?: true
   bio?: true
   theme?: true
@@ -83,6 +87,7 @@ export type UserMaxAggregateInputType = {
   email?: true
   passwordHash?: true
   username?: true
+  displayName?: true
   avatarUrl?: true
   bio?: true
   theme?: true
@@ -96,6 +101,7 @@ export type UserCountAggregateInputType = {
   email?: true
   passwordHash?: true
   username?: true
+  displayName?: true
   avatarUrl?: true
   bio?: true
   theme?: true
@@ -182,6 +188,7 @@ export type UserGroupByOutputType = {
   email: string
   passwordHash: string
   username: string
+  displayName: string | null
   avatarUrl: string | null
   bio: string | null
   theme: $Enums.Theme
@@ -216,6 +223,7 @@ export type UserWhereInput = {
   email?: Prisma.StringFilter<"User"> | string
   passwordHash?: Prisma.StringFilter<"User"> | string
   username?: Prisma.StringFilter<"User"> | string
+  displayName?: Prisma.StringNullableFilter<"User"> | string | null
   avatarUrl?: Prisma.StringNullableFilter<"User"> | string | null
   bio?: Prisma.StringNullableFilter<"User"> | string | null
   theme?: Prisma.EnumThemeFilter<"User"> | $Enums.Theme
@@ -236,6 +244,7 @@ export type UserOrderByWithRelationInput = {
   email?: Prisma.SortOrder
   passwordHash?: Prisma.SortOrder
   username?: Prisma.SortOrder
+  displayName?: Prisma.SortOrderInput | Prisma.SortOrder
   avatarUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   bio?: Prisma.SortOrderInput | Prisma.SortOrder
   theme?: Prisma.SortOrder
@@ -259,6 +268,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   OR?: Prisma.UserWhereInput[]
   NOT?: Prisma.UserWhereInput | Prisma.UserWhereInput[]
   passwordHash?: Prisma.StringFilter<"User"> | string
+  displayName?: Prisma.StringNullableFilter<"User"> | string | null
   avatarUrl?: Prisma.StringNullableFilter<"User"> | string | null
   bio?: Prisma.StringNullableFilter<"User"> | string | null
   theme?: Prisma.EnumThemeFilter<"User"> | $Enums.Theme
@@ -279,6 +289,7 @@ export type UserOrderByWithAggregationInput = {
   email?: Prisma.SortOrder
   passwordHash?: Prisma.SortOrder
   username?: Prisma.SortOrder
+  displayName?: Prisma.SortOrderInput | Prisma.SortOrder
   avatarUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   bio?: Prisma.SortOrderInput | Prisma.SortOrder
   theme?: Prisma.SortOrder
@@ -298,6 +309,7 @@ export type UserScalarWhereWithAggregatesInput = {
   email?: Prisma.StringWithAggregatesFilter<"User"> | string
   passwordHash?: Prisma.StringWithAggregatesFilter<"User"> | string
   username?: Prisma.StringWithAggregatesFilter<"User"> | string
+  displayName?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   avatarUrl?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   bio?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   theme?: Prisma.EnumThemeWithAggregatesFilter<"User"> | $Enums.Theme
@@ -311,6 +323,7 @@ export type UserCreateInput = {
   email: string
   passwordHash: string
   username: string
+  displayName?: string | null
   avatarUrl?: string | null
   bio?: string | null
   theme?: $Enums.Theme
@@ -331,6 +344,7 @@ export type UserUncheckedCreateInput = {
   email: string
   passwordHash: string
   username: string
+  displayName?: string | null
   avatarUrl?: string | null
   bio?: string | null
   theme?: $Enums.Theme
@@ -351,6 +365,7 @@ export type UserUpdateInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
@@ -371,6 +386,7 @@ export type UserUncheckedUpdateInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
@@ -391,6 +407,7 @@ export type UserCreateManyInput = {
   email: string
   passwordHash: string
   username: string
+  displayName?: string | null
   avatarUrl?: string | null
   bio?: string | null
   theme?: $Enums.Theme
@@ -404,6 +421,7 @@ export type UserUpdateManyMutationInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
@@ -417,6 +435,7 @@ export type UserUncheckedUpdateManyInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
@@ -430,6 +449,7 @@ export type UserCountOrderByAggregateInput = {
   email?: Prisma.SortOrder
   passwordHash?: Prisma.SortOrder
   username?: Prisma.SortOrder
+  displayName?: Prisma.SortOrder
   avatarUrl?: Prisma.SortOrder
   bio?: Prisma.SortOrder
   theme?: Prisma.SortOrder
@@ -443,6 +463,7 @@ export type UserMaxOrderByAggregateInput = {
   email?: Prisma.SortOrder
   passwordHash?: Prisma.SortOrder
   username?: Prisma.SortOrder
+  displayName?: Prisma.SortOrder
   avatarUrl?: Prisma.SortOrder
   bio?: Prisma.SortOrder
   theme?: Prisma.SortOrder
@@ -456,6 +477,7 @@ export type UserMinOrderByAggregateInput = {
   email?: Prisma.SortOrder
   passwordHash?: Prisma.SortOrder
   username?: Prisma.SortOrder
+  displayName?: Prisma.SortOrder
   avatarUrl?: Prisma.SortOrder
   bio?: Prisma.SortOrder
   theme?: Prisma.SortOrder
@@ -601,6 +623,7 @@ export type UserCreateWithoutFollowingInput = {
   email: string
   passwordHash: string
   username: string
+  displayName?: string | null
   avatarUrl?: string | null
   bio?: string | null
   theme?: $Enums.Theme
@@ -620,6 +643,7 @@ export type UserUncheckedCreateWithoutFollowingInput = {
   email: string
   passwordHash: string
   username: string
+  displayName?: string | null
   avatarUrl?: string | null
   bio?: string | null
   theme?: $Enums.Theme
@@ -644,6 +668,7 @@ export type UserCreateWithoutFollowersInput = {
   email: string
   passwordHash: string
   username: string
+  displayName?: string | null
   avatarUrl?: string | null
   bio?: string | null
   theme?: $Enums.Theme
@@ -663,6 +688,7 @@ export type UserUncheckedCreateWithoutFollowersInput = {
   email: string
   passwordHash: string
   username: string
+  displayName?: string | null
   avatarUrl?: string | null
   bio?: string | null
   theme?: $Enums.Theme
@@ -698,6 +724,7 @@ export type UserUpdateWithoutFollowingInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
@@ -717,6 +744,7 @@ export type UserUncheckedUpdateWithoutFollowingInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
@@ -747,6 +775,7 @@ export type UserUpdateWithoutFollowersInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
@@ -766,6 +795,7 @@ export type UserUncheckedUpdateWithoutFollowersInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
@@ -785,6 +815,7 @@ export type UserCreateWithoutLibraryEntriesInput = {
   email: string
   passwordHash: string
   username: string
+  displayName?: string | null
   avatarUrl?: string | null
   bio?: string | null
   theme?: $Enums.Theme
@@ -804,6 +835,7 @@ export type UserUncheckedCreateWithoutLibraryEntriesInput = {
   email: string
   passwordHash: string
   username: string
+  displayName?: string | null
   avatarUrl?: string | null
   bio?: string | null
   theme?: $Enums.Theme
@@ -839,6 +871,7 @@ export type UserUpdateWithoutLibraryEntriesInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
@@ -858,6 +891,7 @@ export type UserUncheckedUpdateWithoutLibraryEntriesInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
@@ -877,6 +911,7 @@ export type UserCreateWithoutListsInput = {
   email: string
   passwordHash: string
   username: string
+  displayName?: string | null
   avatarUrl?: string | null
   bio?: string | null
   theme?: $Enums.Theme
@@ -896,6 +931,7 @@ export type UserUncheckedCreateWithoutListsInput = {
   email: string
   passwordHash: string
   username: string
+  displayName?: string | null
   avatarUrl?: string | null
   bio?: string | null
   theme?: $Enums.Theme
@@ -931,6 +967,7 @@ export type UserUpdateWithoutListsInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
@@ -950,6 +987,7 @@ export type UserUncheckedUpdateWithoutListsInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
@@ -969,6 +1007,7 @@ export type UserCreateWithoutCustomPlatformsInput = {
   email: string
   passwordHash: string
   username: string
+  displayName?: string | null
   avatarUrl?: string | null
   bio?: string | null
   theme?: $Enums.Theme
@@ -988,6 +1027,7 @@ export type UserUncheckedCreateWithoutCustomPlatformsInput = {
   email: string
   passwordHash: string
   username: string
+  displayName?: string | null
   avatarUrl?: string | null
   bio?: string | null
   theme?: $Enums.Theme
@@ -1023,6 +1063,7 @@ export type UserUpdateWithoutCustomPlatformsInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
@@ -1042,6 +1083,7 @@ export type UserUncheckedUpdateWithoutCustomPlatformsInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
@@ -1061,6 +1103,7 @@ export type UserCreateWithoutStoresInput = {
   email: string
   passwordHash: string
   username: string
+  displayName?: string | null
   avatarUrl?: string | null
   bio?: string | null
   theme?: $Enums.Theme
@@ -1080,6 +1123,7 @@ export type UserUncheckedCreateWithoutStoresInput = {
   email: string
   passwordHash: string
   username: string
+  displayName?: string | null
   avatarUrl?: string | null
   bio?: string | null
   theme?: $Enums.Theme
@@ -1115,6 +1159,7 @@ export type UserUpdateWithoutStoresInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
@@ -1134,6 +1179,7 @@ export type UserUncheckedUpdateWithoutStoresInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
@@ -1153,6 +1199,7 @@ export type UserCreateWithoutPlansInput = {
   email: string
   passwordHash: string
   username: string
+  displayName?: string | null
   avatarUrl?: string | null
   bio?: string | null
   theme?: $Enums.Theme
@@ -1172,6 +1219,7 @@ export type UserUncheckedCreateWithoutPlansInput = {
   email: string
   passwordHash: string
   username: string
+  displayName?: string | null
   avatarUrl?: string | null
   bio?: string | null
   theme?: $Enums.Theme
@@ -1207,6 +1255,7 @@ export type UserUpdateWithoutPlansInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
@@ -1226,6 +1275,7 @@ export type UserUncheckedUpdateWithoutPlansInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   username?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
@@ -1330,6 +1380,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   email?: boolean
   passwordHash?: boolean
   username?: boolean
+  displayName?: boolean
   avatarUrl?: boolean
   bio?: boolean
   theme?: boolean
@@ -1351,6 +1402,7 @@ export type UserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   email?: boolean
   passwordHash?: boolean
   username?: boolean
+  displayName?: boolean
   avatarUrl?: boolean
   bio?: boolean
   theme?: boolean
@@ -1364,6 +1416,7 @@ export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   email?: boolean
   passwordHash?: boolean
   username?: boolean
+  displayName?: boolean
   avatarUrl?: boolean
   bio?: boolean
   theme?: boolean
@@ -1377,6 +1430,7 @@ export type UserSelectScalar = {
   email?: boolean
   passwordHash?: boolean
   username?: boolean
+  displayName?: boolean
   avatarUrl?: boolean
   bio?: boolean
   theme?: boolean
@@ -1385,7 +1439,7 @@ export type UserSelectScalar = {
   updatedAt?: boolean
 }
 
-export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "email" | "passwordHash" | "username" | "avatarUrl" | "bio" | "theme" | "language" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
+export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "email" | "passwordHash" | "username" | "displayName" | "avatarUrl" | "bio" | "theme" | "language" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   followers?: boolean | Prisma.User$followersArgs<ExtArgs>
   following?: boolean | Prisma.User$followingArgs<ExtArgs>
@@ -1415,6 +1469,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     email: string
     passwordHash: string
     username: string
+    displayName: string | null
     avatarUrl: string | null
     bio: string | null
     theme: $Enums.Theme
@@ -1855,6 +1910,7 @@ export interface UserFieldRefs {
   readonly email: Prisma.FieldRef<"User", 'String'>
   readonly passwordHash: Prisma.FieldRef<"User", 'String'>
   readonly username: Prisma.FieldRef<"User", 'String'>
+  readonly displayName: Prisma.FieldRef<"User", 'String'>
   readonly avatarUrl: Prisma.FieldRef<"User", 'String'>
   readonly bio: Prisma.FieldRef<"User", 'String'>
   readonly theme: Prisma.FieldRef<"User", 'Theme'>

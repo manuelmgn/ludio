@@ -86,3 +86,38 @@ describe("sort helpers", () => {
     expect(sortByNameAlphabetically(items).map((i) => i.name)).toEqual(["Amazon", "Steam"])
   })
 })
+
+describe("status taxonomy & derived values", () => {
+  it("keeps Desexado last and every status has metadata", async () => {
+    const { STATUS_ORDER, LIBRARY_STATUS_META } = await import("./game-utils")
+    expect(STATUS_ORDER[STATUS_ORDER.length - 1]).toBe("WISH")
+    for (const key of STATUS_ORDER) expect(LIBRARY_STATUS_META[key].label).toBeTruthy()
+  })
+
+  it("derives effective status", async () => {
+    const { getEffectiveStatus } = await import("./game-utils")
+    expect(getEffectiveStatus([])).toBe("WISH")
+    expect(getEffectiveStatus([{ status: "CASUAL" }])).toBe("CASUAL")
+  })
+
+  it("averages playthrough ratings with legacy fallback", async () => {
+    const { computeAverageRating } = await import("./game-utils")
+    expect(computeAverageRating([{ rating: 5 }, { rating: 4 }, { rating: null }])).toBe(4.5)
+    expect(computeAverageRating([{ rating: null }])).toBeNull()
+    expect(computeAverageRating([], 3)).toBe(3)
+  })
+
+  it("computes inclusive duration only for full dates", async () => {
+    const { computeDurationDays } = await import("./game-utils")
+    expect(computeDurationDays("2023-05-12", "2023-05-12")).toBe(1)
+    expect(computeDurationDays("2023-05-12", "2023-06-12")).toBe(32)
+    expect(computeDurationDays("2023", "2023-06-12")).toBeNull()
+  })
+
+  it("formats dates in long and compact forms", async () => {
+    const { formatDisplayDate } = await import("./game-utils")
+    expect(formatDisplayDate("2023-05-12")).toBe("12 mai 2023")
+    expect(formatDisplayDate("2023-05-12", true)).toBe("12/05/2023")
+    expect(formatDisplayDate("2023")).toBe("2023")
+  })
+})

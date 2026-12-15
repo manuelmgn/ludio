@@ -22,6 +22,7 @@ export const getAuthenticatedUser = cache(async () => {
     select: {
       id: true,
       username: true,
+      displayName: true,
       email: true,
       avatarUrl: true,
       theme: true,
