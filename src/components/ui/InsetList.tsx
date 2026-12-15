@@ -1,6 +1,7 @@
 "use client"
 
 import React, { useId, useState } from "react"
+import Link from "next/link"
 import { ChevronDown, ChevronRight } from "lucide-react"
 import { cn } from "./GlassPanel"
 
@@ -29,21 +30,45 @@ interface InsetRowProps {
   icon?: React.ReactNode
   /** Makes the whole row clickable and shows a trailing chevron. */
   onClick?: () => void
+  /** Renders the row as a Next.js Link with a trailing chevron. */
+  href?: string
+  transitionTypes?: string[]
   children?: React.ReactNode
   className?: string
 }
 
-/** Label/value row; becomes a button with a chevron when `onClick` is provided. */
-export function InsetRow({ label, value, icon, onClick, children, className }: InsetRowProps) {
+/** Label/value row; becomes a button/link with a chevron when `onClick` or `href` is provided. */
+export function InsetRow({
+  label,
+  value,
+  icon,
+  onClick,
+  href,
+  transitionTypes,
+  children,
+  className,
+}: InsetRowProps) {
+  const interactive = Boolean(onClick || href)
   const content = (
     <>
       {icon && <span className="shrink-0 text-muted">{icon}</span>}
       {label && <span className="text-sm text-muted shrink-0">{label}</span>}
       <span className="flex-1 min-w-0 text-sm text-foreground text-right">{value ?? children}</span>
-      {onClick && <ChevronRight className="w-4 h-4 text-label-tertiary shrink-0" aria-hidden="true" />}
+      {interactive && <ChevronRight className="w-4 h-4 text-label-tertiary shrink-0" aria-hidden="true" />}
     </>
   )
   const base = "flex items-center gap-3 px-4 py-3 min-h-[44px] w-full text-left"
+  if (href) {
+    return (
+      <Link
+        href={href}
+        transitionTypes={transitionTypes}
+        className={cn(base, "cursor-pointer hover:bg-fill-tertiary transition-colors", className)}
+      >
+        {content}
+      </Link>
+    )
+  }
   return onClick ? (
     <button
       type="button"

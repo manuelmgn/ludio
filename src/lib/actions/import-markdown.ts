@@ -1,0 +1,424 @@
+"use server"
+
+import { revalidatePath } from "next/cache"
+import type { OwnershipStatus, PlaythroughStatus } from "@generated/prisma/enums"
+import { prisma } from "@/lib/prisma"
+import { rateLimitError, requireActionUser } from "@/lib/action-helpers"
+import { rateLimit } from "@/lib/rate-limit"
+import { revalidateSettingsPaths } from "@/lib/revalidate"
+import { searchGames, type SearchGameItem } from "@/lib/api/games"
+import { STANDARD_PLATFORMS } from "@/lib/game-utils"
+import { normalizeText } from "@/lib/search-scoring"
+import {
+  isOwnershipStatus,
+  isPlaythroughStatus,
+  MAX_ENTITY_NAME_LENGTH,
+  normalizePartialDateString,
+  normalizePrice,
+  normalizeRating,
+  normalizeTextInput,
+} from "@/lib/validation"
+import type { ParsedPlaythrough } from "@/lib/importers/markdown-importer"
+
+export interface ImportIGDBCandidate {
+  id: string
+  title: string
+  coverUrl: string | null
+  releaseYear: number | null
+  firstReleaseDate: string | null
+}
+
+export type IGDBMatchConfidence = "matched" | "uncertain" | "not_found"
+
+export interface IGDBBatchMatchItem {
+  key: string
+  confidence: IGDBMatchConfidence
+  selected: ImportIGDBCandidate | null
+  candidates: ImportIGDBCandidate[]
+  alreadyInLibrary: boolean
+}
+
+export interface StagingImportGame {
+  filename: string
+  title: string
+  igdbGame: ImportIGDBCandidate | null
+  ownership: OwnershipStatus | null
+  isFavorite: boolean
+  quickNotes: string
+  playthroughs: ParsedPlaythrough[]
+}
+
+const STANDARD_PLATFORM_SET = new Set(STANDARD_PLATFORMS.map((p) => p.toLowerCase()))
+
+function slugId(prefix: string, title: string): string {
+  const slug = title
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60)
+  return `${prefix}-${slug || "game"}`
+}
+
+function sanitizeHttpsUrl(url?: string | null): string | null {
+  if (typeof url !== "string") return null
+  const trimmed = url.trim()
+  if (!trimmed || trimmed.length > 1000) return null
+  return trimmed.startsWith("https://") ? trimmed : null
+}
+
+function toCandidate(item: SearchGameItem): ImportIGDBCandidate {
+  return {
+    id: item.id,
+    title: item.title,
+    coverUrl: item.coverUrl,
+    releaseYear: item.releaseYear,
+    firstReleaseDate: item.firstReleaseDate,
+  }
+}
+
+function classifyMatch(
+  searchQuery: string,
+  results: SearchGameItem[]
+): { confidence: IGDBMatchConfidence; selected: ImportIGDBCandidate | null; candidates: ImportIGDBCandidate[] } {
+  const candidates = results.slice(0, 6).map(toCandidate)
+  if (candidates.length === 0) {
+    return { confidence: "not_found", selected: null, candidates: [] }
+  }
+
+  const normQuery = normalizeText(searchQuery)
+  const exactMatches = candidates.filter((c) => normalizeText(c.title) === normQuery)
+
+  if (exactMatches.length === 1) {
+    return { confidence: "matched", selected: exactMatches[0], candidates }
+  }
+  if (exactMatches.length > 1) {
+    // Multiple exact title matches (e.g. remakes) -> pick top-scored but mark uncertain
+    return { confidence: "uncertain", selected: exactMatches[0], candidates }
+  }
+
+  // Also check alphanumeric-only match (handles punctuation differences like "Assassin's" vs "Assassins" or ":")
+  const alnum = (s: string) => normalizeText(s).replace(/[^a-z0-9]/g, "")
+  const alnumQuery = alnum(searchQuery)
+  const alnumMatches = candidates.filter((c) => alnum(c.title) === alnumQuery)
+  if (alnumMatches.length === 1) {
+    return { confidence: "matched", selected: alnumMatches[0], candidates }
+  }
+
+  // Otherwise keep top candidate as suggestion, but mark uncertain so user confirms
+  return { confidence: "uncertain", selected: null, candidates }
+}
+
+/**
+ * Matches a batch of up to 10 parsed markdown games against IGDB.
+ * Uses small concurrency to respect IGDB API rate limits.
+ */
+export async function matchMarkdownGamesWithIGDB(
+  queries: { key: string; searchQuery: string }[]
+): Promise<{ success: true; results: IGDBBatchMatchItem[] } | { success: false; error: string }> {
+  try {
+    const authResult = await requireActionUser()
+    if (!authResult.ok) return { success: false, error: authResult.error }
+    const userId = authResult.user.id
+
+    const limitResult = await rateLimit(`import-igdb:${userId}`, 30, 60_000)
+    if (!limitResult.allowed) {
+      return { success: false, error: rateLimitError(limitResult.retryAfterSeconds).error }
+    }
+
+    if (!Array.isArray(queries) || queries.length === 0 || queries.length > 12) {
+      return { success: false, error: "Lote de busca non válido." }
+    }
+
+    // Fetch existing user library game IDs once for this batch
+    const userEntries = await prisma.libraryEntry.findMany({
+      where: { userId },
+      select: { gameId: true },
+    })
+    const ownedIds = new Set(userEntries.map((e) => e.gameId))
+
+    const results: IGDBBatchMatchItem[] = []
+    const CONCURRENCY = 2
+
+    for (let i = 0; i < queries.length; i += CONCURRENCY) {
+      const slice = queries.slice(i, i + CONCURRENCY)
+      const batch = await Promise.all(
+        slice.map(async ({ key, searchQuery }): Promise<IGDBBatchMatchItem> => {
+          const clean = searchQuery.trim()
+          if (clean.length < 2) {
+            return { key, confidence: "not_found", selected: null, candidates: [], alreadyInLibrary: false }
+          }
+          const res = await searchGames(clean)
+          if (!res.success) {
+            return { key, confidence: "not_found", selected: null, candidates: [], alreadyInLibrary: false }
+          }
+          const classified = classifyMatch(clean, res.data)
+          const alreadyInLibrary = classified.selected ? ownedIds.has(classified.selected.id) : false
+          return {
+            key,
+            ...classified,
+            alreadyInLibrary,
+          }
+        })
+      )
+      results.push(...batch)
+    }
+
+    return { success: true, results }
+  } catch (error) {
+    console.error("[matchMarkdownGamesWithIGDB] Error:", error)
+    return { success: false, error: "Erro ao buscar coincidencias en IGDB." }
+  }
+}
+
+/** Manual IGDB search for resolving uncertain/unmatched games in the Limbo UI. */
+export async function searchIGDBForImport(
+  query: string
+): Promise<{ success: true; candidates: ImportIGDBCandidate[] } | { success: false; error: string }> {
+  try {
+    const authResult = await requireActionUser()
+    if (!authResult.ok) return { success: false, error: authResult.error }
+
+    const limitResult = await rateLimit(`import-igdb-search:${authResult.user.id}`, 40, 60_000)
+    if (!limitResult.allowed) {
+      return { success: false, error: rateLimitError(limitResult.retryAfterSeconds).error }
+    }
+
+    const trimmed = query.trim()
+    if (trimmed.length < 2) return { success: true, candidates: [] }
+
+    const res = await searchGames(trimmed)
+    if (!res.success) return { success: false, error: res.error }
+
+    return { success: true, candidates: res.data.slice(0, 6).map(toCandidate) }
+  } catch (error) {
+    console.error("[searchIGDBForImport] Error:", error)
+    return { success: false, error: "Erro ao buscar en IGDB." }
+  }
+}
+
+/**
+ * Imports a batch of reviewed staging games (max 25 per batch) into the user's library.
+ * Multiple staging files pointing to the same game ID are merged into one LibraryEntry
+ * with all their playthroughs preserved.
+ */
+export async function importStagingGames(items: StagingImportGame[]): Promise<
+  | {
+      success: true
+      summary: {
+        importedGames: number
+        mergedGames: number
+        skippedGames: number
+        importedPlaythroughs: number
+      }
+    }
+  | { success: false; error: string }
+> {
+  try {
+    const authResult = await requireActionUser()
+    if (!authResult.ok) return { success: false, error: authResult.error }
+    const userId = authResult.user.id
+
+    const limitResult = await rateLimit(`import:${userId}`, 15, 60_000)
+    if (!limitResult.allowed) {
+      return { success: false, error: rateLimitError(limitResult.retryAfterSeconds).error }
+    }
+
+    if (!Array.isArray(items) || items.length === 0 || items.length > 25) {
+      return { success: false, error: "Envía entre 1 e 25 xogos por lote." }
+    }
+
+    let importedGames = 0
+    let mergedGames = 0
+    let skippedGames = 0
+    let importedPlaythroughs = 0
+
+    await prisma.$transaction(async (tx) => {
+      const storeCache = new Map<string, string>()
+      const planCache = new Map<string, string>()
+      const customPlatformCache = new Set<string>()
+
+      const existingCustomPlatforms = await tx.customPlatform.findMany({
+        where: { userId },
+        select: { name: true },
+      })
+      for (const cp of existingCustomPlatforms) {
+        customPlatformCache.add(cp.name.toLowerCase())
+      }
+
+      const ensureCustomPlatform = async (platform: string) => {
+        const key = platform.toLowerCase()
+        if (STANDARD_PLATFORM_SET.has(key) || customPlatformCache.has(key)) return
+        await tx.customPlatform.create({ data: { name: platform, userId } })
+        customPlatformCache.add(key)
+      }
+
+      const resolveStoreId = async (name?: string | null): Promise<string | null> => {
+        const clean = normalizeTextInput(name, MAX_ENTITY_NAME_LENGTH)
+        if (!clean) return null
+        const key = clean.toLowerCase()
+        if (storeCache.has(key)) return storeCache.get(key)!
+        const existing = await tx.store.findFirst({
+          where: { name: { equals: clean, mode: "insensitive" }, OR: [{ isDefault: true }, { userId }] },
+          select: { id: true },
+        })
+        if (existing) {
+          storeCache.set(key, existing.id)
+          return existing.id
+        }
+        const created = await tx.store.create({ data: { name: clean, isDefault: false, userId }, select: { id: true } })
+        storeCache.set(key, created.id)
+        return created.id
+      }
+
+      const resolvePlanId = async (name?: string | null): Promise<string | null> => {
+        const clean = normalizeTextInput(name, MAX_ENTITY_NAME_LENGTH)
+        if (!clean) return null
+        const key = clean.toLowerCase()
+        if (planCache.has(key)) return planCache.get(key)!
+        const existing = await tx.plan.findFirst({
+          where: { name: { equals: clean, mode: "insensitive" }, OR: [{ isDefault: true }, { userId }] },
+          select: { id: true },
+        })
+        if (existing) {
+          planCache.set(key, existing.id)
+          return existing.id
+        }
+        const created = await tx.plan.create({ data: { name: clean, isDefault: false, userId }, select: { id: true } })
+        planCache.set(key, created.id)
+        return created.id
+      }
+
+      // Track entries created in THIS batch so 2 files for the same IGDB game merge cleanly
+      const batchEntryIds = new Map<string, string>()
+
+      for (const item of items) {
+        const rawTitle = normalizeTextInput(item.igdbGame?.title || item.title, 200)
+        if (!rawTitle) continue
+
+        let gameId: string
+        if (item.igdbGame?.id) {
+          gameId = item.igdbGame.id
+          const parsedRelease =
+            item.igdbGame.firstReleaseDate && !Number.isNaN(Date.parse(item.igdbGame.firstReleaseDate))
+              ? new Date(item.igdbGame.firstReleaseDate)
+              : null
+
+          await tx.game.upsert({
+            where: { id: gameId },
+            create: {
+              id: gameId,
+              title: rawTitle,
+              coverUrl: sanitizeHttpsUrl(item.igdbGame.coverUrl),
+              firstReleaseDate: parsedRelease,
+            },
+            update: {},
+          })
+        } else {
+          const matchedGame = await tx.game.findFirst({
+            where: { title: { equals: rawTitle, mode: "insensitive" } },
+            select: { id: true },
+          })
+          gameId = matchedGame?.id ?? slugId("md", rawTitle)
+          if (!matchedGame) {
+            await tx.game.upsert({
+              where: { id: gameId },
+              create: { id: gameId, title: rawTitle },
+              update: {},
+            })
+          }
+        }
+
+        const quickNotes = normalizeTextInput(item.quickNotes, 40_000)
+        const ownership: OwnershipStatus | null = isOwnershipStatus(item.ownership) ? item.ownership : null
+
+        let entryId = batchEntryIds.get(gameId)
+        if (entryId) {
+          // Same game appeared in another file of this batch -> merge notes/favorite/ownership and append playthroughs
+          const current = await tx.libraryEntry.findUnique({
+            where: { id: entryId },
+            select: { quickNotes: true, isFavorite: true, ownership: true },
+          })
+          const mergedNotes = [current?.quickNotes, quickNotes].filter(Boolean).join("\n\n---\n\n") || null
+          await tx.libraryEntry.update({
+            where: { id: entryId },
+            data: {
+              isFavorite: Boolean(current?.isFavorite || item.isFavorite),
+              ownership: current?.ownership ?? ownership,
+              quickNotes: mergedNotes?.slice(0, 40_000) ?? null,
+            },
+          })
+          mergedGames++
+        } else {
+          const existingEntry = await tx.libraryEntry.findUnique({
+            where: { userId_gameId: { userId, gameId } },
+            select: { id: true },
+          })
+          if (existingEntry) {
+            skippedGames++
+            continue
+          }
+
+          const createdEntry = await tx.libraryEntry.create({
+            data: {
+              userId,
+              gameId,
+              ownership,
+              isFavorite: Boolean(item.isFavorite),
+              quickNotes,
+            },
+            select: { id: true },
+          })
+          entryId = createdEntry.id
+          batchEntryIds.set(gameId, entryId)
+          importedGames++
+        }
+
+        for (const pt of item.playthroughs ?? []) {
+          if (pt.status === "WISH") continue
+          const status: PlaythroughStatus = isPlaythroughStatus(pt.status) ? pt.status : "NOT_STARTED"
+          const platform = normalizeTextInput(pt.platform, MAX_ENTITY_NAME_LENGTH) || "PC"
+          await ensureCustomPlatform(platform)
+
+          const includedInPlan = Boolean(pt.includedInPlan)
+          const purchaseStoreId = includedInPlan ? null : await resolveStoreId(pt.storeName)
+          const saleStoreId = includedInPlan ? null : await resolveStoreId(pt.saleStoreName)
+          const planId = includedInPlan ? await resolvePlanId(pt.planName) : null
+
+          await tx.playthrough.create({
+            data: {
+              libraryEntryId: entryId,
+              status,
+              platform,
+              startDate: normalizePartialDateString(pt.startDate),
+              endDate: normalizePartialDateString(pt.endDate),
+              purchaseDate: includedInPlan ? null : normalizePartialDateString(pt.purchaseDate),
+              rating: normalizeRating(pt.rating),
+              review: normalizeTextInput(pt.review, 20_000),
+              purchasePrice: includedInPlan ? null : normalizePrice(pt.purchasePrice),
+              purchaseStoreId,
+              salePrice: includedInPlan ? null : normalizePrice(pt.salePrice),
+              saleStoreId,
+              includedInPlan,
+              planId,
+            },
+          })
+          importedPlaythroughs++
+        }
+      }
+    })
+
+    revalidateSettingsPaths(userId, { includeLibrary: true })
+    revalidatePath("/")
+    revalidatePath("/stats")
+
+    return {
+      success: true,
+      summary: { importedGames, mergedGames, skippedGames, importedPlaythroughs },
+    }
+  } catch (error) {
+    console.error("[importStagingGames] Error:", error)
+    return { success: false, error: "Erro ao importar os xogos seleccionados." }
+  }
+}

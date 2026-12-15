@@ -14,8 +14,7 @@ import {
   normalizeRating,
   normalizeTextInput,
 } from "@/lib/validation"
-import type { ParsedMarkdownGame } from "@/lib/importers/markdown-importer"
-import type { OwnershipStatus, PlaythroughStatus } from "@generated/prisma/enums"
+import type { PlaythroughStatus } from "@generated/prisma/enums"
 
 // Default stores/plans are provisioned exclusively by `prisma/seed.ts`
 // (run via `npm run db:seed` locally or the dex-init container in Docker).
@@ -658,105 +657,5 @@ export async function importUserBackup(jsonString: string) {
   } catch (error) {
     console.error("[importUserBackup] Error:", error)
     return { success: false, error: "Erro ao importar a copia de seguridade." }
-  }
-}
-
-export async function importMarkdownGames(items: ParsedMarkdownGame[]) {
-  try {
-    const authResult = await requireActionUser()
-    if (!authResult.ok) return { success: false, error: authResult.error }
-    const userId = authResult.user.id
-
-    const limitResult = await rateLimit(`import:${userId}`, 5, 60_000)
-    if (!limitResult.allowed) {
-      return { success: false, error: rateLimitError(limitResult.retryAfterSeconds).error }
-    }
-
-    if (!Array.isArray(items) || items.length === 0 || items.length > 500) {
-      return { success: false, error: "Selecciona entre 1 e 500 arquivos .md." }
-    }
-
-    let importedGames = 0
-    let skippedGames = 0
-
-    await prisma.$transaction(async (tx) => {
-      for (const item of items) {
-        const title = normalizeTextInput(item.title, 200)
-        if (!title) continue
-
-        // Reuse an existing catalog game by exact case-insensitive title if present
-        const matchedGame = await tx.game.findFirst({
-          where: { title: { equals: title, mode: "insensitive" } },
-          select: { id: true },
-        })
-        const gameId = matchedGame?.id ?? slugId("md", title)
-
-        if (!matchedGame) {
-          await tx.game.upsert({
-            where: { id: gameId },
-            create: { id: gameId, title },
-            update: {},
-          })
-        }
-
-        const existingEntry = await tx.libraryEntry.findUnique({
-          where: { userId_gameId: { userId, gameId } },
-          select: { id: true },
-        })
-        if (existingEntry) {
-          skippedGames++
-          continue
-        }
-
-        const entry = await tx.libraryEntry.create({
-          data: {
-            userId,
-            gameId,
-            isFavorite: Boolean(item.isFavorite),
-            quickNotes: normalizeTextInput(item.notes, 40_000),
-          },
-          select: { id: true },
-        })
-        importedGames++
-
-        if (item.status !== "WISH") {
-          let purchaseStoreId: string | null = null
-          const cleanStore = normalizeTextInput(item.storeName, MAX_ENTITY_NAME_LENGTH)
-          if (cleanStore) {
-            const store = await tx.store.findFirst({
-              where: {
-                name: { equals: cleanStore, mode: "insensitive" },
-                OR: [{ isDefault: true }, { userId }],
-              },
-              select: { id: true },
-            })
-            purchaseStoreId = store
-              ? store.id
-              : (await tx.store.create({ data: { name: cleanStore, isDefault: false, userId }, select: { id: true } })).id
-          }
-
-          await tx.playthrough.create({
-            data: {
-              libraryEntryId: entry.id,
-              status: isPlaythroughStatus(item.status) ? item.status : "NOT_STARTED",
-              platform: normalizeTextInput(item.platform, MAX_ENTITY_NAME_LENGTH) || "PC",
-              startDate: normalizePartialDateString(item.startDate),
-              endDate: normalizePartialDateString(item.endDate),
-              rating: normalizeRating(item.rating),
-              purchasePrice: normalizePrice(item.purchasePrice),
-              purchaseStoreId,
-            },
-          })
-        }
-      }
-    })
-
-    revalidateSettingsPaths(userId, { includeLibrary: true })
-    revalidatePath("/")
-    revalidatePath("/stats")
-    return { success: true, summary: { importedGames, skippedGames } }
-  } catch (error) {
-    console.error("[importMarkdownGames] Error:", error)
-    return { success: false, error: "Erro ao importar os arquivos Markdown." }
   }
 }
