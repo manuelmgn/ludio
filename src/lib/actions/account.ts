@@ -7,10 +7,12 @@ import { rateLimitError } from "@/lib/action-helpers"
 import { getAuthenticatedUser } from "@/lib/auth-user"
 import { isPrismaUniqueConstraintError, prisma } from "@/lib/prisma"
 import { rateLimit } from "@/lib/rate-limit"
+import { deleteLocalUpload, uploadImage } from "@/lib/storage"
 import {
   isValidUsername,
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
+  normalizeTextInput,
 } from "@/lib/validation"
 
 export type AccountErrorCode =
@@ -265,5 +267,92 @@ export async function updatePassword(
       errorCode: "UNKNOWN",
       error: "Ocorreu un erro ao actualizar o contrasinal.",
     }
+  }
+}
+
+export async function updateProfile(
+  displayName: string
+): Promise<AccountActionResult<{ displayName: string | null }>> {
+  try {
+    const user = await getAuthenticatedUser()
+    if (!user) {
+      return { success: false, errorCode: "UNAUTHENTICATED", error: "Debes iniciar sesión." }
+    }
+
+    const normalized = normalizeTextInput(displayName, 50)
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { displayName: normalized },
+    })
+
+    revalidatePath("/")
+    revalidatePath("/settings")
+    return { success: true, data: { displayName: normalized } }
+  } catch (error) {
+    console.error("[account] updateProfile error:", error)
+    return { success: false, errorCode: "UNKNOWN", error: "Non se puido actualizar o perfil." }
+  }
+}
+
+export async function uploadAvatar(
+  formData: FormData
+): Promise<AccountActionResult<{ avatarUrl: string }>> {
+  let uploadedUrl: string | null = null
+  try {
+    const user = await getAuthenticatedUser()
+    if (!user) {
+      return { success: false, errorCode: "UNAUTHENTICATED", error: "Debes iniciar sesión." }
+    }
+
+    const limitResult = await rateLimit(`avatar:${user.id}`, 10, 60_000)
+    if (!limitResult.allowed) {
+      return { success: false, ...rateLimitError(limitResult.retryAfterSeconds) }
+    }
+
+    const file = formData.get("file") as File | null
+    if (!file || file.size === 0) {
+      return { success: false, errorCode: "UNKNOWN", error: "Non se atopou ningunha imaxe." }
+    }
+
+    uploadedUrl = await uploadImage(file)
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { avatarUrl: uploadedUrl },
+    })
+    if (user.avatarUrl) {
+      await deleteLocalUpload(user.avatarUrl)
+    }
+
+    revalidatePath("/")
+    revalidatePath("/settings")
+    return { success: true, data: { avatarUrl: uploadedUrl } }
+  } catch (error) {
+    console.error("[account] uploadAvatar error:", error)
+    await deleteLocalUpload(uploadedUrl)
+    return { success: false, errorCode: "UNKNOWN", error: "Non se puido subir o avatar." }
+  }
+}
+
+export async function removeAvatar(): Promise<AccountActionResult> {
+  try {
+    const user = await getAuthenticatedUser()
+    if (!user) {
+      return { success: false, errorCode: "UNAUTHENTICATED", error: "Debes iniciar sesión." }
+    }
+
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { avatarUrl: null },
+    })
+    if (user.avatarUrl) {
+      await deleteLocalUpload(user.avatarUrl)
+    }
+
+    revalidatePath("/")
+    revalidatePath("/settings")
+    return { success: true }
+  } catch (error) {
+    console.error("[account] removeAvatar error:", error)
+    return { success: false, errorCode: "UNKNOWN", error: "Non se puido eliminar o avatar." }
   }
 }

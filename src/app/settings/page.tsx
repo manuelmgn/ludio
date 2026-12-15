@@ -10,7 +10,12 @@ export default async function SettingsPage() {
 
   return (
     <SettingsClient
-      initialAccount={{ username: user.username, email: user.email }}
+      initialProfile={{
+        username: user.username,
+        displayName: user.displayName ?? "",
+        email: user.email,
+        avatarUrl: user.avatarUrl ?? null,
+      }}
       initialPlatforms={customPlatforms}
       initialStores={stores}
       initialPlans={plans}

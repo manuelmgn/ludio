@@ -18,7 +18,7 @@ export default function OfflinePage() {
       >
         <BrandLogo size="sm" />
 
-        <span className="w-14 h-14 rounded-2xl bg-primary/15 border border-primary/35 flex items-center justify-center text-primary-hover shadow-[0_0_28px_rgba(168,85,247,0.3)]">
+        <span className="w-14 h-14 rounded-2xl bg-primary-tint border border-primary-border flex items-center justify-center text-primary-text">
           <WifiOff className="w-7 h-7" aria-hidden="true" />
         </span>
 

@@ -1,466 +1,517 @@
 "use client"
 
 import { useState, useTransition } from "react"
+import { useRouter } from "next/navigation"
+import { signOut } from "next-auth/react"
 import {
-  Settings,
-  Globe,
-  Gamepad2,
-  Store,
-  Layers,
-  Download,
   Check,
+  Download,
+  FileSpreadsheet,
+  FileText,
+  Globe,
+  Loader2,
+  LogOut,
   Smartphone,
-  CheckCircle2,
+  Upload,
 } from "lucide-react"
-import { IosInstallSteps, getInstallOutcomeMessageKey } from "@/components/pwa/IosInstallSteps"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { usePwa } from "@/contexts/PwaContext"
 import { useTransientMessage } from "@/hooks/useTransientMessage"
-import { GlassPanel } from "@/components/ui/GlassPanel"
-import { Button } from "@/components/ui/Button"
-import { PageContainer, PageHeader } from "@/components/ui/PageShell"
-import { SettingsAccountSection } from "./SettingsAccountSection"
-import { SettingsTagSection } from "./SettingsTagSection"
-import { sortByNameAlphabetically } from "@/lib/game-utils"
 import {
   addCustomPlatform,
-  deleteCustomPlatform,
-  addStore,
-  deleteStore,
   addPlan,
+  addStore,
+  deleteCustomPlatform,
   deletePlan,
+  deleteStore,
+  exportUserCsv,
   exportUserData,
+  importMarkdownGames,
+  importUserBackup,
 } from "@/lib/actions/settings"
-
-export interface SettingsPlatformItem {
-  id: string
-  name: string
-}
-
-export interface SettingsCatalogItem {
-  id: string
-  name: string
-  isDefault: boolean
-}
+import { removeAvatar, updateProfile, uploadAvatar } from "@/lib/actions/account"
+import { parseMarkdownGameFile, type ParsedMarkdownGame } from "@/lib/importers/markdown-importer"
+import { PageContainer } from "@/components/ui/PageShell"
+import { SectionHeader } from "@/components/ui/SectionHeader"
+import { InsetExpandableRow, InsetList, InsetRow } from "@/components/ui/InsetList"
+import { Avatar } from "@/components/ui/Avatar"
+import { Input } from "@/components/ui/Input"
+import { Button } from "@/components/ui/Button"
+import { FileInput } from "@/components/ui/FileInput"
+import { AlertBanner } from "@/components/ui/AlertBanner"
+import { Modal } from "@/components/ui/Modal"
+import { SegmentedControl } from "@/components/ui/SegmentedControl"
+import { StatusBadge } from "@/components/ui/StatusBadge"
+import { IosInstallSteps, getInstallOutcomeMessageKey } from "@/components/pwa/IosInstallSteps"
+import { SettingsAccountSection } from "./SettingsAccountSection"
+import { TagManagerSection, type TagManagerItem } from "./TagManagerSection"
 
 interface SettingsClientProps {
-  initialAccount: {
+  initialProfile: {
     username: string
+    displayName: string
     email: string
+    avatarUrl: string | null
   }
-  initialPlatforms: SettingsPlatformItem[]
-  initialStores: SettingsCatalogItem[]
-  initialPlans: SettingsCatalogItem[]
+  initialPlatforms: TagManagerItem[]
+  initialStores: TagManagerItem[]
+  initialPlans: TagManagerItem[]
+}
+
+function downloadBlob(content: string, filename: string, mime: string) {
+  const blob = new Blob([content], { type: mime })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement("a")
+  a.href = url
+  a.download = filename
+  a.click()
+  URL.revokeObjectURL(url)
 }
 
 export function SettingsClient({
-  initialAccount,
+  initialProfile,
   initialPlatforms,
   initialStores,
   initialPlans,
 }: SettingsClientProps) {
   const { language, setLanguage, t } = useLanguage()
-  const {
-    isStandalone,
-    canInstallPrompt,
-    isIOSInstallable,
-    isInstalling,
-    triggerInstall,
-  } = usePwa()
+  const { isStandalone, canInstallPrompt, isIOSInstallable, isInstalling, triggerInstall } = usePwa()
+  const router = useRouter()
+
+  // Profile state
+  const [displayName, setDisplayName] = useState(initialProfile.displayName)
+  const [savedDisplayName, setSavedDisplayName] = useState(initialProfile.displayName)
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(initialProfile.avatarUrl)
+  const [isProfilePending, startProfileTransition] = useTransition()
+  const [profileNotice, showProfileNotice, clearProfileNotice] =
+    useTransientMessage<{ type: "success" | "error"; text: string }>(4000)
+
+  // PWA feedback
   const [pwaFeedback, setPwaFeedback] = useState<string | null>(null)
-  const [platformName, setPlatformName] = useState("")
-  const [platforms, setPlatforms] = useState<SettingsPlatformItem[]>(initialPlatforms)
-  const [isPending, startTransition] = useTransition()
-  const [deletingId, setDeletingId] = useState<string | null>(null)
-  const [message, showMessage, clearMessage] =
-    useTransientMessage<{ type: "success" | "error"; text: string }>(3000)
 
-  const [storeName, setStoreName] = useState("")
-  const [storesList, setStoresList] = useState<SettingsCatalogItem[]>(initialStores)
-  const [isStorePending, startStoreTransition] = useTransition()
-  const [deletingStoreId, setDeletingStoreId] = useState<string | null>(null)
-  const [storeMessage, showStoreMessage, clearStoreMessage] =
-    useTransientMessage<{ type: "success" | "error"; text: string }>(3000)
+  // Data export / import state
+  const [isDataPending, startDataTransition] = useTransition()
+  const [dataFeedback, showDataFeedback, clearDataFeedback] =
+    useTransientMessage<{ type: "success" | "error"; text: string }>(6000)
+  const [jsonModalOpen, setJsonModalOpen] = useState(false)
+  const [jsonContent, setJsonContent] = useState<string | null>(null)
+  const [mdModalOpen, setMdModalOpen] = useState(false)
+  const [mdParsed, setMdParsed] = useState<ParsedMarkdownGame[]>([])
 
-  const [planName, setPlanName] = useState("")
-  const [plansList, setPlansList] = useState<SettingsCatalogItem[]>(initialPlans)
-  const [isPlanPending, startPlanTransition] = useTransition()
-  const [deletingPlanId, setDeletingPlanId] = useState<string | null>(null)
-  const [planMessage, showPlanMessage, clearPlanMessage] =
-    useTransientMessage<{ type: "success" | "error"; text: string }>(3000)
+  const effectiveName = savedDisplayName || initialProfile.username
 
-  const [isExporting, setIsExporting] = useState(false)
-  const [exportError, setExportError] = useState<string | null>(null)
+  const handleSaveProfile = (e: React.FormEvent) => {
+    e.preventDefault()
+    clearProfileNotice()
+    startProfileTransition(async () => {
+      const res = await updateProfile(displayName)
+      if (res.success) {
+        const next = res.data?.displayName ?? ""
+        setDisplayName(next)
+        setSavedDisplayName(next)
+        showProfileNotice({ type: "success", text: t("settings_profile_saved") }, { autoDismiss: true })
+        router.refresh()
+      } else {
+        showProfileNotice({ type: "error", text: res.error || "Erro ao gardar." })
+      }
+    })
+  }
 
-  const handleExportData = async () => {
-    setIsExporting(true)
-    setExportError(null)
-    try {
+  const handleAvatarFile = (file: File | undefined) => {
+    if (!file) return
+    clearProfileNotice()
+    startProfileTransition(async () => {
+      const fd = new FormData()
+      fd.append("file", file)
+      const res = await uploadAvatar(fd)
+      if (res.success && res.data) {
+        setAvatarUrl(res.data.avatarUrl)
+        showProfileNotice({ type: "success", text: t("settings_profile_saved") }, { autoDismiss: true })
+        router.refresh()
+      } else {
+        showProfileNotice({ type: "error", text: res.error || "Erro ao subir a foto." })
+      }
+    })
+  }
+
+  const handleRemoveAvatar = () => {
+    clearProfileNotice()
+    startProfileTransition(async () => {
+      const res = await removeAvatar()
+      if (res.success) {
+        setAvatarUrl(null)
+        router.refresh()
+      } else {
+        showProfileNotice({ type: "error", text: res.error || "Erro ao quitar a foto." })
+      }
+    })
+  }
+
+  const handleExportJson = () => {
+    clearDataFeedback()
+    startDataTransition(async () => {
       const res = await exportUserData()
       if (res.success && res.data) {
-        const blob = new Blob([JSON.stringify(res.data, null, 2)], {
-          type: "application/json;charset=utf-8",
-        })
-        const blobUrl = URL.createObjectURL(blob)
-        const downloadAnchor = document.createElement("a")
-        downloadAnchor.setAttribute("href", blobUrl)
-        const dateStr = new Date().toISOString().split("T")[0]
-        downloadAnchor.setAttribute("download", `dex-backup-${dateStr}.json`)
-        document.body.appendChild(downloadAnchor)
-        downloadAnchor.click()
-        downloadAnchor.remove()
-        setTimeout(() => URL.revokeObjectURL(blobUrl), 1000)
+        const stamp = new Date().toISOString().slice(0, 10)
+        downloadBlob(JSON.stringify(res.data, null, 2), `dex-backup-${stamp}.json`, "application/json")
+        showDataFeedback({ type: "success", text: t("export_success") }, { autoDismiss: true })
       } else {
-        setExportError(res.error || t("backup_export_error"))
-      }
-    } catch {
-      setExportError(t("backup_export_error"))
-    } finally {
-      setIsExporting(false)
-    }
-  }
-
-  const handleAddPlatform = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!platformName.trim()) return
-
-    clearMessage()
-    startTransition(async () => {
-      try {
-        const result = await addCustomPlatform(platformName)
-        if (result.success && result.data) {
-          showMessage({ type: "success", text: t("platform_added_success") }, { autoDismiss: true })
-          setPlatforms((prev) =>
-            sortByNameAlphabetically([...prev, { id: result.data.id, name: result.data.name }])
-          )
-          setPlatformName("")
-        } else {
-          showMessage({ type: "error", text: result.error || t("platform_add_error") })
-        }
-      } catch {
-        showMessage({ type: "error", text: t("platform_add_error") })
+        showDataFeedback({ type: "error", text: res.error || "Erro ao exportar." })
       }
     })
   }
 
-  const handleDeletePlatform = async (id: string) => {
-    setDeletingId(id)
-    clearMessage()
-    try {
-      const result = await deleteCustomPlatform(id)
-      if (result.success) {
-        setPlatforms((prev) => prev.filter((p) => p.id !== id))
+  const handleExportCsv = () => {
+    clearDataFeedback()
+    startDataTransition(async () => {
+      const res = await exportUserCsv()
+      if (res.success && res.csv) {
+        const stamp = new Date().toISOString().slice(0, 10)
+        downloadBlob(res.csv, `dex-biblioteca-${stamp}.csv`, "text/csv;charset=utf-8")
+        showDataFeedback({ type: "success", text: t("export_success") }, { autoDismiss: true })
       } else {
-        showMessage({ type: "error", text: result.error || t("platform_delete_error") })
-      }
-    } catch {
-      showMessage({ type: "error", text: t("platform_delete_error") })
-    } finally {
-      setDeletingId(null)
-    }
-  }
-
-  const handleAddStore = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!storeName.trim()) return
-
-    clearStoreMessage()
-    startStoreTransition(async () => {
-      try {
-        const result = await addStore(storeName)
-        if (result.success && result.data) {
-          showStoreMessage({ type: "success", text: t("store_added_success") }, { autoDismiss: true })
-          setStoresList((prev) =>
-            sortByNameAlphabetically([
-              ...prev,
-              {
-                id: result.data.id,
-                name: result.data.name,
-                isDefault: Boolean(result.data.isDefault),
-              },
-            ])
-          )
-          setStoreName("")
-        } else {
-          showStoreMessage({ type: "error", text: result.error || t("store_add_error") })
-        }
-      } catch {
-        showStoreMessage({ type: "error", text: t("store_add_error") })
+        showDataFeedback({ type: "error", text: res.error || "Erro ao exportar CSV." })
       }
     })
   }
 
-  const handleDeleteStore = async (id: string) => {
-    setDeletingStoreId(id)
-    clearStoreMessage()
-    try {
-      const result = await deleteStore(id)
-      if (result.success) {
-        setStoresList((prev) => prev.filter((s) => s.id !== id))
+  const handleImportJson = () => {
+    if (!jsonContent) return
+    clearDataFeedback()
+    startDataTransition(async () => {
+      const res = await importUserBackup(jsonContent)
+      if (res.success && res.summary) {
+        setJsonModalOpen(false)
+        setJsonContent(null)
+        showDataFeedback(
+          {
+            type: "success",
+            text: `Importados ${res.summary.importedGames} xogos e ${res.summary.importedPlaythroughs} partidas.`,
+          },
+          { autoDismiss: true }
+        )
+        router.refresh()
       } else {
-        showStoreMessage({ type: "error", text: result.error || t("store_delete_error") })
-      }
-    } catch {
-      showStoreMessage({ type: "error", text: t("store_delete_error") })
-    } finally {
-      setDeletingStoreId(null)
-    }
-  }
-
-  const handleAddPlan = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!planName.trim()) return
-
-    clearPlanMessage()
-    startPlanTransition(async () => {
-      try {
-        const result = await addPlan(planName)
-        if (result.success && result.data) {
-          showPlanMessage({ type: "success", text: t("plan_added_success") }, { autoDismiss: true })
-          setPlansList((prev) =>
-            sortByNameAlphabetically([
-              ...prev,
-              {
-                id: result.data.id,
-                name: result.data.name,
-                isDefault: Boolean(result.data.isDefault),
-              },
-            ])
-          )
-          setPlanName("")
-        } else {
-          showPlanMessage({ type: "error", text: result.error || t("plan_add_error") })
-        }
-      } catch {
-        showPlanMessage({ type: "error", text: t("plan_add_error") })
+        showDataFeedback({ type: "error", text: res.error || "Erro ao importar." })
       }
     })
   }
 
-  const handleDeletePlan = async (id: string) => {
-    setDeletingPlanId(id)
-    clearPlanMessage()
-    try {
-      const result = await deletePlan(id)
-      if (result.success) {
-        setPlansList((prev) => prev.filter((p) => p.id !== id))
+  const handleImportMd = () => {
+    if (mdParsed.length === 0) return
+    clearDataFeedback()
+    startDataTransition(async () => {
+      const res = await importMarkdownGames(mdParsed)
+      if (res.success && res.summary) {
+        setMdModalOpen(false)
+        setMdParsed([])
+        showDataFeedback(
+          {
+            type: "success",
+            text: `Importados ${res.summary.importedGames} xogos desde Markdown.`,
+          },
+          { autoDismiss: true }
+        )
+        router.refresh()
       } else {
-        showPlanMessage({ type: "error", text: result.error || t("plan_delete_error") })
+        showDataFeedback({ type: "error", text: res.error || "Erro ao importar Markdown." })
       }
-    } catch {
-      showPlanMessage({ type: "error", text: t("plan_delete_error") })
-    } finally {
-      setDeletingPlanId(null)
-    }
+    })
   }
 
-  const defaultStores = sortByNameAlphabetically(storesList.filter((s) => s.isDefault))
-  const customStores = sortByNameAlphabetically(storesList.filter((s) => !s.isDefault))
-  const defaultPlans = sortByNameAlphabetically(plansList.filter((p) => p.isDefault))
-  const customPlans = sortByNameAlphabetically(plansList.filter((p) => !p.isDefault))
+  const handlePwaInstall = async () => {
+    const outcome = await triggerInstall()
+    const key = getInstallOutcomeMessageKey(outcome)
+    if (key) setPwaFeedback(t(key))
+  }
 
   return (
-    <PageContainer>
-      <PageHeader
-        icon={<Settings className="w-5 h-5" aria-hidden="true" />}
-        title={t("settings")}
-        description={t("settings_description")}
-      />
+    <PageContainer innerClassName="max-w-2xl">
+      <header>
+        <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+          {t("settings")}
+        </h1>
+      </header>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-        {/* Account: Username & Password */}
-        <SettingsAccountSection
-          initialUsername={initialAccount.username}
-          initialEmail={initialAccount.email}
-        />
-
-        {/* Section 1: Language */}
-        <GlassPanel>
-          <div className="flex items-center gap-2.5 mb-1.5">
-            <Globe className="w-5 h-5 text-primary-hover" aria-hidden="true" />
-            <h2 className="text-lg font-display font-semibold text-white">{t("language")}</h2>
-          </div>
-          <p className="text-xs text-zinc-400 font-sans mb-4">
-            {t("language_select_desc")}
-          </p>
-          <div className="grid grid-cols-2 gap-3">
-            <button
-              type="button"
-              onClick={() => setLanguage("gl")}
-              aria-pressed={language === "gl"}
-              className={`py-3 px-4 rounded-xl font-sans text-sm font-medium transition-all flex items-center justify-center gap-2 cursor-pointer border ${
-                language === "gl"
-                  ? "bg-gradient-to-b from-purple-500/30 to-purple-700/30 text-white border-purple-400/55 shadow-[0_0_20px_rgba(168,85,247,0.28),inset_0_1px_0_rgba(255,255,255,0.2)]"
-                  : "bg-white/[0.03] text-zinc-400 border-white/[0.08] hover:bg-white/[0.08] hover:text-white"
-              }`}
-            >
-              <span>Galego</span>
-              {language === "gl" && <Check className="w-4 h-4 text-primary-hover" aria-hidden="true" />}
-            </button>
-            <button
-              type="button"
-              onClick={() => setLanguage("pt")}
-              aria-pressed={language === "pt"}
-              className={`py-3 px-4 rounded-xl font-sans text-sm font-medium transition-all flex items-center justify-center gap-2 cursor-pointer border ${
-                language === "pt"
-                  ? "bg-gradient-to-b from-purple-500/30 to-purple-700/30 text-white border-purple-400/55 shadow-[0_0_20px_rgba(168,85,247,0.28),inset_0_1px_0_rgba(255,255,255,0.2)]"
-                  : "bg-white/[0.03] text-zinc-400 border-white/[0.08] hover:bg-white/[0.08] hover:text-white"
-              }`}
-            >
-              <span>Português</span>
-              {language === "pt" && <Check className="w-4 h-4 text-primary-hover" aria-hidden="true" />}
-            </button>
-          </div>
-        </GlassPanel>
-
-        {/* Section 2: Custom Platforms */}
-        <SettingsTagSection
-          icon={<Gamepad2 className="w-5 h-5" aria-hidden="true" />}
-          title={t("custom_platforms_title")}
-          description={t("custom_platforms_desc")}
-          inputValue={platformName}
-          onInputChange={setPlatformName}
-          placeholder={t("platform_name_placeholder")}
-          addButtonLabel={t("add_platform_btn")}
-          savingLabel={t("saving")}
-          isPending={isPending}
-          onSubmit={handleAddPlatform}
-          feedback={message}
-          customItems={platforms}
-          customItemsLabel={t("platforms_active_label")}
-          emptyCustomText={t("no_custom_platforms")}
-          deletingId={deletingId}
-          deleteLabel={t("delete")}
-          onDelete={handleDeletePlatform}
-        />
-
-        {/* Section 3: Stores */}
-        <SettingsTagSection
-          icon={<Store className="w-5 h-5" aria-hidden="true" />}
-          title={t("stores_title")}
-          description={t("stores_desc")}
-          inputValue={storeName}
-          onInputChange={setStoreName}
-          placeholder={t("store_name_placeholder")}
-          addButtonLabel={t("add_store_btn")}
-          savingLabel={t("saving")}
-          isPending={isStorePending}
-          onSubmit={handleAddStore}
-          feedback={storeMessage}
-          defaultItems={defaultStores}
-          defaultItemsLabel={t("stores_default_label")}
-          defaultChipClassName="bg-amber-500/[0.07] border-amber-500/20"
-          emptyDefaultText={t("no_stores")}
-          customItems={customStores}
-          customItemsLabel={t("stores_custom_label")}
-          deletingId={deletingStoreId}
-          deleteLabel={t("delete")}
-          onDelete={handleDeleteStore}
-        />
-
-        {/* Section 4: Plans */}
-        <SettingsTagSection
-          icon={<Layers className="w-5 h-5" aria-hidden="true" />}
-          title={t("plans_title")}
-          description={t("plans_desc")}
-          inputValue={planName}
-          onInputChange={setPlanName}
-          placeholder={t("plan_name_placeholder")}
-          addButtonLabel={t("add_plan_btn")}
-          savingLabel={t("saving")}
-          isPending={isPlanPending}
-          onSubmit={handleAddPlan}
-          feedback={planMessage}
-          defaultItems={defaultPlans}
-          defaultItemsLabel={t("plans_default_label")}
-          defaultChipClassName="bg-purple-500/[0.08] border-purple-400/25"
-          emptyDefaultText={t("no_plans")}
-          customItems={customPlans}
-          customItemsLabel={t("plans_custom_label")}
-          deletingId={deletingPlanId}
-          deleteLabel={t("delete")}
-          onDelete={handleDeletePlan}
-        />
-
-        {/* Section 5: Install as Mobile App (PWA) */}
-        <GlassPanel>
-          <div className="flex items-center gap-2.5 mb-1.5">
-            <Smartphone className="w-5 h-5 text-primary-hover" aria-hidden="true" />
-            <h2 className="text-lg font-display font-semibold text-white">
-              {t("pwa_settings_title")}
-            </h2>
-          </div>
-          <p className="text-xs text-zinc-400 mb-4 font-sans leading-relaxed">
-            {t("pwa_settings_desc")}
-          </p>
-
-          {isStandalone ? (
-            <div className="inline-flex items-center gap-2 rounded-xl bg-emerald-500/15 border border-emerald-400/35 px-3.5 py-2.5 text-xs font-medium text-emerald-200">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
-              <span>{t("pwa_installed_badge")}</span>
-            </div>
-          ) : canInstallPrompt ? (
-            <div className="flex flex-col items-start gap-2.5">
-              <Button
-                type="button"
-                aria-disabled={isInstalling ? "true" : undefined}
-                onClick={async () => {
-                  if (isInstalling) return
-                  const outcome = await triggerInstall()
-                  const key = getInstallOutcomeMessageKey(outcome)
-                  if (key) setPwaFeedback(t(key))
+      {/* 1. Profile (at the very top) */}
+      <section>
+        <SectionHeader>{t("settings_profile")}</SectionHeader>
+        <div className="rounded-2xl bg-surface border border-separator p-4 flex flex-col gap-4">
+          <div className="flex items-center gap-4">
+            <Avatar name={effectiveName} src={avatarUrl} size={56} />
+            <div className="flex items-center gap-2 flex-wrap">
+              <FileInput
+                accept="image/*"
+                buttonLabel={t("settings_avatar_change")}
+                disabled={isProfilePending}
+                onChange={(e) => {
+                  handleAvatarFile(e.target.files?.[0])
+                  e.target.value = ""
                 }}
-              >
-                <Download className="w-4 h-4" aria-hidden="true" />
-                <span>{isInstalling ? t("pwa_installing") : t("pwa_install_btn")}</span>
-              </Button>
-              {pwaFeedback && (
-                <p role="status" className="text-xs font-mono text-purple-200">
-                  {pwaFeedback}
-                </p>
+              />
+              {avatarUrl && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  disabled={isProfilePending}
+                  onClick={handleRemoveAvatar}
+                >
+                  {t("settings_avatar_remove")}
+                </Button>
               )}
             </div>
-          ) : isIOSInstallable ? (
-            <IosInstallSteps />
-          ) : (
-            <p className="text-xs text-zinc-400 font-sans leading-relaxed">
-              {t("pwa_browser_menu_hint")}
-            </p>
-          )}
-        </GlassPanel>
-
-        {/* Section 6: Data Export / Backup */}
-        <GlassPanel variant="accent">
-          <div className="flex items-center gap-2.5 mb-1.5">
-            <Download className="w-5 h-5 text-primary-hover" aria-hidden="true" />
-            <h2 className="text-lg font-display font-semibold text-white">
-              {t("backup_title")}
-            </h2>
           </div>
-          <p className="text-xs text-zinc-300/80 mb-5 font-sans leading-relaxed">
-            {t("backup_desc")}
-          </p>
 
-          <div className="flex flex-col items-start gap-2.5">
+          <form onSubmit={handleSaveProfile} className="flex items-end gap-2">
+            <Input
+              label={t("settings_display_name")}
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
+              placeholder={t("settings_display_name_placeholder")}
+              maxLength={50}
+              disabled={isProfilePending}
+            />
+            <Button
+              type="submit"
+              size="sm"
+              disabled={isProfilePending || displayName === savedDisplayName}
+              className="shrink-0 min-h-[42px]"
+            >
+              <Check className="w-4 h-4" aria-hidden="true" />
+              <span>{t("save")}</span>
+            </Button>
+          </form>
+
+          {profileNotice && (
+            <AlertBanner tone={profileNotice.type === "error" ? "error" : "success"}>
+              {profileNotice.text}
+            </AlertBanner>
+          )}
+        </div>
+      </section>
+
+      {/* 2. Account */}
+      <section>
+        <SectionHeader>{t("settings_account")}</SectionHeader>
+        <InsetList>
+          <SettingsAccountSection
+            initialUsername={initialProfile.username}
+            initialEmail={initialProfile.email}
+          />
+        </InsetList>
+      </section>
+
+      {/* 3. Preferences */}
+      <section>
+        <SectionHeader>{t("settings_preferences")}</SectionHeader>
+        <InsetList>
+          <InsetRow
+            icon={<Globe className="w-4 h-4" aria-hidden="true" />}
+            label={t("settings_language")}
+            value={
+              <div className="flex justify-end">
+                <SegmentedControl
+                  size="sm"
+                  ariaLabel={t("settings_language")}
+                  value={language}
+                  onChange={(lang) => setLanguage(lang)}
+                  options={[
+                    { value: "gl", label: "Galego" },
+                    { value: "pt", label: "Português" },
+                  ]}
+                />
+              </div>
+            }
+          />
+
+          <InsetExpandableRow
+            icon={<Smartphone className="w-4 h-4" aria-hidden="true" />}
+            title={t("settings_pwa_install")}
+            summary={isStandalone ? t("settings_pwa_installed") : undefined}
+          >
+            <div className="flex flex-col gap-3 pt-1">
+              {isStandalone ? (
+                <p className="text-xs text-[#6ce58b]">{t("pwa_installed_badge")}</p>
+              ) : canInstallPrompt ? (
+                <Button type="button" size="sm" disabled={isInstalling} onClick={handlePwaInstall}>
+                  <Download className="w-4 h-4" aria-hidden="true" />
+                  <span>{isInstalling ? t("pwa_installing") : t("pwa_install_btn")}</span>
+                </Button>
+              ) : isIOSInstallable ? (
+                <IosInstallSteps />
+              ) : (
+                <p className="text-xs text-muted">{t("pwa_install_unavailable")}</p>
+              )}
+              {pwaFeedback && <p className="text-xs text-primary-text">{pwaFeedback}</p>}
+            </div>
+          </InsetExpandableRow>
+        </InsetList>
+      </section>
+
+      {/* 4. Custom Types (single reusable TagManagerSection for all 3) */}
+      <section>
+        <SectionHeader>{t("settings_custom_types")}</SectionHeader>
+        <InsetList>
+          <TagManagerSection
+            title={t("settings_platforms")}
+            placeholder={t("platform_name_placeholder")}
+            items={initialPlatforms}
+            onAdd={addCustomPlatform}
+            onDelete={deleteCustomPlatform}
+          />
+          <TagManagerSection
+            title={t("stores_title")}
+            placeholder={t("store_name_placeholder")}
+            items={initialStores}
+            onAdd={addStore}
+            onDelete={deleteStore}
+          />
+          <TagManagerSection
+            title={t("plans_title")}
+            placeholder={t("plan_name_placeholder")}
+            items={initialPlans}
+            onAdd={addPlan}
+            onDelete={deletePlan}
+          />
+        </InsetList>
+      </section>
+
+      {/* 5. Data & Backup */}
+      <section className="flex flex-col gap-2.5">
+        <SectionHeader className="mb-0">{t("settings_data_backup")}</SectionHeader>
+        {dataFeedback && (
+          <AlertBanner tone={dataFeedback.type === "error" ? "error" : "success"}>
+            {dataFeedback.text}
+          </AlertBanner>
+        )}
+        <InsetList>
+          <InsetRow
+            icon={<Upload className="w-4 h-4" aria-hidden="true" />}
+            value={<span className="text-left block font-medium">{t("settings_import_json")}</span>}
+            onClick={() => setJsonModalOpen(true)}
+          />
+          <InsetRow
+            icon={<FileText className="w-4 h-4" aria-hidden="true" />}
+            value={<span className="text-left block font-medium">{t("settings_import_md")}</span>}
+            onClick={() => setMdModalOpen(true)}
+          />
+          <InsetRow
+            icon={<Download className="w-4 h-4" aria-hidden="true" />}
+            value={<span className="text-left block font-medium">{t("settings_export_json")}</span>}
+            onClick={handleExportJson}
+          />
+          <InsetRow
+            icon={<FileSpreadsheet className="w-4 h-4" aria-hidden="true" />}
+            value={<span className="text-left block font-medium">{t("settings_export_csv")}</span>}
+            onClick={handleExportCsv}
+          />
+        </InsetList>
+      </section>
+
+      {/* 6. Sign Out */}
+      <section className="pb-4">
+        <InsetList>
+          <button
+            type="button"
+            onClick={() => signOut({ callbackUrl: "/login" })}
+            className="w-full flex items-center justify-center gap-2 px-4 py-3 min-h-[48px] text-sm font-semibold text-[#ff7d75] hover:bg-danger/10 transition-colors cursor-pointer"
+          >
+            <LogOut className="w-4 h-4" aria-hidden="true" />
+            <span>{t("settings_logout")}</span>
+          </button>
+        </InsetList>
+      </section>
+
+      {/* JSON Backup Import Modal */}
+      <Modal
+        open={jsonModalOpen}
+        onClose={() => {
+          setJsonModalOpen(false)
+          setJsonContent(null)
+        }}
+        variant="sheet"
+        title={t("settings_import_json")}
+      >
+        <div className="p-5 flex flex-col gap-4">
+          <p className="text-sm text-muted leading-relaxed">{t("settings_import_json_desc")}</p>
+          <FileInput
+            accept=".json,application/json"
+            buttonLabel={t("settings_import_select_files")}
+            disabled={isDataPending}
+            onChange={async (e) => {
+              const file = e.target.files?.[0]
+              setJsonContent(file ? await file.text() : null)
+            }}
+          />
+          <div className="flex justify-end gap-2">
             <Button
               type="button"
-              variant="glass"
-              onClick={handleExportData}
-              disabled={isExporting}
+              size="sm"
+              disabled={!jsonContent || isDataPending}
+              onClick={handleImportJson}
             >
-              <Download className="w-4 h-4 text-primary-hover" aria-hidden="true" />
+              {isDataPending && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
+              <span>{t("settings_import_confirm")}</span>
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Markdown Importer Modal (with preview) */}
+      <Modal
+        open={mdModalOpen}
+        onClose={() => {
+          setMdModalOpen(false)
+          setMdParsed([])
+        }}
+        variant="sheet"
+        widthClassName="max-w-xl"
+        title={t("settings_import_md")}
+      >
+        <div className="p-5 flex flex-col gap-4">
+          <p className="text-sm text-muted leading-relaxed">{t("settings_import_md_desc")}</p>
+          <FileInput
+            multiple
+            accept=".md,text/markdown,text/plain"
+            buttonLabel={t("settings_import_select_files")}
+            disabled={isDataPending}
+            onChange={async (e) => {
+              const files = Array.from(e.target.files ?? [])
+              const parsed = await Promise.all(
+                files.map(async (f) => parseMarkdownGameFile(f.name, await f.text()))
+              )
+              setMdParsed(parsed)
+            }}
+          />
+          {mdParsed.length > 0 && (
+            <InsetList className="max-h-60 overflow-y-auto">
+              {mdParsed.map((item) => (
+                <div key={item.filename} className="px-4 py-2.5 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold truncate">{item.title}</p>
+                    <p className="text-xs font-mono text-muted truncate">{item.platform}</p>
+                  </div>
+                  <StatusBadge status={item.status} size="xs" />
+                </div>
+              ))}
+            </InsetList>
+          )}
+          <div className="flex justify-end">
+            <Button
+              type="button"
+              size="sm"
+              disabled={mdParsed.length === 0 || isDataPending}
+              onClick={handleImportMd}
+            >
+              {isDataPending && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
               <span>
-                {isExporting ? t("backup_exporting") : t("backup_btn")}
+                {t("settings_import_confirm")} ({mdParsed.length})
               </span>
             </Button>
-            {exportError && (
-              <p role="alert" className="text-xs font-mono text-rose-400">
-                {exportError}
-              </p>
-            )}
           </div>
-        </GlassPanel>
-      </div>
+        </div>
+      </Modal>
     </PageContainer>
   )
 }

@@ -4,7 +4,17 @@ import { rateLimitError, requireActionUser } from "@/lib/action-helpers"
 import { isPrismaUniqueConstraintError, prisma } from "@/lib/prisma"
 import { rateLimit } from "@/lib/rate-limit"
 import { revalidateSettingsPaths } from "@/lib/revalidate"
-import { MAX_ENTITY_NAME_LENGTH } from "@/lib/validation"
+import { revalidatePath } from "next/cache"
+import {
+  isPlaythroughStatus,
+  MAX_ENTITY_NAME_LENGTH,
+  normalizePartialDateString,
+  normalizePrice,
+  normalizeRating,
+  normalizeTextInput,
+} from "@/lib/validation"
+import type { ParsedMarkdownGame } from "@/lib/importers/markdown-importer"
+import type { PlaythroughStatus } from "@generated/prisma/enums"
 
 // Default stores/plans are provisioned exclusively by `prisma/seed.ts`
 // (run via `npm run db:seed` locally or the dex-init container in Docker).
@@ -239,25 +249,18 @@ export async function exportUserData() {
       where: { id: authResult.user.id },
       select: {
         username: true,
+        displayName: true,
         email: true,
         createdAt: true,
         customPlatforms: { select: { name: true } },
         stores: { select: { name: true } },
         plans: { select: { name: true } },
-        lists: {
-          select: {
-            title: true,
-            items: {
-              select: {
-                game: { select: { title: true } },
-              },
-            },
-          },
-        },
         libraryEntries: {
           select: {
             rating: true,
             publicReview: true,
+            isFavorite: true,
+            quickNotes: true,
             createdAt: true,
             game: {
               select: {
@@ -284,34 +287,10 @@ export async function exportUserData() {
                 plan: { select: { name: true } },
                 journalEntries: {
                   select: {
+                    title: true,
                     content: true,
+                    isReview: true,
                     imageUrl: true,
-                    privacyLevel: true,
-                    createdAt: true,
-                  },
-                },
-              },
-            },
-            gameCanvas: {
-              select: {
-                content: true,
-                images: {
-                  select: {
-                    url: true,
-                    privacy: true,
-                    createdAt: true,
-                  },
-                },
-              },
-            },
-            journalEntry: {
-              select: {
-                content: true,
-                createdAt: true,
-                images: {
-                  select: {
-                    localUrl: true,
-                    privacyLevel: true,
                     createdAt: true,
                   },
                 },
@@ -321,9 +300,440 @@ export async function exportUserData() {
         },
       },
     })
-    return { success: true, data }
+    return {
+      success: true,
+      data: data
+        ? { version: 2, exportedAt: new Date().toISOString(), ...data }
+        : null,
+    }
   } catch (error) {
     console.error("Error exporting user data:", error)
     return { success: false, error: "Erro ao exportar datos." }
+  }
+}
+
+function csvCell(value: unknown): string {
+  const str = value == null ? "" : String(value)
+  return `"${str.replace(/"/g, '""')}"`
+}
+
+export async function exportUserCsv() {
+  try {
+    const authResult = await requireActionUser()
+    if (!authResult.ok) return { success: false, error: authResult.error }
+
+    const limitResult = await rateLimit(`export:${authResult.user.id}`, 5, 60_000)
+    if (!limitResult.allowed) {
+      return { success: false, error: rateLimitError(limitResult.retryAfterSeconds).error }
+    }
+
+    const entries = await prisma.libraryEntry.findMany({
+      where: { userId: authResult.user.id },
+      select: {
+        isFavorite: true,
+        rating: true,
+        game: { select: { title: true } },
+        playthroughs: {
+          orderBy: { updatedAt: "desc" },
+          select: {
+            status: true,
+            platform: true,
+            rating: true,
+            startDate: true,
+            endDate: true,
+            purchasePrice: true,
+            purchaseStore: { select: { name: true } },
+            salePrice: true,
+            includedInPlan: true,
+            plan: { select: { name: true } },
+          },
+        },
+      },
+      orderBy: { updatedAt: "desc" },
+    })
+
+    const header = [
+      "Xogo",
+      "Estado",
+      "Plataforma",
+      "Favorito",
+      "Valoración",
+      "Inicio",
+      "Fin",
+      "Prezo compra",
+      "Tenda",
+      "Prezo venda",
+      "Plan",
+    ].join(",")
+
+    const lines: string[] = [header]
+    for (const entry of entries) {
+      if (entry.playthroughs.length === 0) {
+        lines.push(
+          [
+            csvCell(entry.game.title),
+            csvCell("WISH"),
+            csvCell(""),
+            csvCell(entry.isFavorite ? "Si" : "Non"),
+            csvCell(entry.rating ?? ""),
+            csvCell(""),
+            csvCell(""),
+            csvCell(""),
+            csvCell(""),
+            csvCell(""),
+            csvCell(""),
+          ].join(",")
+        )
+        continue
+      }
+      for (const p of entry.playthroughs) {
+        lines.push(
+          [
+            csvCell(entry.game.title),
+            csvCell(p.status),
+            csvCell(p.platform),
+            csvCell(entry.isFavorite ? "Si" : "Non"),
+            csvCell(p.rating ?? entry.rating ?? ""),
+            csvCell(p.startDate ?? ""),
+            csvCell(p.endDate ?? ""),
+            csvCell(p.purchasePrice ?? ""),
+            csvCell(p.purchaseStore?.name ?? ""),
+            csvCell(p.salePrice ?? ""),
+            csvCell(p.includedInPlan ? p.plan?.name ?? "Plan" : ""),
+          ].join(",")
+        )
+      }
+    }
+
+    return { success: true, csv: "\uFEFF" + lines.join("\n") }
+  } catch (error) {
+    console.error("Error exporting CSV:", error)
+    return { success: false, error: "Erro ao exportar CSV." }
+  }
+}
+
+interface BackupPlaythrough {
+  status?: string
+  platform?: string
+  startDate?: string | null
+  endDate?: string | null
+  rating?: number | null
+  review?: string | null
+  purchasePrice?: number | null
+  purchaseDate?: string | null
+  purchaseStore?: { name?: string } | null
+  salePrice?: number | null
+  saleDate?: string | null
+  saleStore?: { name?: string } | null
+  includedInPlan?: boolean
+  plan?: { name?: string } | null
+  journalEntries?: {
+    title?: string | null
+    content?: string
+    isReview?: boolean
+    imageUrl?: string | null
+  }[]
+}
+
+interface BackupLibraryEntry {
+  rating?: number | null
+  publicReview?: string | null
+  isFavorite?: boolean
+  quickNotes?: string | null
+  game?: { id?: string; title?: string; coverUrl?: string | null }
+  playthroughs?: BackupPlaythrough[]
+  gameCanvas?: { content?: string | null } | null
+}
+
+function slugId(prefix: string, title: string): string {
+  const slug = title
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 64)
+  return `${prefix}-${slug || "game"}`
+}
+
+export async function importUserBackup(jsonString: string) {
+  try {
+    const authResult = await requireActionUser()
+    if (!authResult.ok) return { success: false, error: authResult.error }
+    const userId = authResult.user.id
+
+    const limitResult = await rateLimit(`import:${userId}`, 5, 60_000)
+    if (!limitResult.allowed) {
+      return { success: false, error: rateLimitError(limitResult.retryAfterSeconds).error }
+    }
+
+    if (typeof jsonString !== "string" || jsonString.length > 10_000_000) {
+      return { success: false, error: "Arquivo demasiado grande ou inválido." }
+    }
+
+    let parsed: {
+      customPlatforms?: { name?: string }[]
+      stores?: { name?: string }[]
+      plans?: { name?: string }[]
+      libraryEntries?: BackupLibraryEntry[]
+    }
+    try {
+      parsed = JSON.parse(jsonString)
+    } catch {
+      return { success: false, error: "O arquivo non é un JSON válido." }
+    }
+
+    if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.libraryEntries)) {
+      return { success: false, error: "Formato de copia de seguridade non recoñecido." }
+    }
+
+    let importedGames = 0
+    let skippedGames = 0
+    let importedPlaythroughs = 0
+
+    await prisma.$transaction(async (tx) => {
+      for (const p of parsed.customPlatforms ?? []) {
+        const name = normalizeTextInput(p?.name, MAX_ENTITY_NAME_LENGTH)
+        if (!name) continue
+        const exists = await tx.customPlatform.findFirst({
+          where: { userId, name: { equals: name, mode: "insensitive" } },
+          select: { id: true },
+        })
+        if (!exists) await tx.customPlatform.create({ data: { name, userId } })
+      }
+
+      const storeCache = new Map<string, string>()
+      const resolveStoreId = async (name?: string | null): Promise<string | null> => {
+        const clean = normalizeTextInput(name, MAX_ENTITY_NAME_LENGTH)
+        if (!clean) return null
+        const key = clean.toLowerCase()
+        if (storeCache.has(key)) return storeCache.get(key)!
+        const existing = await tx.store.findFirst({
+          where: { name: { equals: clean, mode: "insensitive" }, OR: [{ isDefault: true }, { userId }] },
+          select: { id: true },
+        })
+        if (existing) {
+          storeCache.set(key, existing.id)
+          return existing.id
+        }
+        const created = await tx.store.create({ data: { name: clean, isDefault: false, userId }, select: { id: true } })
+        storeCache.set(key, created.id)
+        return created.id
+      }
+
+      const planCache = new Map<string, string>()
+      const resolvePlanId = async (name?: string | null): Promise<string | null> => {
+        const clean = normalizeTextInput(name, MAX_ENTITY_NAME_LENGTH)
+        if (!clean) return null
+        const key = clean.toLowerCase()
+        if (planCache.has(key)) return planCache.get(key)!
+        const existing = await tx.plan.findFirst({
+          where: { name: { equals: clean, mode: "insensitive" }, OR: [{ isDefault: true }, { userId }] },
+          select: { id: true },
+        })
+        if (existing) {
+          planCache.set(key, existing.id)
+          return existing.id
+        }
+        const created = await tx.plan.create({ data: { name: clean, isDefault: false, userId }, select: { id: true } })
+        planCache.set(key, created.id)
+        return created.id
+      }
+
+      for (const s of parsed.stores ?? []) await resolveStoreId(s?.name)
+      for (const pl of parsed.plans ?? []) await resolvePlanId(pl?.name)
+
+      for (const item of parsed.libraryEntries ?? []) {
+        const title = normalizeTextInput(item?.game?.title, 200)
+        if (!title) continue
+        const gameId = normalizeTextInput(item?.game?.id, 120) || slugId("import", title)
+
+        await tx.game.upsert({
+          where: { id: gameId },
+          create: { id: gameId, title, coverUrl: item.game?.coverUrl || null },
+          update: {},
+        })
+
+        const existingEntry = await tx.libraryEntry.findUnique({
+          where: { userId_gameId: { userId, gameId } },
+          select: { id: true },
+        })
+        if (existingEntry) {
+          skippedGames++
+          continue
+        }
+
+        const quickNotes = normalizeTextInput(item.quickNotes ?? item.gameCanvas?.content, 40_000)
+        const entry = await tx.libraryEntry.create({
+          data: {
+            userId,
+            gameId,
+            rating: normalizeRating(item.rating),
+            publicReview: normalizeTextInput(item.publicReview),
+            isFavorite: Boolean(item.isFavorite),
+            quickNotes,
+          },
+          select: { id: true },
+        })
+        importedGames++
+
+        for (const pt of item.playthroughs ?? []) {
+          const status: PlaythroughStatus = isPlaythroughStatus(pt.status) ? pt.status : "NOT_STARTED"
+          const includedInPlan = Boolean(pt.includedInPlan)
+          const purchaseStoreId = includedInPlan ? null : await resolveStoreId(pt.purchaseStore?.name)
+          const saleStoreId = includedInPlan ? null : await resolveStoreId(pt.saleStore?.name)
+          const planId = includedInPlan ? await resolvePlanId(pt.plan?.name) : null
+
+          const createdPt = await tx.playthrough.create({
+            data: {
+              libraryEntryId: entry.id,
+              status,
+              platform: normalizeTextInput(pt.platform, MAX_ENTITY_NAME_LENGTH) || "PC",
+              startDate: normalizePartialDateString(pt.startDate),
+              endDate: normalizePartialDateString(pt.endDate),
+              rating: normalizeRating(pt.rating),
+              review: normalizeTextInput(pt.review),
+              purchasePrice: includedInPlan ? null : normalizePrice(pt.purchasePrice),
+              purchaseStoreId,
+              purchaseDate: includedInPlan ? null : normalizePartialDateString(pt.purchaseDate),
+              salePrice: includedInPlan ? null : normalizePrice(pt.salePrice),
+              saleStoreId,
+              saleDate: includedInPlan ? null : normalizePartialDateString(pt.saleDate),
+              includedInPlan,
+              planId,
+            },
+            select: { id: true },
+          })
+          importedPlaythroughs++
+
+          for (const je of pt.journalEntries ?? []) {
+            const content = normalizeTextInput(je.content, 40_000) ?? ""
+            const jeTitle = normalizeTextInput(je.title, 140)
+            if (!content && !jeTitle) continue
+            await tx.playthroughJournalEntry.create({
+              data: {
+                playthroughId: createdPt.id,
+                title: jeTitle,
+                content,
+                isReview: Boolean(je.isReview),
+                imageUrl: je.imageUrl || null,
+                privacyLevel: "PRIVATE",
+              },
+            })
+          }
+        }
+      }
+    })
+
+    revalidateSettingsPaths()
+    revalidatePath("/")
+    revalidatePath("/stats")
+    return {
+      success: true,
+      summary: { importedGames, skippedGames, importedPlaythroughs },
+    }
+  } catch (error) {
+    console.error("[importUserBackup] Error:", error)
+    return { success: false, error: "Erro ao importar a copia de seguridade." }
+  }
+}
+
+export async function importMarkdownGames(items: ParsedMarkdownGame[]) {
+  try {
+    const authResult = await requireActionUser()
+    if (!authResult.ok) return { success: false, error: authResult.error }
+    const userId = authResult.user.id
+
+    const limitResult = await rateLimit(`import:${userId}`, 5, 60_000)
+    if (!limitResult.allowed) {
+      return { success: false, error: rateLimitError(limitResult.retryAfterSeconds).error }
+    }
+
+    if (!Array.isArray(items) || items.length === 0 || items.length > 500) {
+      return { success: false, error: "Selecciona entre 1 e 500 arquivos .md." }
+    }
+
+    let importedGames = 0
+    let skippedGames = 0
+
+    await prisma.$transaction(async (tx) => {
+      for (const item of items) {
+        const title = normalizeTextInput(item.title, 200)
+        if (!title) continue
+
+        // Reuse an existing catalog game by exact case-insensitive title if present
+        const matchedGame = await tx.game.findFirst({
+          where: { title: { equals: title, mode: "insensitive" } },
+          select: { id: true },
+        })
+        const gameId = matchedGame?.id ?? slugId("md", title)
+
+        if (!matchedGame) {
+          await tx.game.upsert({
+            where: { id: gameId },
+            create: { id: gameId, title },
+            update: {},
+          })
+        }
+
+        const existingEntry = await tx.libraryEntry.findUnique({
+          where: { userId_gameId: { userId, gameId } },
+          select: { id: true },
+        })
+        if (existingEntry) {
+          skippedGames++
+          continue
+        }
+
+        const entry = await tx.libraryEntry.create({
+          data: {
+            userId,
+            gameId,
+            isFavorite: Boolean(item.isFavorite),
+            quickNotes: normalizeTextInput(item.notes, 40_000),
+          },
+          select: { id: true },
+        })
+        importedGames++
+
+        if (item.status !== "WISH") {
+          let purchaseStoreId: string | null = null
+          const cleanStore = normalizeTextInput(item.storeName, MAX_ENTITY_NAME_LENGTH)
+          if (cleanStore) {
+            const store = await tx.store.findFirst({
+              where: {
+                name: { equals: cleanStore, mode: "insensitive" },
+                OR: [{ isDefault: true }, { userId }],
+              },
+              select: { id: true },
+            })
+            purchaseStoreId = store
+              ? store.id
+              : (await tx.store.create({ data: { name: cleanStore, isDefault: false, userId }, select: { id: true } })).id
+          }
+
+          await tx.playthrough.create({
+            data: {
+              libraryEntryId: entry.id,
+              status: isPlaythroughStatus(item.status) ? item.status : "NOT_STARTED",
+              platform: normalizeTextInput(item.platform, MAX_ENTITY_NAME_LENGTH) || "PC",
+              startDate: normalizePartialDateString(item.startDate),
+              endDate: normalizePartialDateString(item.endDate),
+              rating: normalizeRating(item.rating),
+              purchasePrice: normalizePrice(item.purchasePrice),
+              purchaseStoreId,
+            },
+          })
+        }
+      }
+    })
+
+    revalidateSettingsPaths()
+    revalidatePath("/")
+    revalidatePath("/stats")
+    return { success: true, summary: { importedGames, skippedGames } }
+  } catch (error) {
+    console.error("[importMarkdownGames] Error:", error)
+    return { success: false, error: "Erro ao importar os arquivos Markdown." }
   }
 }
