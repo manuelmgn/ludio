@@ -90,7 +90,7 @@ const IMAGE_FILE_RE = /\.(png|jpe?g|webp|gif|avif)$/i
 
 function collectRowImagePaths(row: StagingRow): string[] {
   const paths = new Set<string>()
-  if (row.coverImagePath) paths.add(row.coverImagePath)
+  if (!row.igdbGame && row.coverImagePath) paths.add(row.coverImagePath)
   for (const path of row.galleryImagePaths) paths.add(path)
   for (const path of row.noteImagePaths) paths.add(path)
   for (const path of row.reviewImagePaths) paths.add(path)
@@ -202,12 +202,28 @@ function LocalThumb({
   alt: string
   className?: string
 }) {
-  const objectUrl = useMemo(() => (file ? URL.createObjectURL(file) : null), [file])
+  const [objectUrl, setObjectUrl] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!objectUrl) return
-    return () => URL.revokeObjectURL(objectUrl)
-  }, [objectUrl])
+    if (!file) {
+      let active = true
+      Promise.resolve().then(() => {
+        if (active) setObjectUrl(null)
+      })
+      return () => {
+        active = false
+      }
+    }
+    const url = URL.createObjectURL(file)
+    let active = true
+    Promise.resolve().then(() => {
+      if (active) setObjectUrl(url)
+    })
+    return () => {
+      active = false
+      URL.revokeObjectURL(url)
+    }
+  }, [file])
 
   if (!objectUrl) return null
   return (
@@ -533,6 +549,7 @@ export function ImportLimboClient({
     if (importImages) {
       const seenPaths = new Set<string>()
       for (const row of selectedRows) {
+        if (row.alreadyInLibrary) continue
         for (const path of getRowUploadPaths(row, imageFiles)) {
           if (!seenPaths.has(path)) {
             seenPaths.add(path)
@@ -669,7 +686,7 @@ export function ImportLimboClient({
             idx === 0 ? { ...pt, review: null } : pt
           )
         }
-      } else if (hasMixedReview && row.reviewImageMode === "gallery_split") {
+      } else if (hasMixedReview && (row.reviewImageMode === "gallery_split" || !importImages)) {
         playthroughs = row.playthroughs.map((pt, idx) =>
           idx === 0 ? { ...pt, review: stripMarkdownImages(pt.review) } : pt
         )
@@ -1030,6 +1047,7 @@ export function ImportLimboClient({
                   onClick={() => {
                     cancelMatchRef.current = true
                     setRows([])
+                    setImageFiles(new Map())
                     setExpandedId(null)
                     setFeedback(null)
                   }}

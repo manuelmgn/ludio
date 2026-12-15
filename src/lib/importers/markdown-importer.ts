@@ -891,7 +891,7 @@ export function parseMarkdownGameFile(filename: string, content: string): Parsed
     galleryImageCount: 0,
     coverImagePath: null,
     galleryImagePaths: [],
-    noteImagePaths: [],
+    noteImagePaths: extractImagePaths(body),
     reviewImagePaths: [],
     reviewImageMode: "none",
     warnings,
