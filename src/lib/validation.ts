@@ -1,7 +1,8 @@
-import { PrivacyLevel, PlaythroughStatus } from "@generated/prisma/enums"
+import { OwnershipStatus, PrivacyLevel, PlaythroughStatus } from "@generated/prisma/enums"
 
 export const PLAYTHROUGH_STATUSES = Object.values(PlaythroughStatus) as string[]
 export const PRIVACY_LEVELS = Object.values(PrivacyLevel) as string[]
+export const OWNERSHIP_STATUSES = Object.values(OwnershipStatus) as string[]
 
 export const USERNAME_REGEX = /^[a-zA-Z0-9_-]{3,20}$/
 export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -53,6 +54,10 @@ export function isPlaythroughStatus(value: unknown): value is PlaythroughStatus 
 
 export function isPrivacyLevel(value: unknown): value is PrivacyLevel {
   return typeof value === "string" && PRIVACY_LEVELS.includes(value)
+}
+
+export function isOwnershipStatus(value: unknown): value is OwnershipStatus {
+  return typeof value === "string" && OWNERSHIP_STATUSES.includes(value)
 }
 
 /** Parses any unknown/FormData value into a safe PrivacyLevel, defaulting to PRIVATE. */

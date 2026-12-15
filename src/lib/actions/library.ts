@@ -5,6 +5,7 @@ import { requireActionUser } from "@/lib/action-helpers"
 import { revalidateLibraryGame } from "@/lib/revalidate"
 import { deleteLocalUpload } from "@/lib/storage"
 import {
+  isOwnershipStatus,
   isPlaythroughStatus,
   MAX_ENTITY_NAME_LENGTH,
   normalizePartialDateString,
@@ -12,7 +13,7 @@ import {
   normalizeRating,
   normalizeTextInput,
 } from "@/lib/validation"
-import type { PlaythroughStatus } from "@generated/prisma/enums"
+import type { OwnershipStatus, PlaythroughStatus } from "@generated/prisma/enums"
 
 export interface ActionResponse {
   success: boolean
@@ -573,6 +574,43 @@ export async function toggleFavoriteGame(
   } catch (error) {
     console.error("[toggleFavoriteGame] Error:", error)
     return { success: false, error: "Erro ao actualizar favorito." }
+  }
+}
+
+export async function updateGameOwnership(
+  gameId: string,
+  ownership: OwnershipStatus | null
+): Promise<ActionResponse & { ownership?: OwnershipStatus | null }> {
+  try {
+    const authResult = await requireActionUser()
+    if (!authResult.ok) {
+      return { success: false, error: authResult.error }
+    }
+    const { user } = authResult
+
+    if (ownership !== null && !isOwnershipStatus(ownership)) {
+      return { success: false, error: "Posesión non válida." }
+    }
+
+    const entry = await prisma.libraryEntry.findUnique({
+      where: { userId_gameId: { userId: user.id, gameId } },
+      select: { id: true },
+    })
+    if (!entry) {
+      return { success: false, error: "O xogo non está na biblioteca." }
+    }
+
+    const updated = await prisma.libraryEntry.update({
+      where: { id: entry.id },
+      data: { ownership },
+      select: { ownership: true },
+    })
+
+    revalidateLibraryGame(gameId, { userId: user.id })
+    return { success: true, ownership: updated.ownership }
+  } catch (error) {
+    console.error("[updateGameOwnership] Error:", error)
+    return { success: false, error: "Erro ao actualizar a posesión." }
   }
 }
 

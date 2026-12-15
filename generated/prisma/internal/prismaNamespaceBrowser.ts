@@ -145,6 +145,7 @@ export const LibraryEntryScalarFieldEnum = {
   publicReview: 'publicReview',
   reviewPlatform: 'reviewPlatform',
   isFavorite: 'isFavorite',
+  ownership: 'ownership',
   quickNotes: 'quickNotes',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'

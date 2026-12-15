@@ -6,6 +6,7 @@ import { rateLimit } from "@/lib/rate-limit"
 import { revalidateSettingsPaths } from "@/lib/revalidate"
 import { revalidatePath } from "next/cache"
 import {
+  isOwnershipStatus,
   isPlaythroughStatus,
   MAX_ENTITY_NAME_LENGTH,
   normalizePartialDateString,
@@ -14,7 +15,7 @@ import {
   normalizeTextInput,
 } from "@/lib/validation"
 import type { ParsedMarkdownGame } from "@/lib/importers/markdown-importer"
-import type { PlaythroughStatus } from "@generated/prisma/enums"
+import type { OwnershipStatus, PlaythroughStatus } from "@generated/prisma/enums"
 
 // Default stores/plans are provisioned exclusively by `prisma/seed.ts`
 // (run via `npm run db:seed` locally or the dex-init container in Docker).
@@ -260,6 +261,7 @@ export async function exportUserData() {
             rating: true,
             publicReview: true,
             isFavorite: true,
+            ownership: true,
             quickNotes: true,
             createdAt: true,
             game: {
@@ -331,6 +333,7 @@ export async function exportUserCsv() {
       where: { userId: authResult.user.id },
       select: {
         isFavorite: true,
+        ownership: true,
         rating: true,
         game: { select: { title: true } },
         playthroughs: {
@@ -357,6 +360,7 @@ export async function exportUserCsv() {
       "Estado",
       "Plataforma",
       "Favorito",
+      "Posesión",
       "Valoración",
       "Inicio",
       "Fin",
@@ -375,6 +379,7 @@ export async function exportUserCsv() {
             csvCell("WISH"),
             csvCell(""),
             csvCell(entry.isFavorite ? "Si" : "Non"),
+            csvCell(entry.ownership ?? ""),
             csvCell(entry.rating ?? ""),
             csvCell(""),
             csvCell(""),
@@ -393,6 +398,7 @@ export async function exportUserCsv() {
             csvCell(p.status),
             csvCell(p.platform),
             csvCell(entry.isFavorite ? "Si" : "Non"),
+            csvCell(entry.ownership ?? ""),
             csvCell(p.rating ?? entry.rating ?? ""),
             csvCell(p.startDate ?? ""),
             csvCell(p.endDate ?? ""),
@@ -439,6 +445,7 @@ interface BackupLibraryEntry {
   rating?: number | null
   publicReview?: string | null
   isFavorite?: boolean
+  ownership?: string | null
   quickNotes?: string | null
   game?: { id?: string; title?: string; coverUrl?: string | null }
   playthroughs?: BackupPlaythrough[]
@@ -586,6 +593,7 @@ export async function importUserBackup(jsonString: string) {
             rating: normalizeRating(item.rating),
             publicReview: normalizeTextInput(item.publicReview),
             isFavorite: Boolean(item.isFavorite),
+            ownership: isOwnershipStatus(item.ownership) ? item.ownership : null,
             quickNotes,
           },
           select: { id: true },

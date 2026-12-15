@@ -50,6 +50,7 @@ export default async function GamePage({ params, searchParams }: GamePageProps) 
         id: true,
         rating: true,
         isFavorite: true,
+        ownership: true,
         quickNotes: true,
         playthroughs: {
           orderBy: { createdAt: "asc" }, // Chronological: #1 oldest -> #N newest
@@ -223,6 +224,7 @@ export default async function GamePage({ params, searchParams }: GamePageProps) 
         libraryEntryId={libraryEntry?.id ?? null}
         effectiveStatus={effectiveStatus}
         initialIsFavorite={libraryEntry?.isFavorite ?? false}
+        initialOwnership={libraryEntry?.ownership ?? null}
         initialQuickNotes={libraryEntry?.quickNotes ?? ""}
         averageRating={averageRating}
         playthroughs={playthroughs}

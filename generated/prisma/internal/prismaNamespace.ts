@@ -1641,6 +1641,7 @@ export const LibraryEntryScalarFieldEnum = {
   publicReview: 'publicReview',
   reviewPlatform: 'reviewPlatform',
   isFavorite: 'isFavorite',
+  ownership: 'ownership',
   quickNotes: 'quickNotes',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -1912,6 +1913,20 @@ export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel,
  * Reference to a field of type 'Boolean'
  */
 export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Boolean'>
+    
+
+
+/**
+ * Reference to a field of type 'OwnershipStatus'
+ */
+export type EnumOwnershipStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'OwnershipStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'OwnershipStatus[]'
+ */
+export type ListEnumOwnershipStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'OwnershipStatus[]'>
     
 
 

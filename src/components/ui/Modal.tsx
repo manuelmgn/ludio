@@ -106,7 +106,7 @@ export function Modal({
               type="button"
               onClick={onClose}
               aria-label={t("close")}
-              className="md:hidden w-9 h-9 rounded-full liquid-glass-pill text-foreground inline-flex items-center justify-center shrink-0 cursor-pointer active:scale-95 transition-transform"
+              className="md:hidden w-9 h-9 rounded-full bg-fill-tertiary text-foreground inline-flex items-center justify-center shrink-0 cursor-pointer active:scale-95 transition-transform"
             >
               <X className="w-4 h-4" aria-hidden="true" />
             </button>

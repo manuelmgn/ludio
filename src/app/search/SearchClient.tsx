@@ -22,6 +22,7 @@ import { SectionHeader } from "@/components/ui/SectionHeader"
 import { Button } from "@/components/ui/Button"
 import { AlertBanner } from "@/components/ui/AlertBanner"
 import { EmptyState } from "@/components/ui/PageShell"
+import { MobileBackButton } from "@/components/ui/MobileNavBar"
 import { AddToLibraryModal, type PlanOption, type StoreOption } from "@/components/game/AddToLibraryModal"
 
 type SortOption = "relevance" | "rating_desc" | "release_desc" | "release_asc" | "title_asc"
@@ -280,7 +281,8 @@ export function SearchClient({
 
   return (
     <div className="flex flex-col gap-6">
-      <header>
+      <header className="flex items-center gap-2.5">
+        <MobileBackButton fallbackHref="/" />
         <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
           {t("search")}
         </h1>

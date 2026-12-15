@@ -39,6 +39,15 @@ enum PrivacyLevel {
   PUBLIC
 }
 
+enum OwnershipStatus {
+  OWNED
+  DOWNLOADED
+  BORROWED
+  GIFTED
+  SOLD
+  SUBSCRIPTION
+}
+
 model User {
   id           String  @id @default(uuid())
   email        String  @unique
@@ -117,7 +126,8 @@ model LibraryEntry {
   publicReview   String?
   reviewPlatform String?
 
-  isFavorite Boolean @default(false)
+  isFavorite Boolean          @default(false)
+  ownership  OwnershipStatus?
   quickNotes String?
 
   playthroughs Playthrough[]

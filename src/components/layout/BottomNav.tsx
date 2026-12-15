@@ -7,7 +7,7 @@ import { useLanguage } from "@/contexts/LanguageContext"
 import { cn } from "@/components/ui/GlassPanel"
 import { NavLinkHint } from "@/components/layout/NavLinkHint"
 
-/** Mobile dock (iOS 26 / Apple Music): Liquid Glass pill with sliding glass lens + detached search orb. */
+/** Mobile dock: clean 4-tab pill + detached circular search button. */
 export function BottomNav() {
   const pathname = usePathname()
   const { t } = useLanguage()
@@ -22,9 +22,7 @@ export function BottomNav() {
     { href: "/stats", label: t("nav_stats_short"), icon: BarChart3 },
     { href: "/settings", label: t("settings"), icon: Settings },
   ]
-  const activeIndex = tabs.findIndex(({ href }) =>
-    href === "/" ? pathname === "/" : pathname.startsWith(href)
-  )
+  const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href))
   const searchActive = pathname.startsWith("/search")
 
   return (
@@ -34,49 +32,28 @@ export function BottomNav() {
       className="md:hidden fixed inset-x-0 bottom-0 z-50 px-3 pb-[calc(env(safe-area-inset-bottom,0px)+10px)] pointer-events-none"
     >
       <div className="mx-auto max-w-md flex items-center gap-2.5 pointer-events-auto">
-        <div className="liquid-glass-pill flex-1 h-[58px] rounded-full p-1 relative">
-          {/* Spring-sliding active Liquid Glass lens */}
-          <div
-            aria-hidden="true"
-            style={{
-              width: "calc((100% - 8px) / 4)",
-              transform: `translate3d(${Math.max(0, activeIndex) * 100}%, 0, 0)`,
-              transition:
-                "transform 340ms cubic-bezier(0.32, 1.18, 0.52, 1), opacity 180ms ease",
-            }}
-            className={cn(
-              "liquid-glass-lens pointer-events-none absolute top-1 bottom-1 left-1 rounded-full",
-              activeIndex === -1 ? "opacity-0 scale-90" : "opacity-100 scale-100"
-            )}
-          />
-
-          <ul className="relative z-10 h-full grid grid-cols-4">
-            {tabs.map(({ href, label, icon: Icon }, idx) => {
-              const active = idx === activeIndex
-              return (
-                <li key={href} className="min-w-0">
-                  <Link
-                    href={href}
-                    prefetch
-                    aria-current={active ? "page" : undefined}
-                    className={cn(
-                      "relative h-full flex flex-col items-center justify-center gap-0.5 rounded-full text-[10px] font-semibold transition-colors duration-200 active:scale-95",
-                      active ? "text-white" : "text-white/65"
-                    )}
-                  >
-                    <Icon
-                      className={cn("w-5 h-5 transition-colors", active && "text-primary-text")}
-                      aria-hidden="true"
-                    />
-                    <span className="truncate max-w-full px-1">{label}</span>
-                    <NavLinkHint className="absolute top-1.5 right-3" />
-                  </Link>
-                </li>
-              )
-            })}
-          </ul>
-        </div>
-
+        <ul className="liquid-glass-pill flex-1 h-[58px] rounded-full p-1 grid grid-cols-4 gap-0.5">
+          {tabs.map(({ href, label, icon: Icon }) => {
+            const active = isActive(href)
+            return (
+              <li key={href} className="min-w-0">
+                <Link
+                  href={href}
+                  prefetch
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "relative h-full flex flex-col items-center justify-center gap-0.5 rounded-full text-[10px] font-semibold transition-colors",
+                    active ? "bg-white/[0.11] text-primary-text" : "text-muted"
+                  )}
+                >
+                  <Icon className="w-5 h-5" aria-hidden="true" />
+                  <span className="truncate max-w-full px-1">{label}</span>
+                  <NavLinkHint className="absolute top-1.5 right-3" />
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
         <Link
           href="/search"
           prefetch
@@ -88,8 +65,8 @@ export function BottomNav() {
             }
           }}
           className={cn(
-            "liquid-glass-pill relative shrink-0 w-[58px] h-[58px] rounded-full flex items-center justify-center transition-transform duration-150 active:scale-95",
-            searchActive ? "liquid-glass-accent text-white" : "text-white/90"
+            "liquid-glass-pill relative shrink-0 w-[58px] h-[58px] rounded-full flex items-center justify-center transition-colors",
+            searchActive ? "!bg-primary-tint !border-primary-border text-primary-text" : "text-foreground"
           )}
         >
           <Search className="w-5 h-5" aria-hidden="true" />

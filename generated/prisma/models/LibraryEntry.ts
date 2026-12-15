@@ -42,6 +42,7 @@ export type LibraryEntryMinAggregateOutputType = {
   publicReview: string | null
   reviewPlatform: string | null
   isFavorite: boolean | null
+  ownership: $Enums.OwnershipStatus | null
   quickNotes: string | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -55,6 +56,7 @@ export type LibraryEntryMaxAggregateOutputType = {
   publicReview: string | null
   reviewPlatform: string | null
   isFavorite: boolean | null
+  ownership: $Enums.OwnershipStatus | null
   quickNotes: string | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -68,6 +70,7 @@ export type LibraryEntryCountAggregateOutputType = {
   publicReview: number
   reviewPlatform: number
   isFavorite: number
+  ownership: number
   quickNotes: number
   createdAt: number
   updatedAt: number
@@ -91,6 +94,7 @@ export type LibraryEntryMinAggregateInputType = {
   publicReview?: true
   reviewPlatform?: true
   isFavorite?: true
+  ownership?: true
   quickNotes?: true
   createdAt?: true
   updatedAt?: true
@@ -104,6 +108,7 @@ export type LibraryEntryMaxAggregateInputType = {
   publicReview?: true
   reviewPlatform?: true
   isFavorite?: true
+  ownership?: true
   quickNotes?: true
   createdAt?: true
   updatedAt?: true
@@ -117,6 +122,7 @@ export type LibraryEntryCountAggregateInputType = {
   publicReview?: true
   reviewPlatform?: true
   isFavorite?: true
+  ownership?: true
   quickNotes?: true
   createdAt?: true
   updatedAt?: true
@@ -217,6 +223,7 @@ export type LibraryEntryGroupByOutputType = {
   publicReview: string | null
   reviewPlatform: string | null
   isFavorite: boolean
+  ownership: $Enums.OwnershipStatus | null
   quickNotes: string | null
   createdAt: Date
   updatedAt: Date
@@ -253,6 +260,7 @@ export type LibraryEntryWhereInput = {
   publicReview?: Prisma.StringNullableFilter<"LibraryEntry"> | string | null
   reviewPlatform?: Prisma.StringNullableFilter<"LibraryEntry"> | string | null
   isFavorite?: Prisma.BoolFilter<"LibraryEntry"> | boolean
+  ownership?: Prisma.EnumOwnershipStatusNullableFilter<"LibraryEntry"> | $Enums.OwnershipStatus | null
   quickNotes?: Prisma.StringNullableFilter<"LibraryEntry"> | string | null
   createdAt?: Prisma.DateTimeFilter<"LibraryEntry"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"LibraryEntry"> | Date | string
@@ -271,6 +279,7 @@ export type LibraryEntryOrderByWithRelationInput = {
   publicReview?: Prisma.SortOrderInput | Prisma.SortOrder
   reviewPlatform?: Prisma.SortOrderInput | Prisma.SortOrder
   isFavorite?: Prisma.SortOrder
+  ownership?: Prisma.SortOrderInput | Prisma.SortOrder
   quickNotes?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -293,6 +302,7 @@ export type LibraryEntryWhereUniqueInput = Prisma.AtLeast<{
   publicReview?: Prisma.StringNullableFilter<"LibraryEntry"> | string | null
   reviewPlatform?: Prisma.StringNullableFilter<"LibraryEntry"> | string | null
   isFavorite?: Prisma.BoolFilter<"LibraryEntry"> | boolean
+  ownership?: Prisma.EnumOwnershipStatusNullableFilter<"LibraryEntry"> | $Enums.OwnershipStatus | null
   quickNotes?: Prisma.StringNullableFilter<"LibraryEntry"> | string | null
   createdAt?: Prisma.DateTimeFilter<"LibraryEntry"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"LibraryEntry"> | Date | string
@@ -311,6 +321,7 @@ export type LibraryEntryOrderByWithAggregationInput = {
   publicReview?: Prisma.SortOrderInput | Prisma.SortOrder
   reviewPlatform?: Prisma.SortOrderInput | Prisma.SortOrder
   isFavorite?: Prisma.SortOrder
+  ownership?: Prisma.SortOrderInput | Prisma.SortOrder
   quickNotes?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -332,6 +343,7 @@ export type LibraryEntryScalarWhereWithAggregatesInput = {
   publicReview?: Prisma.StringNullableWithAggregatesFilter<"LibraryEntry"> | string | null
   reviewPlatform?: Prisma.StringNullableWithAggregatesFilter<"LibraryEntry"> | string | null
   isFavorite?: Prisma.BoolWithAggregatesFilter<"LibraryEntry"> | boolean
+  ownership?: Prisma.EnumOwnershipStatusNullableWithAggregatesFilter<"LibraryEntry"> | $Enums.OwnershipStatus | null
   quickNotes?: Prisma.StringNullableWithAggregatesFilter<"LibraryEntry"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"LibraryEntry"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"LibraryEntry"> | Date | string
@@ -343,6 +355,7 @@ export type LibraryEntryCreateInput = {
   publicReview?: string | null
   reviewPlatform?: string | null
   isFavorite?: boolean
+  ownership?: $Enums.OwnershipStatus | null
   quickNotes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -361,6 +374,7 @@ export type LibraryEntryUncheckedCreateInput = {
   publicReview?: string | null
   reviewPlatform?: string | null
   isFavorite?: boolean
+  ownership?: $Enums.OwnershipStatus | null
   quickNotes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -375,6 +389,7 @@ export type LibraryEntryUpdateInput = {
   publicReview?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reviewPlatform?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isFavorite?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  ownership?: Prisma.NullableEnumOwnershipStatusFieldUpdateOperationsInput | $Enums.OwnershipStatus | null
   quickNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -393,6 +408,7 @@ export type LibraryEntryUncheckedUpdateInput = {
   publicReview?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reviewPlatform?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isFavorite?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  ownership?: Prisma.NullableEnumOwnershipStatusFieldUpdateOperationsInput | $Enums.OwnershipStatus | null
   quickNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -409,6 +425,7 @@ export type LibraryEntryCreateManyInput = {
   publicReview?: string | null
   reviewPlatform?: string | null
   isFavorite?: boolean
+  ownership?: $Enums.OwnershipStatus | null
   quickNotes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -420,6 +437,7 @@ export type LibraryEntryUpdateManyMutationInput = {
   publicReview?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reviewPlatform?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isFavorite?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  ownership?: Prisma.NullableEnumOwnershipStatusFieldUpdateOperationsInput | $Enums.OwnershipStatus | null
   quickNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -433,6 +451,7 @@ export type LibraryEntryUncheckedUpdateManyInput = {
   publicReview?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reviewPlatform?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isFavorite?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  ownership?: Prisma.NullableEnumOwnershipStatusFieldUpdateOperationsInput | $Enums.OwnershipStatus | null
   quickNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -461,6 +480,7 @@ export type LibraryEntryCountOrderByAggregateInput = {
   publicReview?: Prisma.SortOrder
   reviewPlatform?: Prisma.SortOrder
   isFavorite?: Prisma.SortOrder
+  ownership?: Prisma.SortOrder
   quickNotes?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -478,6 +498,7 @@ export type LibraryEntryMaxOrderByAggregateInput = {
   publicReview?: Prisma.SortOrder
   reviewPlatform?: Prisma.SortOrder
   isFavorite?: Prisma.SortOrder
+  ownership?: Prisma.SortOrder
   quickNotes?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -491,6 +512,7 @@ export type LibraryEntryMinOrderByAggregateInput = {
   publicReview?: Prisma.SortOrder
   reviewPlatform?: Prisma.SortOrder
   isFavorite?: Prisma.SortOrder
+  ownership?: Prisma.SortOrder
   quickNotes?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -593,6 +615,10 @@ export type BoolFieldUpdateOperationsInput = {
   set?: boolean
 }
 
+export type NullableEnumOwnershipStatusFieldUpdateOperationsInput = {
+  set?: $Enums.OwnershipStatus | null
+}
+
 export type LibraryEntryCreateNestedOneWithoutPlaythroughsInput = {
   create?: Prisma.XOR<Prisma.LibraryEntryCreateWithoutPlaythroughsInput, Prisma.LibraryEntryUncheckedCreateWithoutPlaythroughsInput>
   connectOrCreate?: Prisma.LibraryEntryCreateOrConnectWithoutPlaythroughsInput
@@ -641,6 +667,7 @@ export type LibraryEntryCreateWithoutUserInput = {
   publicReview?: string | null
   reviewPlatform?: string | null
   isFavorite?: boolean
+  ownership?: $Enums.OwnershipStatus | null
   quickNotes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -657,6 +684,7 @@ export type LibraryEntryUncheckedCreateWithoutUserInput = {
   publicReview?: string | null
   reviewPlatform?: string | null
   isFavorite?: boolean
+  ownership?: $Enums.OwnershipStatus | null
   quickNotes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -702,6 +730,7 @@ export type LibraryEntryScalarWhereInput = {
   publicReview?: Prisma.StringNullableFilter<"LibraryEntry"> | string | null
   reviewPlatform?: Prisma.StringNullableFilter<"LibraryEntry"> | string | null
   isFavorite?: Prisma.BoolFilter<"LibraryEntry"> | boolean
+  ownership?: Prisma.EnumOwnershipStatusNullableFilter<"LibraryEntry"> | $Enums.OwnershipStatus | null
   quickNotes?: Prisma.StringNullableFilter<"LibraryEntry"> | string | null
   createdAt?: Prisma.DateTimeFilter<"LibraryEntry"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"LibraryEntry"> | Date | string
@@ -713,6 +742,7 @@ export type LibraryEntryCreateWithoutGameInput = {
   publicReview?: string | null
   reviewPlatform?: string | null
   isFavorite?: boolean
+  ownership?: $Enums.OwnershipStatus | null
   quickNotes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -729,6 +759,7 @@ export type LibraryEntryUncheckedCreateWithoutGameInput = {
   publicReview?: string | null
   reviewPlatform?: string | null
   isFavorite?: boolean
+  ownership?: $Enums.OwnershipStatus | null
   quickNotes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -769,6 +800,7 @@ export type LibraryEntryCreateWithoutPlaythroughsInput = {
   publicReview?: string | null
   reviewPlatform?: string | null
   isFavorite?: boolean
+  ownership?: $Enums.OwnershipStatus | null
   quickNotes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -786,6 +818,7 @@ export type LibraryEntryUncheckedCreateWithoutPlaythroughsInput = {
   publicReview?: string | null
   reviewPlatform?: string | null
   isFavorite?: boolean
+  ownership?: $Enums.OwnershipStatus | null
   quickNotes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -815,6 +848,7 @@ export type LibraryEntryUpdateWithoutPlaythroughsInput = {
   publicReview?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reviewPlatform?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isFavorite?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  ownership?: Prisma.NullableEnumOwnershipStatusFieldUpdateOperationsInput | $Enums.OwnershipStatus | null
   quickNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -832,6 +866,7 @@ export type LibraryEntryUncheckedUpdateWithoutPlaythroughsInput = {
   publicReview?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reviewPlatform?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isFavorite?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  ownership?: Prisma.NullableEnumOwnershipStatusFieldUpdateOperationsInput | $Enums.OwnershipStatus | null
   quickNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -845,6 +880,7 @@ export type LibraryEntryCreateWithoutJournalEntryInput = {
   publicReview?: string | null
   reviewPlatform?: string | null
   isFavorite?: boolean
+  ownership?: $Enums.OwnershipStatus | null
   quickNotes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -862,6 +898,7 @@ export type LibraryEntryUncheckedCreateWithoutJournalEntryInput = {
   publicReview?: string | null
   reviewPlatform?: string | null
   isFavorite?: boolean
+  ownership?: $Enums.OwnershipStatus | null
   quickNotes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -891,6 +928,7 @@ export type LibraryEntryUpdateWithoutJournalEntryInput = {
   publicReview?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reviewPlatform?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isFavorite?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  ownership?: Prisma.NullableEnumOwnershipStatusFieldUpdateOperationsInput | $Enums.OwnershipStatus | null
   quickNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -908,6 +946,7 @@ export type LibraryEntryUncheckedUpdateWithoutJournalEntryInput = {
   publicReview?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reviewPlatform?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isFavorite?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  ownership?: Prisma.NullableEnumOwnershipStatusFieldUpdateOperationsInput | $Enums.OwnershipStatus | null
   quickNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -921,6 +960,7 @@ export type LibraryEntryCreateWithoutGameCanvasInput = {
   publicReview?: string | null
   reviewPlatform?: string | null
   isFavorite?: boolean
+  ownership?: $Enums.OwnershipStatus | null
   quickNotes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -938,6 +978,7 @@ export type LibraryEntryUncheckedCreateWithoutGameCanvasInput = {
   publicReview?: string | null
   reviewPlatform?: string | null
   isFavorite?: boolean
+  ownership?: $Enums.OwnershipStatus | null
   quickNotes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -967,6 +1008,7 @@ export type LibraryEntryUpdateWithoutGameCanvasInput = {
   publicReview?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reviewPlatform?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isFavorite?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  ownership?: Prisma.NullableEnumOwnershipStatusFieldUpdateOperationsInput | $Enums.OwnershipStatus | null
   quickNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -984,6 +1026,7 @@ export type LibraryEntryUncheckedUpdateWithoutGameCanvasInput = {
   publicReview?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reviewPlatform?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isFavorite?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  ownership?: Prisma.NullableEnumOwnershipStatusFieldUpdateOperationsInput | $Enums.OwnershipStatus | null
   quickNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -998,6 +1041,7 @@ export type LibraryEntryCreateManyUserInput = {
   publicReview?: string | null
   reviewPlatform?: string | null
   isFavorite?: boolean
+  ownership?: $Enums.OwnershipStatus | null
   quickNotes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1009,6 +1053,7 @@ export type LibraryEntryUpdateWithoutUserInput = {
   publicReview?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reviewPlatform?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isFavorite?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  ownership?: Prisma.NullableEnumOwnershipStatusFieldUpdateOperationsInput | $Enums.OwnershipStatus | null
   quickNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1025,6 +1070,7 @@ export type LibraryEntryUncheckedUpdateWithoutUserInput = {
   publicReview?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reviewPlatform?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isFavorite?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  ownership?: Prisma.NullableEnumOwnershipStatusFieldUpdateOperationsInput | $Enums.OwnershipStatus | null
   quickNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1040,6 +1086,7 @@ export type LibraryEntryUncheckedUpdateManyWithoutUserInput = {
   publicReview?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reviewPlatform?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isFavorite?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  ownership?: Prisma.NullableEnumOwnershipStatusFieldUpdateOperationsInput | $Enums.OwnershipStatus | null
   quickNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1052,6 +1099,7 @@ export type LibraryEntryCreateManyGameInput = {
   publicReview?: string | null
   reviewPlatform?: string | null
   isFavorite?: boolean
+  ownership?: $Enums.OwnershipStatus | null
   quickNotes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1063,6 +1111,7 @@ export type LibraryEntryUpdateWithoutGameInput = {
   publicReview?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reviewPlatform?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isFavorite?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  ownership?: Prisma.NullableEnumOwnershipStatusFieldUpdateOperationsInput | $Enums.OwnershipStatus | null
   quickNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1079,6 +1128,7 @@ export type LibraryEntryUncheckedUpdateWithoutGameInput = {
   publicReview?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reviewPlatform?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isFavorite?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  ownership?: Prisma.NullableEnumOwnershipStatusFieldUpdateOperationsInput | $Enums.OwnershipStatus | null
   quickNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1094,6 +1144,7 @@ export type LibraryEntryUncheckedUpdateManyWithoutGameInput = {
   publicReview?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   reviewPlatform?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isFavorite?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  ownership?: Prisma.NullableEnumOwnershipStatusFieldUpdateOperationsInput | $Enums.OwnershipStatus | null
   quickNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1138,6 +1189,7 @@ export type LibraryEntrySelect<ExtArgs extends runtime.Types.Extensions.Internal
   publicReview?: boolean
   reviewPlatform?: boolean
   isFavorite?: boolean
+  ownership?: boolean
   quickNotes?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -1157,6 +1209,7 @@ export type LibraryEntrySelectCreateManyAndReturn<ExtArgs extends runtime.Types.
   publicReview?: boolean
   reviewPlatform?: boolean
   isFavorite?: boolean
+  ownership?: boolean
   quickNotes?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -1172,6 +1225,7 @@ export type LibraryEntrySelectUpdateManyAndReturn<ExtArgs extends runtime.Types.
   publicReview?: boolean
   reviewPlatform?: boolean
   isFavorite?: boolean
+  ownership?: boolean
   quickNotes?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -1187,12 +1241,13 @@ export type LibraryEntrySelectScalar = {
   publicReview?: boolean
   reviewPlatform?: boolean
   isFavorite?: boolean
+  ownership?: boolean
   quickNotes?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type LibraryEntryOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "gameId" | "rating" | "publicReview" | "reviewPlatform" | "isFavorite" | "quickNotes" | "createdAt" | "updatedAt", ExtArgs["result"]["libraryEntry"]>
+export type LibraryEntryOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "gameId" | "rating" | "publicReview" | "reviewPlatform" | "isFavorite" | "ownership" | "quickNotes" | "createdAt" | "updatedAt", ExtArgs["result"]["libraryEntry"]>
 export type LibraryEntryInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   game?: boolean | Prisma.GameDefaultArgs<ExtArgs>
@@ -1227,6 +1282,7 @@ export type $LibraryEntryPayload<ExtArgs extends runtime.Types.Extensions.Intern
     publicReview: string | null
     reviewPlatform: string | null
     isFavorite: boolean
+    ownership: $Enums.OwnershipStatus | null
     quickNotes: string | null
     createdAt: Date
     updatedAt: Date
@@ -1665,6 +1721,7 @@ export interface LibraryEntryFieldRefs {
   readonly publicReview: Prisma.FieldRef<"LibraryEntry", 'String'>
   readonly reviewPlatform: Prisma.FieldRef<"LibraryEntry", 'String'>
   readonly isFavorite: Prisma.FieldRef<"LibraryEntry", 'Boolean'>
+  readonly ownership: Prisma.FieldRef<"LibraryEntry", 'OwnershipStatus'>
   readonly quickNotes: Prisma.FieldRef<"LibraryEntry", 'String'>
   readonly createdAt: Prisma.FieldRef<"LibraryEntry", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"LibraryEntry", 'DateTime'>

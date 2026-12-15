@@ -1,4 +1,4 @@
-import type { PlaythroughStatus } from "@generated/prisma/enums"
+import type { OwnershipStatus, PlaythroughStatus } from "@generated/prisma/enums"
 import { computeAverageRating, getEffectiveStatus, type LibraryStatusKey } from "@/lib/game-utils"
 
 export interface LibraryEntryWithDetails {
@@ -6,6 +6,7 @@ export interface LibraryEntryWithDetails {
   /** Legacy game-level rating (fallback when no playthrough has one). */
   rating?: number | null
   isFavorite: boolean
+  ownership?: OwnershipStatus | null
   game: {
     id: string
     title: string
@@ -46,6 +47,7 @@ export interface LibraryFilters {
   platform: string
   store: string
   plan: string
+  ownership: OwnershipStatus | typeof ALL
   favoritesOnly: boolean
   onlyWithPrice: boolean
   sortBy: SortOption
@@ -57,6 +59,7 @@ export const DEFAULT_FILTERS: LibraryFilters = {
   platform: ALL,
   store: ALL,
   plan: ALL,
+  ownership: ALL,
   favoritesOnly: false,
   onlyWithPrice: false,
   sortBy: "updated_desc",
@@ -64,7 +67,7 @@ export const DEFAULT_FILTERS: LibraryFilters = {
 
 /** Number of non-default "extra" filters (those living in the Máis filtros tray). */
 export function countExtraFilters(f: LibraryFilters): number {
-  return [f.store !== ALL, f.plan !== ALL, f.onlyWithPrice].filter(Boolean).length
+  return [f.store !== ALL, f.plan !== ALL, f.ownership !== ALL, f.onlyWithPrice].filter(Boolean).length
 }
 
 export function hasActiveFilters(f: LibraryFilters): boolean {
@@ -74,6 +77,7 @@ export function hasActiveFilters(f: LibraryFilters): boolean {
     f.platform !== ALL ||
     f.store !== ALL ||
     f.plan !== ALL ||
+    f.ownership !== ALL ||
     f.favoritesOnly ||
     f.onlyWithPrice ||
     f.sortBy !== "updated_desc"
@@ -101,6 +105,7 @@ export function matchesFilters(e: LibraryEntryWithDetails, f: LibraryFilters): b
   if (q && !e.game.title.toLowerCase().includes(q)) return false
   if (f.status !== ALL && getEffectiveStatus(e.playthroughs) !== f.status) return false
   if (f.favoritesOnly && !e.isFavorite) return false
+  if (f.ownership !== ALL && e.ownership !== f.ownership) return false
   if (f.platform !== ALL && !e.playthroughs.some((p) => p.platform === f.platform)) return false
   if (
     f.store !== ALL &&

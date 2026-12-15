@@ -467,5 +467,14 @@
   "stats_store_other": "Outros",
   "start_date_label": "Data de inicio",
   "end_date_label": "Data de fin",
-  "more_options": "Máis opcións"
+  "more_options": "Máis opcións",
+  "ownership_label": "Posesión",
+  "ownership_none": "Sen indicar",
+  "ownership_owned": "En propiedade",
+  "ownership_downloaded": "Descargado",
+  "ownership_subscription": "Subscrición / Plan",
+  "ownership_borrowed": "Préstamo",
+  "ownership_gifted": "Agasallo",
+  "ownership_sold": "Vendido",
+  "filter_all_ownership": "Todas as posesións"
 }

@@ -35,6 +35,7 @@ export default async function LibraryPage({
       id: true,
       rating: true,
       isFavorite: true,
+      ownership: true,
       game: { select: GAME_CARD_SELECT },
       playthroughs: {
         select: {

@@ -54,3 +54,15 @@ export const PrivacyLevel = {
 } as const
 
 export type PrivacyLevel = (typeof PrivacyLevel)[keyof typeof PrivacyLevel]
+
+
+export const OwnershipStatus = {
+  OWNED: 'OWNED',
+  DOWNLOADED: 'DOWNLOADED',
+  BORROWED: 'BORROWED',
+  GIFTED: 'GIFTED',
+  SOLD: 'SOLD',
+  SUBSCRIPTION: 'SUBSCRIPTION'
+} as const
+
+export type OwnershipStatus = (typeof OwnershipStatus)[keyof typeof OwnershipStatus]

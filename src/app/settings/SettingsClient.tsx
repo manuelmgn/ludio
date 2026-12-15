@@ -43,6 +43,7 @@ import { AlertBanner } from "@/components/ui/AlertBanner"
 import { Modal } from "@/components/ui/Modal"
 import { SegmentedControl } from "@/components/ui/SegmentedControl"
 import { StatusBadge } from "@/components/ui/StatusBadge"
+import { MobileBackButton } from "@/components/ui/MobileNavBar"
 import { IosInstallSteps, getInstallOutcomeMessageKey } from "@/components/pwa/IosInstallSteps"
 import { SettingsAccountSection } from "./SettingsAccountSection"
 import { TagManagerSection, type TagManagerItem } from "./TagManagerSection"
@@ -261,7 +262,8 @@ export function SettingsClient({
 
   return (
     <PageContainer innerClassName="max-w-2xl">
-      <header>
+      <header className="flex items-center gap-2.5">
+        <MobileBackButton fallbackHref="/" />
         <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
           {t("settings")}
         </h1>

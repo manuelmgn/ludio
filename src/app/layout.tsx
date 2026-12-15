@@ -17,7 +17,6 @@ import { getLibraryCounts } from "@/lib/queries/library-counts"
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  viewportFit: "cover",
   themeColor: "#0b0b0e",
   colorScheme: "dark",
 }

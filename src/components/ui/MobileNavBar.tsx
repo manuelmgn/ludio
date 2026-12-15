@@ -2,10 +2,12 @@
 
 import React from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { ChevronLeft } from "lucide-react"
 import { cn } from "@/components/ui/GlassPanel"
 
-const GLASS_BTN_BASE =
-  "inline-flex items-center justify-center h-[38px] min-w-[38px] rounded-full liquid-glass-pill text-foreground transition-transform duration-150 active:scale-95 cursor-pointer"
+const CIRCLE_BTN_BASE =
+  "inline-flex items-center justify-center h-9 w-9 rounded-full bg-surface border border-separator text-foreground hover:bg-surface-elevated transition-transform duration-150 active:scale-95 cursor-pointer shrink-0"
 
 interface IosGlassButtonProps {
   children: React.ReactNode
@@ -18,7 +20,7 @@ interface IosGlassButtonProps {
   className?: string
 }
 
-/** Native iOS 26 circular Liquid Glass navigation button (Back ‹, ···, +, ×, ✓). */
+/** Clean circular iOS-style mobile navigation/action button (Back ‹, ···, +). */
 export function IosGlassButton({
   children,
   ariaLabel,
@@ -31,18 +33,12 @@ export function IosGlassButton({
 }: IosGlassButtonProps) {
   const tone =
     variant === "accent"
-      ? "!bg-primary !border-white/20 text-white"
+      ? "bg-primary border-transparent text-white hover:bg-primary-hover"
       : variant === "fav-active"
-      ? "!bg-danger/22 !border-danger/40 text-[#ff7d75]"
+      ? "bg-danger/20 border-danger/40 text-[#ff7d75]"
       : ""
 
-  const classes = cn(
-    GLASS_BTN_BASE,
-    "w-[38px]",
-    tone,
-    disabled && "opacity-45 pointer-events-none",
-    className
-  )
+  const classes = cn(CIRCLE_BTN_BASE, tone, disabled && "opacity-45 pointer-events-none", className)
 
   if (href) {
     return (
@@ -69,5 +65,41 @@ export function IosGlassButton({
     >
       {children}
     </button>
+  )
+}
+
+interface MobileBackButtonProps {
+  fallbackHref?: string
+  ariaLabel?: string
+  className?: string
+}
+
+/**
+ * Inline mobile Back button (`‹`) for standalone iOS PWA where Safari's toolbar is absent.
+ * Uses browser history when available, falling back to `fallbackHref`.
+ */
+export function MobileBackButton({
+  fallbackHref = "/",
+  ariaLabel = "Volver",
+  className,
+}: MobileBackButtonProps) {
+  const router = useRouter()
+
+  const handleBack = () => {
+    if (typeof window !== "undefined" && window.history.length > 1) {
+      router.back()
+    } else {
+      router.push(fallbackHref)
+    }
+  }
+
+  return (
+    <IosGlassButton
+      onClick={handleBack}
+      ariaLabel={ariaLabel}
+      className={cn("md:hidden", className)}
+    >
+      <ChevronLeft className="w-5 h-5 -ml-0.5" aria-hidden="true" />
+    </IosGlassButton>
   )
 }

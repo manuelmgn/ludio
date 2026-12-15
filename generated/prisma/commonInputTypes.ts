@@ -218,12 +218,29 @@ export type BoolFilter<$PrismaModel = never> = {
   not?: Prisma.NestedBoolFilter<$PrismaModel> | boolean
 }
 
+export type EnumOwnershipStatusNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.OwnershipStatus | Prisma.EnumOwnershipStatusFieldRefInput<$PrismaModel> | null
+  in?: $Enums.OwnershipStatus[] | Prisma.ListEnumOwnershipStatusFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.OwnershipStatus[] | Prisma.ListEnumOwnershipStatusFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumOwnershipStatusNullableFilter<$PrismaModel> | $Enums.OwnershipStatus | null
+}
+
 export type BoolWithAggregatesFilter<$PrismaModel = never> = {
   equals?: boolean | Prisma.BooleanFieldRefInput<$PrismaModel>
   not?: Prisma.NestedBoolWithAggregatesFilter<$PrismaModel> | boolean
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedBoolFilter<$PrismaModel>
   _max?: Prisma.NestedBoolFilter<$PrismaModel>
+}
+
+export type EnumOwnershipStatusNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.OwnershipStatus | Prisma.EnumOwnershipStatusFieldRefInput<$PrismaModel> | null
+  in?: $Enums.OwnershipStatus[] | Prisma.ListEnumOwnershipStatusFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.OwnershipStatus[] | Prisma.ListEnumOwnershipStatusFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumOwnershipStatusNullableWithAggregatesFilter<$PrismaModel> | $Enums.OwnershipStatus | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumOwnershipStatusNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumOwnershipStatusNullableFilter<$PrismaModel>
 }
 
 export type EnumPlaythroughStatusFilter<$PrismaModel = never> = {
@@ -531,12 +548,29 @@ export type NestedBoolFilter<$PrismaModel = never> = {
   not?: Prisma.NestedBoolFilter<$PrismaModel> | boolean
 }
 
+export type NestedEnumOwnershipStatusNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.OwnershipStatus | Prisma.EnumOwnershipStatusFieldRefInput<$PrismaModel> | null
+  in?: $Enums.OwnershipStatus[] | Prisma.ListEnumOwnershipStatusFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.OwnershipStatus[] | Prisma.ListEnumOwnershipStatusFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumOwnershipStatusNullableFilter<$PrismaModel> | $Enums.OwnershipStatus | null
+}
+
 export type NestedBoolWithAggregatesFilter<$PrismaModel = never> = {
   equals?: boolean | Prisma.BooleanFieldRefInput<$PrismaModel>
   not?: Prisma.NestedBoolWithAggregatesFilter<$PrismaModel> | boolean
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedBoolFilter<$PrismaModel>
   _max?: Prisma.NestedBoolFilter<$PrismaModel>
+}
+
+export type NestedEnumOwnershipStatusNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.OwnershipStatus | Prisma.EnumOwnershipStatusFieldRefInput<$PrismaModel> | null
+  in?: $Enums.OwnershipStatus[] | Prisma.ListEnumOwnershipStatusFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.OwnershipStatus[] | Prisma.ListEnumOwnershipStatusFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumOwnershipStatusNullableWithAggregatesFilter<$PrismaModel> | $Enums.OwnershipStatus | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumOwnershipStatusNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumOwnershipStatusNullableFilter<$PrismaModel>
 }
 
 export type NestedEnumPlaythroughStatusFilter<$PrismaModel = never> = {

@@ -16,8 +16,11 @@ import {
   X,
 } from "lucide-react"
 import { useLanguage } from "@/contexts/LanguageContext"
+import type { OwnershipStatus } from "@generated/prisma/enums"
 import {
   LIBRARY_STATUS_META,
+  OWNERSHIP_I18N_KEY,
+  OWNERSHIP_ORDER,
   STATUS_ORDER,
   getEffectiveStatus,
   sortAlphabetically,
@@ -40,6 +43,7 @@ import { FilterDropdown, type FilterOption } from "@/components/ui/FilterDropdow
 import { GameCard } from "@/components/ui/GameCard"
 import { EmptyState } from "@/components/ui/PageShell"
 import { SegmentedControl } from "@/components/ui/SegmentedControl"
+import { MobileBackButton } from "@/components/ui/MobileNavBar"
 import { cn } from "@/components/ui/GlassPanel"
 
 interface LibraryFilterProps {
@@ -125,6 +129,14 @@ export function LibraryFilter({
     return sortAlphabetically(Array.from(set))
   }, [entries])
 
+  const availableOwnerships = useMemo(() => {
+    const set = new Set<OwnershipStatus>()
+    entries.forEach((e) => {
+      if (e.ownership) set.add(e.ownership)
+    })
+    return OWNERSHIP_ORDER.filter((o) => set.has(o))
+  }, [entries])
+
   const statusOptions = useMemo<FilterOption<LibraryStatusKey | typeof ALL>[]>(
     () => [
       { value: ALL, label: t("filter_all") },
@@ -152,6 +164,14 @@ export function LibraryFilter({
       ...availableStores.map((s) => ({ value: s, label: s })),
     ],
     [availableStores, t]
+  )
+
+  const ownershipOptions = useMemo<FilterOption<OwnershipStatus | typeof ALL>[]>(
+    () => [
+      { value: ALL, label: t("filter_all_ownership") },
+      ...availableOwnerships.map((o) => ({ value: o, label: t(OWNERSHIP_I18N_KEY[o]) })),
+    ],
+    [availableOwnerships, t]
   )
 
   const planOptions = useMemo<FilterOption[]>(
@@ -198,13 +218,16 @@ export function LibraryFilter({
     <div className="flex flex-col gap-5">
       {/* Header */}
       <header className="flex items-center justify-between gap-4">
-        <div className="flex items-baseline gap-2.5">
-          <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-            {t("library")}
-          </h1>
-          <span className="font-mono text-sm text-muted tabular-nums">
-            {filteredEntries.length}
-          </span>
+        <div className="flex items-center gap-2.5">
+          {initialStatus !== ALL && <MobileBackButton fallbackHref="/" />}
+          <div className="flex items-baseline gap-2.5">
+            <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+              {t("library")}
+            </h1>
+            <span className="font-mono text-sm text-muted tabular-nums">
+              {filteredEntries.length}
+            </span>
+          </div>
         </div>
         <Link
           href="/search"
@@ -320,6 +343,15 @@ export function LibraryFilter({
               allValue={ALL}
               options={planOptions}
               onChange={(plan) => setFilters((f) => ({ ...f, plan }))}
+            />
+          )}
+          {availableOwnerships.length > 0 && (
+            <FilterDropdown
+              label={t("ownership_label")}
+              value={filters.ownership}
+              allValue={ALL}
+              options={ownershipOptions}
+              onChange={(ownership) => setFilters((f) => ({ ...f, ownership }))}
             />
           )}
           <button
@@ -475,6 +507,15 @@ export function LibraryFilter({
                 allValue={ALL}
                 options={planOptions}
                 onChange={(plan) => setFilters((f) => ({ ...f, plan }))}
+              />
+            )}
+            {availableOwnerships.length > 0 && (
+              <FilterDropdown
+                label={t("ownership_label")}
+                value={filters.ownership}
+                allValue={ALL}
+                options={ownershipOptions}
+                onChange={(ownership) => setFilters((f) => ({ ...f, ownership }))}
               />
             )}
             <button

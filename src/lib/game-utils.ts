@@ -1,4 +1,4 @@
-import type { PlaythroughStatus, PrivacyLevel } from "@generated/prisma/enums"
+import type { OwnershipStatus, PlaythroughStatus, PrivacyLevel } from "@generated/prisma/enums"
 
 export function sortAlphabetically(items: string[]): string[] {
   return [...items].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }))
@@ -134,6 +134,27 @@ export const PRIVACY_OPTIONS: { value: PrivacyLevel; i18nKey: string }[] = [
   { value: "FOLLOWERS", i18nKey: "privacy_followers" },
   { value: "PUBLIC", i18nKey: "privacy_public" },
 ]
+
+export const OWNERSHIP_ORDER = [
+  "OWNED",
+  "DOWNLOADED",
+  "SUBSCRIPTION",
+  "BORROWED",
+  "GIFTED",
+  "SOLD",
+] as const satisfies readonly OwnershipStatus[]
+
+export const OWNERSHIP_I18N_KEY: Record<OwnershipStatus, string> = {
+  OWNED: "ownership_owned",
+  DOWNLOADED: "ownership_downloaded",
+  SUBSCRIPTION: "ownership_subscription",
+  BORROWED: "ownership_borrowed",
+  GIFTED: "ownership_gifted",
+  SOLD: "ownership_sold",
+}
+
+export const OWNERSHIP_OPTIONS: { value: OwnershipStatus; i18nKey: string }[] =
+  OWNERSHIP_ORDER.map((value) => ({ value, i18nKey: OWNERSHIP_I18N_KEY[value] }))
 
 function extractYear(dateStr?: string | null): number | null {
   if (!dateStr) return null

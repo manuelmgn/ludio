@@ -5,13 +5,20 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { ArrowLeft, ChevronLeft, ChevronRight, Heart, MoreHorizontal, Plus, Star } from "lucide-react"
 import { useLanguage } from "@/contexts/LanguageContext"
+import type { OwnershipStatus } from "@generated/prisma/enums"
 import {
+  OWNERSHIP_OPTIONS,
   formatDisplayDate,
   getShortPlatformName,
   type LibraryStatusKey,
 } from "@/lib/game-utils"
-import { removeGameFromLibrary, toggleFavoriteGame } from "@/lib/actions/library"
+import {
+  removeGameFromLibrary,
+  toggleFavoriteGame,
+  updateGameOwnership,
+} from "@/lib/actions/library"
 import { Button } from "@/components/ui/Button"
+import { Select } from "@/components/ui/Select"
 import { GameCover } from "@/components/ui/GameCover"
 import { StatusBadge } from "@/components/ui/StatusBadge"
 import { SectionHeader } from "@/components/ui/SectionHeader"
@@ -45,6 +52,7 @@ interface GameDetailClientProps {
   libraryEntryId: string | null
   effectiveStatus: LibraryStatusKey | null
   initialIsFavorite: boolean
+  initialOwnership: OwnershipStatus | null
   initialQuickNotes: string
   averageRating: number | null
   playthroughs: FullPlaythroughData[]
@@ -63,6 +71,7 @@ export function GameDetailClient({
   libraryEntryId,
   effectiveStatus,
   initialIsFavorite,
+  initialOwnership,
   initialQuickNotes,
   averageRating,
   playthroughs,
@@ -77,6 +86,7 @@ export function GameDetailClient({
   const { language, t } = useLanguage()
   const router = useRouter()
   const [isFavorite, setIsFavorite] = useState(initialIsFavorite)
+  const [ownership, setOwnership] = useState<OwnershipStatus | null>(initialOwnership)
   const [isPending, startTransition] = useTransition()
   const [addModalOpen, setAddModalOpen] = useState(false)
   const [summaryExpanded, setSummaryExpanded] = useState(false)
@@ -108,6 +118,21 @@ export function GameDetailClient({
         router.refresh()
       } else {
         setIsFavorite(!next)
+      }
+    })
+  }
+
+  const handleOwnershipChange = (raw: string) => {
+    const next = (raw || null) as OwnershipStatus | null
+    const prev = ownership
+    setOwnership(next)
+    startTransition(async () => {
+      const res = await updateGameOwnership(game.id, next)
+      if (res.success) {
+        setOwnership(res.ownership ?? null)
+        router.refresh()
+      } else {
+        setOwnership(prev)
       }
     })
   }
@@ -454,6 +479,29 @@ export function GameDetailClient({
                 {averageRating !== null && (
                   <span className="font-mono text-xs text-muted">/ 5</span>
                 )}
+              </div>
+            </section>
+          )}
+
+          {inLibrary && (
+            <section>
+              <SectionHeader>{t("ownership_label")}</SectionHeader>
+              <div className="rounded-2xl bg-surface border border-separator px-4 py-3">
+                <Select
+                  size="sm"
+                  aria-label={t("ownership_label")}
+                  value={ownership ?? ""}
+                  disabled={isPending}
+                  onChange={(e) => handleOwnershipChange(e.target.value)}
+                  className="w-full"
+                >
+                  <option value="">{t("ownership_none")}</option>
+                  {OWNERSHIP_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {t(opt.i18nKey)}
+                    </option>
+                  ))}
+                </Select>
               </div>
             </section>
           )}
