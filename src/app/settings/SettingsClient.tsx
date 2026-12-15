@@ -27,11 +27,9 @@ import {
   deleteStore,
   exportUserCsv,
   exportUserData,
-  importMarkdownGames,
   importUserBackup,
 } from "@/lib/actions/settings"
 import { removeAvatar, updateProfile, uploadAvatar } from "@/lib/actions/account"
-import { parseMarkdownGameFile, type ParsedMarkdownGame } from "@/lib/importers/markdown-importer"
 import { PageContainer } from "@/components/ui/PageShell"
 import { SectionHeader } from "@/components/ui/SectionHeader"
 import { InsetExpandableRow, InsetList, InsetRow } from "@/components/ui/InsetList"
@@ -42,7 +40,6 @@ import { FileInput } from "@/components/ui/FileInput"
 import { AlertBanner } from "@/components/ui/AlertBanner"
 import { Modal } from "@/components/ui/Modal"
 import { SegmentedControl } from "@/components/ui/SegmentedControl"
-import { StatusBadge } from "@/components/ui/StatusBadge"
 import { MobileBackButton } from "@/components/ui/MobileNavBar"
 import { IosInstallSteps, getInstallOutcomeMessageKey } from "@/components/pwa/IosInstallSteps"
 import { SettingsAccountSection } from "./SettingsAccountSection"
@@ -119,8 +116,6 @@ export function SettingsClient({
     useTransientMessage<{ type: "success" | "error"; text: string }>(6000)
   const [jsonModalOpen, setJsonModalOpen] = useState(false)
   const [jsonContent, setJsonContent] = useState<string | null>(null)
-  const [mdModalOpen, setMdModalOpen] = useState(false)
-  const [mdParsed, setMdParsed] = useState<ParsedMarkdownGame[]>([])
 
   const effectiveName = savedDisplayName || initialProfile.username
 
@@ -217,28 +212,6 @@ export function SettingsClient({
         router.refresh()
       } else {
         showDataFeedback({ type: "error", text: res.error || "Erro ao importar." })
-      }
-    })
-  }
-
-  const handleImportMd = () => {
-    if (mdParsed.length === 0) return
-    clearDataFeedback()
-    startDataTransition(async () => {
-      const res = await importMarkdownGames(mdParsed)
-      if (res.success && res.summary) {
-        setMdModalOpen(false)
-        setMdParsed([])
-        showDataFeedback(
-          {
-            type: "success",
-            text: `Importados ${res.summary.importedGames} xogos desde Markdown.`,
-          },
-          { autoDismiss: true }
-        )
-        router.refresh()
-      } else {
-        showDataFeedback({ type: "error", text: res.error || "Erro ao importar Markdown." })
       }
     })
   }
@@ -447,7 +420,8 @@ export function SettingsClient({
           <InsetRow
             icon={<FileText className="w-4 h-4" aria-hidden="true" />}
             value={<span className="text-left block font-medium">{t("settings_import_md")}</span>}
-            onClick={() => setMdModalOpen(true)}
+            href="/settings/import"
+            transitionTypes={["nav-forward"]}
           />
           <InsetRow
             icon={<Download className="w-4 h-4" aria-hidden="true" />}
@@ -506,61 +480,6 @@ export function SettingsClient({
             >
               {isDataPending && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
               <span>{t("settings_import_confirm")}</span>
-            </Button>
-          </div>
-        </div>
-      </Modal>
-
-      {/* Markdown Importer Modal (with preview) */}
-      <Modal
-        open={mdModalOpen}
-        onClose={() => {
-          setMdModalOpen(false)
-          setMdParsed([])
-        }}
-        variant="sheet"
-        widthClassName="max-w-xl"
-        title={t("settings_import_md")}
-      >
-        <div className="p-5 flex flex-col gap-4">
-          <p className="text-sm text-muted leading-relaxed">{t("settings_import_md_desc")}</p>
-          <FileInput
-            multiple
-            accept=".md,text/markdown,text/plain"
-            buttonLabel={t("settings_import_select_files")}
-            disabled={isDataPending}
-            onChange={async (e) => {
-              const files = Array.from(e.target.files ?? [])
-              const parsed = await Promise.all(
-                files.map(async (f) => parseMarkdownGameFile(f.name, await f.text()))
-              )
-              setMdParsed(parsed)
-            }}
-          />
-          {mdParsed.length > 0 && (
-            <InsetList className="max-h-60 overflow-y-auto">
-              {mdParsed.map((item) => (
-                <div key={item.filename} className="px-4 py-2.5 flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold truncate">{item.title}</p>
-                    <p className="text-xs font-mono text-muted truncate">{item.platform}</p>
-                  </div>
-                  <StatusBadge status={item.status} size="xs" />
-                </div>
-              ))}
-            </InsetList>
-          )}
-          <div className="flex justify-end">
-            <Button
-              type="button"
-              size="sm"
-              disabled={mdParsed.length === 0 || isDataPending}
-              onClick={handleImportMd}
-            >
-              {isDataPending && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
-              <span>
-                {t("settings_import_confirm")} ({mdParsed.length})
-              </span>
             </Button>
           </div>
         </div>
