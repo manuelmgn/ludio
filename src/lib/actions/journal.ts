@@ -1,7 +1,6 @@
 "use server"
 
-import { rateLimitError, requireActionUser, verifyOwnedLibraryEntry } from "@/lib/action-helpers"
-import { getServerI18n } from "@/lib/i18n-server"
+import { rateLimitError, requireActionUser } from "@/lib/action-helpers"
 import { prisma } from "@/lib/prisma"
 import { rateLimit } from "@/lib/rate-limit"
 import { revalidateGameSubpage } from "@/lib/revalidate"
@@ -9,79 +8,6 @@ import { deleteLocalUpload, uploadImage } from "@/lib/storage"
 import { normalizeTextInput, parsePrivacyLevel } from "@/lib/validation"
 
 const FORBIDDEN_JOURNAL_ERROR = "Non tes permisos para editar este diario."
-
-export async function addJournalEntry(libraryEntryId: string, formData: FormData) {
-  let uploadedUrl: string | null = null
-  try {
-    const authResult = await requireActionUser()
-    if (!authResult.ok) return { success: false, error: authResult.error }
-
-    const ownership = await verifyOwnedLibraryEntry(
-      libraryEntryId,
-      authResult.user.id,
-      FORBIDDEN_JOURNAL_ERROR
-    )
-    if (!ownership.ok) return { success: false, error: ownership.error }
-
-    const rawContent = formData.get("content") as string | null
-    const image = formData.get("image") as File | null
-    const privacyLevel = parsePrivacyLevel(formData.get("privacyLevel"))
-
-    const content = normalizeTextInput(rawContent)
-
-    if (!content && (!image || image.size === 0)) {
-      return { success: false, error: "O diario non pode estar baleiro." }
-    }
-
-    if (image && image.size > 0) {
-      const limitResult = await rateLimit(`upload:${authResult.user.id}`, 20, 60_000)
-      if (!limitResult.allowed) {
-        return { success: false, error: rateLimitError(limitResult.retryAfterSeconds).error }
-      }
-      uploadedUrl = await uploadImage(image)
-    }
-
-    const { locale } = await getServerI18n()
-    const dateStr = new Date().toLocaleString(locale, {
-      dateStyle: "medium",
-      timeStyle: "short",
-    })
-    const newContentText = content
-      ? `\n\n--- Entrada [${dateStr}] ---\n${content}`
-      : ""
-
-    await prisma.$transaction(async (tx) => {
-      const existingEntry = await tx.journalEntry.findUnique({
-        where: { libraryEntryId },
-      })
-
-      const updatedContent = ((existingEntry?.content ?? "") + newContentText).trim()
-
-      const journalEntry = await tx.journalEntry.upsert({
-        where: { libraryEntryId },
-        update: { content: updatedContent },
-        create: { libraryEntryId, content: updatedContent },
-      })
-
-      if (uploadedUrl) {
-        await tx.journalImage.create({
-          data: {
-            journalEntryId: journalEntry.id,
-            localUrl: uploadedUrl,
-            privacyLevel,
-          },
-        })
-      }
-    })
-
-    revalidateGameSubpage(ownership.entry.gameId, "journal")
-    return { success: true }
-  } catch (error) {
-    console.error("[addJournalEntry] Error:", error)
-    await deleteLocalUpload(uploadedUrl)
-    return { success: false, error: "Erro ao gardar no diario." }
-  }
-}
 
 export async function addPlaythroughJournalEntry(
   playthroughId: string,
