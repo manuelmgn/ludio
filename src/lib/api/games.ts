@@ -118,6 +118,7 @@ export interface SearchGameItem {
   totalRatingCount: number | null
   relevanceScore: number
   gameType: GameType | null
+  platforms: string[]
 }
 
 interface SearchSuccess {
@@ -313,6 +314,7 @@ async function searchLocalGamesFallback(trimmed: string): Promise<SearchGameItem
     totalRatingCount: null,
     relevanceScore: 100,
     gameType: null,
+    platforms: g.platforms ?? [],
   }))
 }
 
@@ -324,7 +326,7 @@ async function executeSearchGames(trimmed: string, cacheKey: string): Promise<Se
     // Parallel IGDB requests with balanced limits for low latency
     const cleanSearchQuery = sanitizeIGDBQuery(trimmed)
     const igdbFields =
-      "fields name, alternative_names.name, cover.url, total_rating_count, total_rating, rating, hypes, game_type, version_parent, first_release_date;"
+      "fields name, alternative_names.name, cover.url, total_rating_count, total_rating, rating, hypes, game_type, version_parent, first_release_date, platforms.name;"
 
     const whereConditions = variants
       .map((v) => sanitizeIGDBQuery(v))
@@ -394,6 +396,7 @@ async function executeSearchGames(trimmed: string, cacheKey: string): Promise<Se
         totalRatingCount: igdbGame.total_rating_count || 0,
         relevanceScore: evalResult.score,
         gameType: mapIGDBGameType(igdbGame.game_type),
+        platforms: extractUniqueNames(igdbGame.platforms),
       }
     })
 

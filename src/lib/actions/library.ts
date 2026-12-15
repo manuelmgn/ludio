@@ -530,3 +530,70 @@ export async function deletePlaythrough(
     return { success: false, error: "Erro ao eliminar a partida." }
   }
 }
+
+export async function toggleFavoriteGame(
+  gameId: string
+): Promise<ActionResponse & { isFavorite?: boolean }> {
+  try {
+    const authResult = await requireActionUser()
+    if (!authResult.ok) {
+      return { success: false, error: authResult.error }
+    }
+    const { user } = authResult
+
+    const entry = await prisma.libraryEntry.findUnique({
+      where: { userId_gameId: { userId: user.id, gameId } },
+      select: { id: true, isFavorite: true },
+    })
+
+    if (!entry) {
+      return { success: false, error: "O xogo non está na biblioteca." }
+    }
+
+    const updated = await prisma.libraryEntry.update({
+      where: { id: entry.id },
+      data: { isFavorite: !entry.isFavorite },
+      select: { isFavorite: true },
+    })
+
+    revalidateLibraryGame(gameId)
+    return { success: true, isFavorite: updated.isFavorite }
+  } catch (error) {
+    console.error("[toggleFavoriteGame] Error:", error)
+    return { success: false, error: "Erro ao actualizar favorito." }
+  }
+}
+
+export async function resumePlaythrough(playthroughId: string): Promise<ActionResponse> {
+  try {
+    const authResult = await requireActionUser()
+    if (!authResult.ok) {
+      return { success: false, error: authResult.error }
+    }
+    const { user } = authResult
+
+    const playthrough = await prisma.playthrough.findUnique({
+      where: { id: playthroughId },
+      select: {
+        id: true,
+        status: true,
+        libraryEntry: { select: { userId: true, gameId: true } },
+      },
+    })
+
+    if (!playthrough || playthrough.libraryEntry.userId !== user.id) {
+      return { success: false, error: "Non tes permisos para retomar esta partida." }
+    }
+
+    await prisma.playthrough.update({
+      where: { id: playthroughId },
+      data: { status: "PLAYING" },
+    })
+
+    revalidateLibraryGame(playthrough.libraryEntry.gameId, { playthroughId })
+    return { success: true }
+  } catch (error) {
+    console.error("[resumePlaythrough] Error:", error)
+    return { success: false, error: "Erro ao retomar a partida." }
+  }
+}

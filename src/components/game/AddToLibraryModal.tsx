@@ -19,9 +19,12 @@ import type { PlaythroughStatus } from "@generated/prisma/enums"
 import { addGameToLibrary, removeGameFromLibrary } from "@/lib/actions/library"
 import { isValidDateRange, parseOptionalPrice } from "@/lib/validation"
 import {
+  LIBRARY_STATUS_META,
+  PLAYTHROUGH_STATUS_ORDER,
   STANDARD_PLATFORMS,
-  STATUS_META,
+  STATUS_ORDER,
   sortAlphabetically,
+  type LibraryStatusKey,
 } from "@/lib/game-utils"
 import { Button } from "@/components/ui/Button"
 import { AlertBanner } from "@/components/ui/AlertBanner"
@@ -70,7 +73,7 @@ export function AddToLibraryModal({
   const endDateId = `${idPrefix}-endDate`
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [isPending, startTransition] = useTransition()
-  const [status, setStatus] = useState<PlaythroughStatus>("PLAYING")
+  const [status, setStatus] = useState<LibraryStatusKey>("PLAYING")
   const [selectedRating, setSelectedRating] = useState<number>(0)
   const [reviewText, setReviewText] = useState("")
   const [showPricing, setShowPricing] = useState(false)
@@ -125,22 +128,22 @@ export function AddToLibraryModal({
   }, [isPending])
 
   const { t } = useLanguage()
-  const statusOptions: { id: PlaythroughStatus; label: string; dot: string }[] = [
-    { id: "PLAYING", label: t(STATUS_META.PLAYING.i18nKey), dot: STATUS_META.PLAYING.dot },
-    { id: "COMPLETED", label: t(STATUS_META.COMPLETED.i18nKey), dot: STATUS_META.COMPLETED.dot },
-    { id: "ON_HOLD", label: t(STATUS_META.ON_HOLD.i18nKey), dot: STATUS_META.ON_HOLD.dot },
-    { id: "ABANDONED", label: t(STATUS_META.ABANDONED.i18nKey), dot: STATUS_META.ABANDONED.dot },
-  ]
+  const statusKeys = mode === "add" ? STATUS_ORDER : PLAYTHROUGH_STATUS_ORDER
+  const statusOptions = statusKeys.map((id) => ({
+    id,
+    label: t(LIBRARY_STATUS_META[id].i18nKey),
+    dot: LIBRARY_STATUS_META[id].dot,
+  }))
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     setError(null)
 
     const formData = new FormData(e.currentTarget)
-    const platform = (formData.get("platform") as string)?.trim()
-    const startDate = (formData.get("startDate") as string)?.trim()
-    const endDate = (formData.get("endDate") as string)?.trim()
-    const publicReview = status === "COMPLETED" ? reviewText.trim() : ""
+    const platform = status === "WISH" ? "" : (formData.get("platform") as string)?.trim()
+    const startDate = status === "WISH" ? "" : (formData.get("startDate") as string)?.trim()
+    const endDate = status === "WISH" ? "" : (formData.get("endDate") as string)?.trim()
+    const publicReview = status === "COMPLETED" || status === "INFINITE" ? reviewText.trim() : ""
 
     const isPlan = showPricing && acquisitionMode === "plan"
     const planId = (formData.get("planId") as string)?.trim()
@@ -152,7 +155,7 @@ export function AddToLibraryModal({
     const saleStoreId = (formData.get("saleStoreId") as string)?.trim()
     const saleDate = (formData.get("saleDate") as string)?.trim()
 
-    if (!platform) {
+    if (status !== "WISH" && !platform) {
       setError("Debes indicar unha plataforma para rexistrar a partida.")
       return
     }
@@ -556,7 +559,7 @@ export function GameHeroActions({
     )
   }
 
-  const statusMeta = latestPlaythroughStatus ? STATUS_META[latestPlaythroughStatus] : null
+  const statusMeta = latestPlaythroughStatus ? LIBRARY_STATUS_META[latestPlaythroughStatus] : null
 
   return (
     <>

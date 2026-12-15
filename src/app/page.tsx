@@ -1,245 +1,383 @@
 import Link from "next/link"
-import {
-  Library,
-  Compass,
-  Palette,
-  BookOpen,
-  Gamepad2,
-  ArrowRight,
-  Sparkles,
-} from "lucide-react"
+import { ChevronRight, Compass, Gamepad2, Plus, ShoppingBag, Sparkles } from "lucide-react"
 import { prisma } from "@/lib/prisma"
 import { requireAuthenticatedUser } from "@/lib/auth-user"
 import { getServerI18n } from "@/lib/i18n-server"
-import { GAME_CARD_SELECT, LATEST_PLAYTHROUGH_SELECT } from "@/lib/prisma-selects"
-import { GlassPanel } from "@/components/ui/GlassPanel"
+import { GAME_CARD_SELECT } from "@/lib/prisma-selects"
+import {
+  computeAverageRating,
+  formatRelativeTime,
+  getEffectiveStatus,
+  getShortPlatformName,
+} from "@/lib/game-utils"
+import { PageContainer, EmptyState } from "@/components/ui/PageShell"
+import { SectionHeader } from "@/components/ui/SectionHeader"
+import { InsetList } from "@/components/ui/InsetList"
 import { GameCard } from "@/components/ui/GameCard"
-import { EmptyState } from "@/components/ui/PageShell"
+import { GameCover } from "@/components/ui/GameCover"
+import { StatusBadge } from "@/components/ui/StatusBadge"
 import { buttonVariants } from "@/components/ui/Button"
+import { ResumePlaythroughButton } from "@/components/game/ResumePlaythroughButton"
 
 export const dynamic = "force-dynamic"
 
 export default async function HomePage() {
-  const [user, { t }] = await Promise.all([
+  const [user, { language, t }] = await Promise.all([
     requireAuthenticatedUser(),
     getServerI18n(),
   ])
 
-  const [libraryCount, recentEntries, totalGamesCount] = await Promise.all([
-    prisma.libraryEntry.count({ where: { userId: user.id } }),
+  const [entries, latestJournal] = await Promise.all([
     prisma.libraryEntry.findMany({
       where: { userId: user.id },
-      take: 4,
-      orderBy: { updatedAt: "desc" },
       select: {
+        id: true,
         rating: true,
+        isFavorite: true,
+        updatedAt: true,
+        createdAt: true,
         game: { select: GAME_CARD_SELECT },
-        playthroughs: LATEST_PLAYTHROUGH_SELECT,
+        playthroughs: {
+          orderBy: { updatedAt: "desc" },
+          select: {
+            id: true,
+            status: true,
+            platform: true,
+            rating: true,
+            endDate: true,
+            purchaseDate: true,
+            purchasePrice: true,
+            includedInPlan: true,
+            plan: { select: { name: true } },
+            createdAt: true,
+            updatedAt: true,
+          },
+        },
+      },
+      orderBy: { updatedAt: "desc" },
+    }),
+    prisma.playthroughJournalEntry.findFirst({
+      where: { playthrough: { libraryEntry: { userId: user.id } } },
+      orderBy: { createdAt: "desc" },
+      select: {
+        id: true,
+        title: true,
+        content: true,
+        isReview: true,
+        createdAt: true,
+        playthrough: {
+          select: {
+            platform: true,
+            libraryEntry: {
+              select: { game: { select: { id: true, title: true, coverUrl: true } } },
+            },
+          },
+        },
       },
     }),
-    prisma.game.count(),
   ])
 
-  const suggestedGames =
-    recentEntries.length === 0
-      ? await prisma.game.findMany({
-          take: 4,
-          orderBy: { createdAt: "desc" },
-          select: GAME_CARD_SELECT,
-        })
-      : []
+  const currentYear = new Date().getFullYear()
+  const displayName = user.displayName || user.username
+
+  // Playing now: strictly PLAYING first, then CASUAL, max 4 (3 on mobile via CSS)
+  const playingPrimary = entries.filter((e) => getEffectiveStatus(e.playthroughs) === "PLAYING")
+  const playingCasual = entries.filter((e) => getEffectiveStatus(e.playthroughs) === "CASUAL")
+  const playingNow = [...playingPrimary, ...playingCasual].slice(0, 4)
+
+  // Paused games (only shown if any exist)
+  const pausedEntries = entries
+    .filter((e) => getEffectiveStatus(e.playthroughs) === "ON_HOLD" && e.playthroughs[0])
+    .slice(0, 3)
+
+  // Quiet 4-stat pulse (no money on Home)
+  const completedEntries = entries.filter((e) => {
+    const st = getEffectiveStatus(e.playthroughs)
+    return st === "COMPLETED" || st === "INFINITE"
+  })
+  const completedThisYear = completedEntries.filter((e) => {
+    const pt = e.playthroughs[0]
+    if (!pt) return false
+    if (pt.endDate?.startsWith(String(currentYear))) return true
+    return pt.updatedAt.getFullYear() === currentYear
+  }).length
+
+  const ratedGames = entries
+    .map((e) => computeAverageRating(e.playthroughs, e.rating))
+    .filter((r): r is number => r !== null)
+  const averageRating =
+    ratedGames.length > 0
+      ? (ratedGames.reduce((acc, r) => acc + r, 0) / ratedGames.length).toFixed(1).replace(".", ",")
+      : "—"
+
+  // Recent activity: mix of recent purchases ("Comprado", zero prices) and status updates
+  const recentActivity = entries
+    .map((e) => {
+      const latest = e.playthroughs[0]
+      const status = getEffectiveStatus(e.playthroughs)
+      const isBought = Boolean(
+        latest &&
+          !latest.includedInPlan &&
+          (latest.purchasePrice != null || latest.purchaseDate) &&
+          status === "NOT_STARTED"
+      )
+      return {
+        id: e.id,
+        game: e.game,
+        status,
+        platform: latest?.platform ?? null,
+        isBought,
+        date: latest?.updatedAt ?? e.updatedAt,
+      }
+    })
+    .slice(0, 4)
 
   return (
-    <div className="flex flex-1 flex-col items-center justify-between px-3 sm:px-6 py-6 sm:py-8 relative">
-      {/* Hero Section */}
-      <section className="w-full max-w-6xl flex flex-col items-center text-center mt-4 sm:mt-8 mb-16 sm:mb-20 relative">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-primary/10 border border-primary/30 mb-7 backdrop-blur-md shadow-[0_0_24px_rgba(168,85,247,0.18)]">
-          <Sparkles className="w-3.5 h-3.5 text-primary-hover" aria-hidden="true" />
-          <span className="text-[11px] font-mono uppercase tracking-widest text-purple-200">
-            {totalGamesCount > 0
-              ? `${totalGamesCount} ${totalGamesCount === 1 ? t("game_singular") : t("game_plural")}`
-              : t("hero_badge")}
-          </span>
-        </div>
-
-        <h1 className="font-pixel text-7xl sm:text-8xl md:text-[7.25rem] tracking-[0.14em] leading-none bg-gradient-to-b from-white via-purple-100 to-purple-400 bg-clip-text text-transparent drop-shadow-[0_0_40px_rgba(168,85,247,0.45)] mb-5 select-none">
-          DEX
+    <PageContainer innerClassName="gap-7">
+      {/* Header: clean greeting + primary add button on desktop */}
+      <header className="flex items-center justify-between gap-4">
+        <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+          {t("home_greeting")}, {displayName}
         </h1>
+        <Link
+          href="/search"
+          className={buttonVariants({ variant: "primary", size: "sm", className: "hidden sm:inline-flex" })}
+        >
+          <Plus className="w-4 h-4" aria-hidden="true" />
+          <span>{t("add_game")}</span>
+        </Link>
+      </header>
 
-        <p className="max-w-2xl text-base sm:text-lg text-zinc-300/90 font-sans leading-relaxed mb-8">
-          {t("hero_description")}
-        </p>
-
-        {/* Action Buttons */}
-        <div className="flex flex-wrap items-center justify-center gap-3">
-          <Link
-            href="/library"
-            className={buttonVariants({ variant: "primary", size: "lg" })}
-          >
-            <Library className="w-4 h-4" aria-hidden="true" />
-            <span>{t("hero_cta_library")}</span>
-            {libraryCount > 0 && (
-              <span className="ml-0.5 px-2 py-0.5 rounded-full text-[11px] font-mono bg-black/25 text-purple-100 tabular-nums">
-                {libraryCount}
-              </span>
-            )}
-          </Link>
-          <Link
-            href="/search"
-            className={buttonVariants({ variant: "glass", size: "lg" })}
-          >
-            <Compass className="w-4 h-4 text-primary-hover" aria-hidden="true" />
-            <span>{t("hero_cta_search")}</span>
-          </Link>
-        </div>
-      </section>
-
-      {/* User's Recent Games or Suggested Games */}
-      <section className="w-full max-w-6xl mb-16 sm:mb-20">
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-2.5">
-            <span className="w-8 h-8 rounded-xl bg-primary/15 border border-primary/30 flex items-center justify-center text-primary-hover">
-              <Gamepad2 className="w-4 h-4" aria-hidden="true" />
-            </span>
-            <h2 className="text-xl sm:text-2xl font-display font-semibold text-white tracking-tight">
-              {recentEntries.length > 0 ? t("dashboard_recent") : t("hero_cta_search")}
-            </h2>
-          </div>
-          <Link
-            href={recentEntries.length > 0 ? "/library" : "/search"}
-            className="inline-flex items-center gap-1 text-xs font-mono text-primary-hover hover:text-white transition-colors"
-          >
-            <span>{recentEntries.length > 0 ? t("library") : t("search")}</span>
-            <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-          </Link>
-        </div>
-
-        {recentEntries.length > 0 ? (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-5">
-            {recentEntries.map((entry) => (
-              <GameCard
-                key={entry.game.id}
-                id={entry.game.id}
-                title={entry.game.title}
-                coverUrl={entry.game.coverUrl}
-                firstReleaseDate={entry.game.firstReleaseDate}
-                rating={entry.game.igdbRating}
-                personalRating={entry.rating}
-                status={entry.playthroughs[0]?.status ?? "WISH"}
-                footer={
-                  <div className="flex items-center justify-between text-[11px] font-mono">
-                    <Link
-                      href={`/games/${entry.game.id}/canvas`}
-                      transitionTypes={["nav-forward"]}
-                      className="inline-flex items-center gap-1 text-primary-hover hover:text-white transition-colors"
-                    >
-                      <Palette className="w-3 h-3" aria-hidden="true" />
-                      <span>{t("canvas")}</span>
-                    </Link>
-                    <Link
-                      href={`/games/${entry.game.id}/journal`}
-                      transitionTypes={["nav-forward"]}
-                      className="inline-flex items-center gap-1 text-zinc-400 hover:text-white transition-colors"
-                    >
-                      <BookOpen className="w-3 h-3" aria-hidden="true" />
-                      <span>{t("journal")}</span>
-                    </Link>
-                  </div>
+      {entries.length === 0 ? (
+        <EmptyState
+          icon={<Gamepad2 className="w-6 h-6" aria-hidden="true" />}
+          title={t("home_empty_title")}
+          description={t("home_empty_desc")}
+          action={
+            <Link href="/search" className={buttonVariants({ variant: "primary", size: "md" })}>
+              <Compass className="w-4 h-4" aria-hidden="true" />
+              <span>{t("library_explore_cta")}</span>
+            </Link>
+          }
+        />
+      ) : (
+        <>
+          {/* Playing Now */}
+          {playingNow.length > 0 && (
+            <section>
+              <SectionHeader
+                action={
+                  <Link
+                    href="/library?status=PLAYING"
+                    className="inline-flex items-center gap-0.5 text-xs font-medium text-primary-text hover:text-white transition-colors"
+                  >
+                    <span>{t("home_view_all")}</span>
+                    <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+                  </Link>
                 }
-              />
-            ))}
-          </div>
-        ) : suggestedGames.length > 0 ? (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-5">
-            {suggestedGames.map((game) => (
-              <GameCard
-                key={game.id}
-                id={game.id}
-                title={game.title}
-                coverUrl={game.coverUrl}
-                firstReleaseDate={game.firstReleaseDate}
-                rating={game.igdbRating}
-              />
-            ))}
-          </div>
-        ) : (
-          <EmptyState
-            icon={<Gamepad2 className="w-6 h-6" aria-hidden="true" />}
-            title={t("library_empty")}
-            description={t("library_desc")}
-            action={
-              <Link
-                href="/search"
-                className={buttonVariants({ variant: "primary", size: "sm" })}
               >
-                <span>{t("library_explore_cta")}</span>
-                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-              </Link>
-            }
-          />
-        )}
-      </section>
+                {t("home_playing_now")}
+              </SectionHeader>
+              <div className="grid grid-cols-3 sm:grid-cols-4 gap-3 sm:gap-4">
+                {playingNow.map((entry, idx) => {
+                  const latest = entry.playthroughs[0]
+                  const avg = computeAverageRating(entry.playthroughs, entry.rating)
+                  return (
+                    <div key={entry.id} className={idx === 3 ? "hidden sm:block" : undefined}>
+                      <GameCard
+                        id={entry.game.id}
+                        title={entry.game.title}
+                        coverUrl={entry.game.coverUrl}
+                        firstReleaseDate={entry.game.firstReleaseDate}
+                        status={getEffectiveStatus(entry.playthroughs)}
+                        isFavorite={entry.isFavorite}
+                        platform={latest?.platform}
+                        planName={latest?.includedInPlan ? latest.plan?.name ?? null : null}
+                        personalRating={avg}
+                      />
+                    </div>
+                  )
+                })}
+              </div>
+            </section>
+          )}
 
-      {/* Features Bento Grid */}
-      <section className="w-full max-w-6xl grid grid-cols-1 md:grid-cols-3 gap-5 mb-16 sm:mb-20">
-        <GlassPanel interactive className="p-6 flex flex-col gap-3.5">
-          <div className="w-10 h-10 rounded-xl bg-purple-500/15 border border-purple-400/30 flex items-center justify-center text-purple-300">
-            <Library className="w-5 h-5" aria-hidden="true" />
+          {/* Quiet 4-Stat Pulse (No money) */}
+          <section aria-label={t("stats_title")}>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+              {[
+                { label: t("home_in_library"), value: entries.length, href: "/library" },
+                { label: t("home_completed"), value: completedEntries.length, href: "/library?status=COMPLETED" },
+                { label: `${t("home_this_year")} (${currentYear})`, value: completedThisYear, href: "/stats" },
+                { label: t("home_avg_rating"), value: averageRating, href: "/stats" },
+              ].map((stat) => (
+                <Link
+                  key={stat.label}
+                  href={stat.href}
+                  className="rounded-2xl bg-surface border border-separator px-4 py-3 hover:bg-surface-elevated hover:border-separator-strong transition-colors flex flex-col gap-1"
+                >
+                  <span className="text-[11px] font-medium text-muted truncate">{stat.label}</span>
+                  <span className="font-mono text-xl font-medium text-foreground tabular-nums">
+                    {stat.value}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </section>
+
+          {/* Paused Games (only when there are paused games) */}
+          {pausedEntries.length > 0 && (
+            <section>
+              <SectionHeader
+                action={
+                  <Link
+                    href="/library?status=ON_HOLD"
+                    className="inline-flex items-center gap-0.5 text-xs font-medium text-primary-text hover:text-white transition-colors"
+                  >
+                    <span>{t("home_view_paused")}</span>
+                    <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+                  </Link>
+                }
+              >
+                {t("home_to_resume")}
+              </SectionHeader>
+              <InsetList>
+                {pausedEntries.map((entry) => {
+                  const pt = entry.playthroughs[0]!
+                  return (
+                    <div key={entry.id} className="flex items-center gap-3 px-3.5 py-3">
+                      <Link
+                        href={`/games/${entry.game.id}`}
+                        transitionTypes={["nav-forward"]}
+                        className="flex items-center gap-3 flex-1 min-w-0 group"
+                      >
+                        <GameCover
+                          src={entry.game.coverUrl}
+                          title={entry.game.title}
+                          sizes="48px"
+                          igdbSize="cover_small"
+                          fallbackIconClassName="w-4 h-4"
+                          className="w-11 aspect-[3/4] rounded-lg shrink-0"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 mb-0.5">
+                            <StatusBadge status="ON_HOLD" size="xs" />
+                            {pt.platform && (
+                              <span className="font-mono text-[11px] text-muted truncate">
+                                {getShortPlatformName(pt.platform)}
+                              </span>
+                            )}
+                          </div>
+                          <p className="font-display font-semibold text-sm text-foreground group-hover:text-primary-text transition-colors truncate">
+                            {entry.game.title}
+                          </p>
+                          <p className="text-xs text-label-tertiary mt-0.5">
+                            {t("home_paused_since")} {formatRelativeTime(pt.updatedAt, language)}
+                          </p>
+                        </div>
+                      </Link>
+                      <ResumePlaythroughButton playthroughId={pt.id} gameTitle={entry.game.title} />
+                    </div>
+                  )
+                })}
+              </InsetList>
+            </section>
+          )}
+
+          {/* Recent Activity & Latest Note */}
+          <div className="grid grid-cols-1 lg:grid-cols-5 gap-6">
+            <section className={latestJournal ? "lg:col-span-3" : "lg:col-span-5"}>
+              <SectionHeader
+                action={
+                  <Link
+                    href="/library"
+                    className="inline-flex items-center gap-0.5 text-xs font-medium text-primary-text hover:text-white transition-colors"
+                  >
+                    <span>{t("home_view_library")}</span>
+                    <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+                  </Link>
+                }
+              >
+                {t("home_recent_activity")}
+              </SectionHeader>
+              <InsetList>
+                {recentActivity.map((item) => (
+                  <Link
+                    key={item.id}
+                    href={`/games/${item.game.id}`}
+                    transitionTypes={["nav-forward"]}
+                    className="flex items-center gap-3 px-3.5 py-2.5 hover:bg-fill-tertiary transition-colors group"
+                  >
+                    <GameCover
+                      src={item.game.coverUrl}
+                      title={item.game.title}
+                      sizes="40px"
+                      igdbSize="cover_small"
+                      fallbackIconClassName="w-4 h-4"
+                      className="w-10 aspect-[3/4] rounded-lg shrink-0"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-1.5 flex-wrap mb-0.5">
+                        <StatusBadge status={item.status} size="xs" />
+                        {item.isBought && (
+                          <span className="inline-flex items-center gap-1 rounded-md bg-fill-secondary px-1.5 py-0.5 text-[10px] font-status font-medium text-muted">
+                            <ShoppingBag className="w-2.5 h-2.5" aria-hidden="true" />
+                            {t("home_bought")}
+                          </span>
+                        )}
+                      </div>
+                      <p className="font-display font-semibold text-sm text-foreground group-hover:text-primary-text transition-colors truncate">
+                        {item.game.title}
+                      </p>
+                      <p className="text-xs text-label-tertiary">
+                        {item.platform ? `${getShortPlatformName(item.platform)} · ` : ""}
+                        {formatRelativeTime(item.date, language)}
+                      </p>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-label-tertiary shrink-0" aria-hidden="true" />
+                  </Link>
+                ))}
+              </InsetList>
+            </section>
+
+            {latestJournal && (
+              <section className="lg:col-span-2">
+                <SectionHeader>{t("home_latest_note")}</SectionHeader>
+                <Link
+                  href={`/games/${latestJournal.playthrough.libraryEntry.game.id}`}
+                  transitionTypes={["nav-forward"]}
+                  className="block rounded-2xl bg-surface border border-separator p-4 hover:bg-surface-elevated hover:border-separator-strong transition-colors h-[calc(100%-1.75rem)]"
+                >
+                  <div className="flex items-center gap-2 mb-2.5">
+                    <Sparkles className="w-3.5 h-3.5 text-primary-text shrink-0" aria-hidden="true" />
+                    <span className="font-display font-semibold text-sm truncate">
+                      {latestJournal.playthrough.libraryEntry.game.title}
+                    </span>
+                  </div>
+                  {latestJournal.title && (
+                    <p className="font-display font-bold text-sm text-foreground mb-1">
+                      {latestJournal.title}
+                    </p>
+                  )}
+                  <p className="text-sm text-muted leading-relaxed line-clamp-4 italic">
+                    &ldquo;{latestJournal.content.replace(/!\[[^\]]*\]\([^)]+\)/g, "").trim() || "..."}&rdquo;
+                  </p>
+                  <div className="mt-3 pt-2.5 border-t border-separator flex items-center justify-between text-xs text-label-tertiary">
+                    <span className="font-mono">
+                      {getShortPlatformName(latestJournal.playthrough.platform)} ·{" "}
+                      {formatRelativeTime(latestJournal.createdAt, language)}
+                    </span>
+                    <span className="text-primary-text font-medium inline-flex items-center gap-0.5">
+                      {t("home_open_sheet")}
+                      <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+                    </span>
+                  </div>
+                </Link>
+              </section>
+            )}
           </div>
-          <h3 className="text-lg font-display font-semibold text-white tracking-tight">
-            {t("feature_library_title")}
-          </h3>
-          <p className="text-xs text-zinc-400 font-sans leading-relaxed">
-            {t("feature_library_desc")}
-          </p>
-        </GlassPanel>
-
-        <GlassPanel interactive className="p-6 flex flex-col gap-3.5">
-          <div className="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-400/30 flex items-center justify-center text-cyan-300">
-            <Palette className="w-5 h-5" aria-hidden="true" />
-          </div>
-          <h3 className="text-lg font-display font-semibold text-white tracking-tight">
-            {t("feature_canvas_title")}
-          </h3>
-          <p className="text-xs text-zinc-400 font-sans leading-relaxed">
-            {t("feature_canvas_desc")}
-          </p>
-        </GlassPanel>
-
-        <GlassPanel interactive className="p-6 flex flex-col gap-3.5">
-          <div className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-center text-amber-300">
-            <BookOpen className="w-5 h-5" aria-hidden="true" />
-          </div>
-          <h3 className="text-lg font-display font-semibold text-white tracking-tight">
-            {t("feature_journal_title")}
-          </h3>
-          <p className="text-xs text-zinc-400 font-sans leading-relaxed">
-            {t("feature_journal_desc")}
-          </p>
-        </GlassPanel>
-      </section>
-
-      {/* Footer */}
-      <footer className="w-full max-w-6xl py-6 border-t border-white/[0.08] flex flex-col sm:flex-row items-center justify-between text-xs text-zinc-400 font-mono gap-4">
-        <div className="flex items-center gap-2">
-          <Gamepad2 className="w-3.5 h-3.5 text-primary-hover" aria-hidden="true" />
-          <span>DEX © 2026 — {t("tagline")}</span>
-        </div>
-        <div className="flex items-center gap-5">
-          <Link href="/library" className="hover:text-zinc-200 transition-colors">
-            {t("library")}
-          </Link>
-          <Link href="/search" className="hover:text-zinc-200 transition-colors">
-            {t("search")}
-          </Link>
-          <Link href="/dashboard" className="hover:text-zinc-200 transition-colors">
-            {t("dashboard")}
-          </Link>
-          <Link href="/settings" className="hover:text-zinc-200 transition-colors">
-            {t("settings")}
-          </Link>
-        </div>
-      </footer>
-    </div>
+        </>
+      )}
+    </PageContainer>
   )
 }

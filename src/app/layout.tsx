@@ -6,11 +6,12 @@ import { getAuthenticatedUser } from "@/lib/auth-user"
 import { getServerI18n } from "@/lib/i18n-server"
 import { LanguageProvider } from "@/contexts/LanguageContext"
 import { PwaProvider } from "@/contexts/PwaContext"
-import { Navbar } from "@/components/layout/Navbar"
+import { Sidebar } from "@/components/layout/Sidebar"
 import { BottomNav } from "@/components/layout/BottomNav"
 import { NavigationProgress } from "@/components/layout/NavigationProgress"
 import { PageTransitionShell } from "@/components/layout/PageTransitionShell"
-import { PwaInstallBanner } from "@/components/pwa/PwaInstallBanner"
+import { OfflineStatusPill } from "@/components/pwa/OfflineStatusPill"
+import { getLibraryCounts } from "@/lib/queries/library-counts"
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -169,12 +170,12 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode
 }>) {
-  const [{ language, t }, isAuthenticated] = await Promise.all([
+  const [{ language, t }, user] = await Promise.all([
     getServerI18n(),
-    getAuthenticatedUser()
-      .then((user) => Boolean(user))
-      .catch(() => false),
+    getAuthenticatedUser().catch(() => null),
   ])
+  const isAuthenticated = Boolean(user)
+  const counts = user ? await getLibraryCounts(user.id).catch(() => null) : null
 
   return (
     <html
@@ -196,20 +197,27 @@ export default async function RootLayout({
             <Suspense fallback={null}>
               <NavigationProgress />
             </Suspense>
-            {isAuthenticated && <Navbar />}
+            {user && counts && (
+              <Suspense fallback={null}>
+                <Sidebar
+                  user={{ name: user.displayName || user.username, avatarUrl: user.avatarUrl }}
+                  counts={counts}
+                />
+              </Suspense>
+            )}
             <main
               id="main-content"
               tabIndex={-1}
               className={
                 isAuthenticated
-                  ? "pt-[calc(5.25rem+env(safe-area-inset-top,0px))] sm:pt-[calc(5.75rem+env(safe-area-inset-top,0px))] pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] md:pb-[calc(2rem+env(safe-area-inset-bottom,0px))] min-h-dvh flex-1 flex flex-col outline-none"
+                  ? "md:pl-60 pt-[env(safe-area-inset-top,0px)] pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))] md:pb-8 min-h-dvh flex-1 flex flex-col outline-none"
                   : "pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)] min-h-dvh flex-1 flex flex-col outline-none"
               }
             >
               <PageTransitionShell>{children}</PageTransitionShell>
             </main>
             {isAuthenticated && <BottomNav />}
-            <PwaInstallBanner />
+            <OfflineStatusPill />
           </PwaProvider>
         </LanguageProvider>
       </body>

@@ -13,7 +13,7 @@ export function getInstallOutcomeMessageKey(outcome: InstallOutcome): string | n
 
 /**
  * Shared Safari iOS "Add to Home Screen" instruction block used in both
- * `PwaInstallBanner` and `SettingsClient`.
+ * `SettingsClient`.
  */
 export function IosInstallSteps() {
   const { t } = useLanguage()

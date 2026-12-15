@@ -29,13 +29,8 @@ interface PwaContextValue {
   canInstallPrompt: boolean
   isIOSInstallable: boolean
   isInstalling: boolean
-  bannerDismissed: boolean
-  dismissBanner: () => void
   triggerInstall: () => Promise<InstallOutcome>
 }
-
-const DISMISS_STORAGE_KEY = "dex_pwa_banner_dismissed_at"
-const DISMISS_TTL_MS = 14 * 24 * 60 * 60 * 1000 // 14 days
 
 const PwaContext = createContext<PwaContextValue | undefined>(undefined)
 
@@ -88,33 +83,6 @@ function detectWebInstall(): boolean {
   return typeof nav.install === "function"
 }
 
-let dismissListeners: Array<() => void> = []
-
-function subscribeDismiss(listener: () => void): () => void {
-  dismissListeners = [...dismissListeners, listener]
-  return () => {
-    dismissListeners = dismissListeners.filter((l) => l !== listener)
-  }
-}
-
-function emitDismissChange() {
-  for (const listener of dismissListeners) {
-    listener()
-  }
-}
-
-function readBannerDismissed(): boolean {
-  try {
-    const raw = localStorage.getItem(DISMISS_STORAGE_KEY)
-    if (!raw) return false
-    const timestamp = Number.parseInt(raw, 10)
-    if (!Number.isFinite(timestamp)) return false
-    return Date.now() - timestamp < DISMISS_TTL_MS
-  } catch {
-    return false
-  }
-}
-
 export function PwaProvider({ children }: { children: React.ReactNode }) {
   const isOnline = useSyncExternalStore(
     subscribeOnline,
@@ -131,11 +99,6 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
     subscribeNever,
     detectWebInstall,
     () => false
-  )
-  const bannerDismissed = useSyncExternalStore(
-    subscribeDismiss,
-    readBannerDismissed,
-    () => true
   )
 
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null)
@@ -169,15 +132,6 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
       window.removeEventListener("beforeinstallprompt", handleBeforeInstallPrompt)
       window.removeEventListener("appinstalled", handleAppInstalled)
     }
-  }, [])
-
-  const dismissBanner = useCallback(() => {
-    try {
-      localStorage.setItem(DISMISS_STORAGE_KEY, String(Date.now()))
-    } catch {
-      // Ignore storage quota errors
-    }
-    emitDismissChange()
   }, [])
 
   const triggerInstall = useCallback(async (): Promise<InstallOutcome> => {
@@ -227,8 +181,6 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
       canInstallPrompt,
       isIOSInstallable,
       isInstalling,
-      bannerDismissed,
-      dismissBanner,
       triggerInstall,
     }),
     [
@@ -237,8 +189,6 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
       canInstallPrompt,
       isIOSInstallable,
       isInstalling,
-      bannerDismissed,
-      dismissBanner,
       triggerInstall,
     ]
   )

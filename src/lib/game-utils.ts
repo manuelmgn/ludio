@@ -273,3 +273,18 @@ export function formatDisplayDate(dateStr?: string | null, compact = false): str
   const [y, m, d] = dateStr.split("-")
   return compact ? `${d}/${m}/${y}` : `${Number(d)} ${MONTHS_GL[Number(m) - 1]} ${y}`
 }
+
+/** Human-readable relative time ("hai 2 días", "hai 3 semanas") for Home & timeline cards. */
+export function formatRelativeTime(date: Date | string, lang: "gl" | "pt" = "gl"): string {
+  const ts = typeof date === "string" ? Date.parse(date) : date.getTime()
+  if (Number.isNaN(ts)) return ""
+  const diffDays = Math.max(0, Math.floor((Date.now() - ts) / 86_400_000))
+  const prefix = lang === "pt" ? "há" : "hai"
+  if (diffDays === 0) return lang === "pt" ? "hoje" : "hoxe"
+  if (diffDays === 1) return `${prefix} 1 ${lang === "pt" ? "dia" : "día"}`
+  if (diffDays < 14) return `${prefix} ${diffDays} ${lang === "pt" ? "dias" : "días"}`
+  const weeks = Math.floor(diffDays / 7)
+  if (weeks < 8) return `${prefix} ${weeks} ${weeks === 1 ? "semana" : "semanas"}`
+  const months = Math.floor(diffDays / 30)
+  return `${prefix} ${months} ${months === 1 ? (lang === "pt" ? "mês" : "mes") : "meses"}`
+}

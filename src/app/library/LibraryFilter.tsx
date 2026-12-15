@@ -1,506 +1,535 @@
 "use client"
 
-import { useState, useMemo, useDeferredValue } from "react"
+import { useDeferredValue, useMemo, useState } from "react"
 import Link from "next/link"
 import {
-  Library,
-  Search,
-  Euro,
-  Layers,
-  RotateCcw,
-  ArrowUpDown,
   ArrowRight,
+  ArrowUpDown,
+  Heart,
+  LayoutGrid,
+  List,
+  Plus,
+  RotateCcw,
+  Search,
+  SlidersHorizontal,
   Sparkles,
+  X,
 } from "lucide-react"
-import { GlassPanel } from "@/components/ui/GlassPanel"
-import { Input } from "@/components/ui/Input"
-import { Select } from "@/components/ui/Select"
-import { Button, buttonVariants } from "@/components/ui/Button"
-import { GameCard } from "@/components/ui/GameCard"
-import { EmptyState, PageHeader } from "@/components/ui/PageShell"
 import { useLanguage } from "@/contexts/LanguageContext"
-import type { PlaythroughStatus } from "@generated/prisma/enums"
-import { sortAlphabetically } from "@/lib/game-utils"
-
-type FilterTab = PlaythroughStatus | "WISH" | "ALL"
-type SortOption =
-  | "updated_desc"
-  | "title_asc"
-  | "title_desc"
-  | "rating_desc"
-  | "igdb_desc"
-  | "release_desc"
-  | "release_asc"
-  | "price_desc"
-  | "price_asc"
-
-export interface LibraryEntryWithDetails {
-  id: string
-  rating?: number | null
-  game: {
-    id: string
-    title: string
-    coverUrl: string | null
-    firstReleaseDate?: Date | string | null
-    igdbRating?: number | null
-  }
-  playthroughs: {
-    status: PlaythroughStatus
-    platform?: string
-    purchasePrice?: number | null
-    salePrice?: number | null
-    purchaseStore?: { name: string } | null
-    saleStore?: { name: string } | null
-    includedInPlan?: boolean
-    plan?: { name: string } | null
-  }[]
-}
+import {
+  LIBRARY_STATUS_META,
+  STATUS_ORDER,
+  getEffectiveStatus,
+  sortAlphabetically,
+  type LibraryStatusKey,
+} from "@/lib/game-utils"
+import {
+  ALL,
+  ANY_PLAN,
+  DEFAULT_FILTERS,
+  countExtraFilters,
+  entryRating,
+  filterAndSort,
+  hasActiveFilters,
+  type LibraryEntryWithDetails,
+  type LibraryFilters,
+  type SortOption,
+} from "@/lib/library-filter"
+import { Button, buttonVariants } from "@/components/ui/Button"
+import { FilterDropdown, type FilterOption } from "@/components/ui/FilterDropdown"
+import { GameCard } from "@/components/ui/GameCard"
+import { EmptyState } from "@/components/ui/PageShell"
+import { SegmentedControl } from "@/components/ui/SegmentedControl"
+import { cn } from "@/components/ui/GlassPanel"
 
 interface LibraryFilterProps {
   entries: LibraryEntryWithDetails[]
-  initialStatus?: FilterTab
+  initialStatus?: LibraryStatusKey | typeof ALL
+  initialPlatform?: string
+  initialFavoritesOnly?: boolean
 }
 
 export function LibraryFilter({
   entries,
-  initialStatus = "ALL",
+  initialStatus = ALL,
+  initialPlatform = ALL,
+  initialFavoritesOnly = false,
 }: LibraryFilterProps) {
   const { t } = useLanguage()
-  const [prevInitialStatus, setPrevInitialStatus] = useState<FilterTab>(initialStatus)
-  const [activeTab, setActiveTab] = useState<FilterTab>(initialStatus)
-  if (initialStatus !== prevInitialStatus) {
-    setPrevInitialStatus(initialStatus)
-    setActiveTab(initialStatus)
+
+  const [prevInitial, setPrevInitial] = useState({
+    status: initialStatus,
+    platform: initialPlatform,
+    fav: initialFavoritesOnly,
+  })
+  const [filters, setFilters] = useState<LibraryFilters>({
+    ...DEFAULT_FILTERS,
+    status: initialStatus,
+    platform: initialPlatform,
+    favoritesOnly: initialFavoritesOnly,
+  })
+
+  if (
+    initialStatus !== prevInitial.status ||
+    initialPlatform !== prevInitial.platform ||
+    initialFavoritesOnly !== prevInitial.fav
+  ) {
+    setPrevInitial({ status: initialStatus, platform: initialPlatform, fav: initialFavoritesOnly })
+    setFilters((f) => ({
+      ...f,
+      status: initialStatus,
+      platform: initialPlatform,
+      favoritesOnly: initialFavoritesOnly,
+    }))
   }
-  const [searchQuery, setSearchQuery] = useState("")
-  const deferredSearchQuery = useDeferredValue(searchQuery)
-  const [selectedPlatform, setSelectedPlatform] = useState("ALL")
-  const [selectedStore, setSelectedStore] = useState("ALL")
-  const [selectedPlan, setSelectedPlan] = useState("ALL")
-  const [sortBy, setSortBy] = useState<SortOption>("updated_desc")
-  const [onlyWithPrice, setOnlyWithPrice] = useState(false)
+
+  const [viewMode, setViewMode] = useState<"poster" | "list">("poster")
+  const [moreFiltersOpen, setMoreFiltersOpen] = useState(false)
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false)
+
+  const deferredQuery = useDeferredValue(filters.query)
+  const activeFilters = useMemo(
+    () => ({ ...filters, query: deferredQuery }),
+    [filters, deferredQuery]
+  )
 
   const availablePlatforms = useMemo(() => {
     const set = new Set<string>()
-    entries.forEach((e) => {
-      e.playthroughs.forEach((p) => {
-        if (p.platform) set.add(p.platform)
-      })
-    })
+    entries.forEach((e) => e.playthroughs.forEach((p) => p.platform && set.add(p.platform)))
     return sortAlphabetically(Array.from(set))
   }, [entries])
 
   const availableStores = useMemo(() => {
     const set = new Set<string>()
-    entries.forEach((e) => {
+    entries.forEach((e) =>
       e.playthroughs.forEach((p) => {
         if (p.purchaseStore?.name) set.add(p.purchaseStore.name)
         if (p.saleStore?.name) set.add(p.saleStore.name)
       })
-    })
+    )
     return sortAlphabetically(Array.from(set))
   }, [entries])
 
-  const hasAnyPlanEntries = useMemo(
+  const hasAnyPlan = useMemo(
     () => entries.some((e) => e.playthroughs.some((p) => p.includedInPlan)),
     [entries]
   )
 
   const availablePlans = useMemo(() => {
     const set = new Set<string>()
-    entries.forEach((e) => {
+    entries.forEach((e) =>
       e.playthroughs.forEach((p) => {
         if (p.includedInPlan && p.plan?.name) set.add(p.plan.name)
       })
-    })
+    )
     return sortAlphabetically(Array.from(set))
   }, [entries])
 
-  const counts = useMemo(() => {
-    const total = entries.length
-    let playing = 0
-    let completed = 0
-    let onHold = 0
-    let abandoned = 0
-    let wish = 0
+  const statusOptions = useMemo<FilterOption<LibraryStatusKey | typeof ALL>[]>(
+    () => [
+      { value: ALL, label: t("filter_all") },
+      ...STATUS_ORDER.map((s) => ({
+        value: s,
+        label: t(LIBRARY_STATUS_META[s].i18nKey),
+        dot: LIBRARY_STATUS_META[s].dot,
+        sub: Boolean(LIBRARY_STATUS_META[s].parent),
+      })),
+    ],
+    [t]
+  )
 
-    for (const e of entries) {
-      const latestStatus = e.playthroughs[0]?.status ?? "WISH"
-      if (latestStatus === "PLAYING") playing++
-      else if (latestStatus === "COMPLETED") completed++
-      else if (latestStatus === "ON_HOLD") onHold++
-      else if (latestStatus === "ABANDONED") abandoned++
-      else wish++
-    }
+  const platformOptions = useMemo<FilterOption[]>(
+    () => [
+      { value: ALL, label: t("filter_all_platforms") },
+      ...availablePlatforms.map((p) => ({ value: p, label: p })),
+    ],
+    [availablePlatforms, t]
+  )
 
-    return { total, playing, completed, onHold, abandoned, wish }
-  }, [entries])
+  const storeOptions = useMemo<FilterOption[]>(
+    () => [
+      { value: ALL, label: t("filter_all_stores") },
+      ...availableStores.map((s) => ({ value: s, label: s })),
+    ],
+    [availableStores, t]
+  )
 
-  const tabs: { id: FilterTab; label: string; count: number; dot?: string }[] = [
-    { id: "ALL", label: t("filter_all"), count: counts.total },
-    { id: "PLAYING", label: t("filter_playing"), count: counts.playing, dot: "bg-sky-400" },
-    { id: "COMPLETED", label: t("filter_completed"), count: counts.completed, dot: "bg-emerald-400" },
-    { id: "ON_HOLD", label: t("filter_on_hold"), count: counts.onHold, dot: "bg-amber-400" },
-    { id: "WISH", label: t("filter_wish"), count: counts.wish, dot: "bg-purple-400" },
-    { id: "ABANDONED", label: t("filter_abandoned"), count: counts.abandoned, dot: "bg-rose-400" },
-  ]
+  const planOptions = useMemo<FilterOption[]>(
+    () => [
+      { value: ALL, label: t("filter_all_plans") },
+      ...(hasAnyPlan ? [{ value: ANY_PLAN, label: t("filter_any_plan") }] : []),
+      ...availablePlans.map((p) => ({ value: p, label: p })),
+    ],
+    [availablePlans, hasAnyPlan, t]
+  )
 
-  const hasActiveFilters =
-    searchQuery.trim() !== "" ||
-    selectedPlatform !== "ALL" ||
-    selectedStore !== "ALL" ||
-    selectedPlan !== "ALL" ||
-    onlyWithPrice ||
-    sortBy !== "updated_desc"
+  const sortOptions = useMemo<FilterOption<SortOption>[]>(
+    () => [
+      { value: "updated_desc", label: t("sort_updated_desc") },
+      { value: "title_asc", label: t("sort_title") },
+      { value: "title_desc", label: t("sort_title_desc") },
+      { value: "rating_desc", label: t("sort_rating") },
+      { value: "igdb_desc", label: t("sort_igdb_rating") },
+      { value: "release_desc", label: t("sort_year_desc") },
+      { value: "release_asc", label: t("sort_year_asc") },
+      { value: "price_desc", label: t("sort_price_desc") },
+      { value: "price_asc", label: t("sort_price_asc") },
+    ],
+    [t]
+  )
 
-  const handleResetFilters = () => {
-    setSearchQuery("")
-    setSelectedPlatform("ALL")
-    setSelectedStore("ALL")
-    setSelectedPlan("ALL")
-    setSortBy("updated_desc")
-    setOnlyWithPrice(false)
-  }
+  const filteredEntries = useMemo(
+    () => filterAndSort(entries, activeFilters),
+    [entries, activeFilters]
+  )
 
-  const releaseTimestamps = useMemo(() => {
-    const map = new Map<string, number>()
-    for (const entry of entries) {
-      if (entry.game.firstReleaseDate) {
-        const ts =
-          entry.game.firstReleaseDate instanceof Date
-            ? entry.game.firstReleaseDate.getTime()
-            : Date.parse(entry.game.firstReleaseDate)
-        map.set(entry.game.id, ts)
-      }
-    }
-    return map
-  }, [entries])
+  const extraCount = countExtraFilters(filters)
+  const mobileActiveCount =
+    extraCount +
+    (filters.status !== ALL ? 1 : 0) +
+    (filters.platform !== ALL ? 1 : 0) +
+    (filters.favoritesOnly ? 1 : 0) +
+    (filters.sortBy !== "updated_desc" ? 1 : 0)
+  const filtersDirty = hasActiveFilters(filters)
 
-  const filteredAndSortedEntries = useMemo(() => {
-    const normalizedQuery = deferredSearchQuery.toLowerCase().trim()
-    const result = entries.filter((entry) => {
-      if (normalizedQuery !== "") {
-        if (!entry.game.title.toLowerCase().includes(normalizedQuery)) {
-          return false
-        }
-      }
-
-      const latestStatus = entry.playthroughs[0]?.status ?? "WISH"
-      if (activeTab !== "ALL" && latestStatus !== activeTab) {
-        return false
-      }
-
-      if (selectedPlatform !== "ALL") {
-        const hasPlatform = entry.playthroughs.some((p) => p.platform === selectedPlatform)
-        if (!hasPlatform) return false
-      }
-
-      if (selectedStore !== "ALL") {
-        const hasStore = entry.playthroughs.some(
-          (p) => p.purchaseStore?.name === selectedStore || p.saleStore?.name === selectedStore
-        )
-        if (!hasStore) return false
-      }
-
-      if (selectedPlan === "ANY_PLAN") {
-        const hasPlan = entry.playthroughs.some((p) => p.includedInPlan)
-        if (!hasPlan) return false
-      } else if (selectedPlan !== "ALL") {
-        const hasPlan = entry.playthroughs.some(
-          (p) => p.includedInPlan && p.plan?.name === selectedPlan
-        )
-        if (!hasPlan) return false
-      }
-
-      if (onlyWithPrice) {
-        const hasPrice = entry.playthroughs.some(
-          (p) => p.purchasePrice != null || p.salePrice != null
-        )
-        if (!hasPrice) return false
-      }
-
-      return true
-    })
-
-    result.sort((a, b) => {
-      switch (sortBy) {
-        case "title_asc":
-          return a.game.title.localeCompare(b.game.title)
-        case "title_desc":
-          return b.game.title.localeCompare(a.game.title)
-        case "rating_desc": {
-          const rA = a.rating ?? -1
-          const rB = b.rating ?? -1
-          return rB - rA
-        }
-        case "igdb_desc": {
-          const rA = a.game.igdbRating ?? -1
-          const rB = b.game.igdbRating ?? -1
-          return rB - rA
-        }
-        case "release_desc": {
-          const dA = releaseTimestamps.get(a.game.id) ?? -Infinity
-          const dB = releaseTimestamps.get(b.game.id) ?? -Infinity
-          return dA === dB ? 0 : dB - dA
-        }
-        case "release_asc": {
-          const dA = releaseTimestamps.get(a.game.id) ?? Infinity
-          const dB = releaseTimestamps.get(b.game.id) ?? Infinity
-          return dA === dB ? 0 : dA - dB
-        }
-        case "price_desc": {
-          const pA = Math.max(...a.playthroughs.map((p) => p.purchasePrice ?? -1), -1)
-          const pB = Math.max(...b.playthroughs.map((p) => p.purchasePrice ?? -1), -1)
-          return pB - pA
-        }
-        case "price_asc": {
-          const pA = Math.min(
-            ...a.playthroughs.filter((p) => p.purchasePrice != null).map((p) => p.purchasePrice!),
-            Infinity
-          )
-          const pB = Math.min(
-            ...b.playthroughs.filter((p) => p.purchasePrice != null).map((p) => p.purchasePrice!),
-            Infinity
-          )
-          return pA === pB ? 0 : pA - pB
-        }
-        case "updated_desc":
-        default:
-          return 0
-      }
-    })
-
-    return result
-  }, [entries, activeTab, deferredSearchQuery, selectedPlatform, selectedStore, selectedPlan, onlyWithPrice, sortBy, releaseTimestamps])
+  const resetFilters = () => setFilters(DEFAULT_FILTERS)
 
   return (
-    <div className="w-full flex flex-col gap-6">
-      {/* Header and In-Library Search */}
-      <PageHeader
-        icon={<Library className="w-5 h-5" aria-hidden="true" />}
-        title={t("library")}
-        description={t("library_desc")}
-        badge={
-          <span className="text-xs font-mono text-purple-200 bg-primary/15 border border-primary/30 px-2.5 py-0.5 rounded-full tabular-nums">
-            {entries.length} {entries.length === 1 ? t("game_singular") : t("game_plural")}
+    <div className="flex flex-col gap-5">
+      {/* Header */}
+      <header className="flex items-center justify-between gap-4">
+        <div className="flex items-baseline gap-2.5">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+            {t("library")}
+          </h1>
+          <span className="font-mono text-sm text-muted tabular-nums">
+            {filteredEntries.length}
           </span>
-        }
-        actions={
-          <div className="w-full sm:w-72">
-            <Input
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={t("library_search")}
-              aria-label={t("library_search")}
-              icon={<Search className="w-4 h-4" aria-hidden="true" />}
-            />
-          </div>
-        }
-      />
+        </div>
+        <Link
+          href="/search"
+          className={buttonVariants({ variant: "primary", size: "sm", className: "hidden sm:inline-flex" })}
+        >
+          <Plus className="w-4 h-4" aria-hidden="true" />
+          <span>{t("add_game")}</span>
+        </Link>
+      </header>
 
-      {/* Status Filter Tabs */}
-      <div
-        role="tablist"
-        aria-label="Filtrar por estado"
-        className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide border-b border-white/[0.08]"
-      >
-        {tabs.map((tab) => {
-          const isActive = activeTab === tab.id
-          return (
+      {/* Mobile: 1 compact row (Search + Filters button + Grid/List switch) */}
+      <div className="flex md:hidden items-center gap-2">
+        <div className="flex-1 min-w-0 flex items-center gap-2 h-9 px-3 rounded-[10px] bg-surface-grouped border border-separator focus-within:border-primary">
+          <Search className="w-4 h-4 text-muted shrink-0" aria-hidden="true" />
+          <input
+            type="search"
+            value={filters.query}
+            onChange={(e) => setFilters((f) => ({ ...f, query: e.target.value }))}
+            placeholder={t("library_search")}
+            aria-label={t("library_search")}
+            className="flex-1 min-w-0 bg-transparent text-sm text-foreground placeholder:text-label-tertiary outline-none [&::-webkit-search-cancel-button]:hidden"
+          />
+          {filters.query && (
             <button
-              key={tab.id}
               type="button"
-              role="tab"
-              aria-selected={isActive}
-              onClick={() => setActiveTab(tab.id)}
-              className={`px-3.5 py-2 rounded-xl font-sans text-xs sm:text-sm whitespace-nowrap transition-all flex items-center gap-2 cursor-pointer border ${
-                isActive
-                  ? "bg-gradient-to-b from-purple-500 to-purple-700 text-white border-purple-400/40 shadow-[0_4px_18px_-2px_rgba(168,85,247,0.5)] font-medium"
-                  : "bg-white/[0.03] text-zinc-400 border-white/[0.06] hover:bg-white/[0.08] hover:text-zinc-100"
-              }`}
+              onClick={() => setFilters((f) => ({ ...f, query: "" }))}
+              aria-label={t("clear_label")}
+              className="text-muted hover:text-foreground cursor-pointer"
             >
-              {tab.dot && <span className={`w-1.5 h-1.5 rounded-full ${isActive ? "bg-white" : tab.dot}`} />}
-              <span>{tab.label}</span>
-              <span
-                className={`text-[11px] px-1.5 py-0.2 rounded-md font-mono tabular-nums ${
-                  isActive ? "bg-black/25 text-purple-100" : "bg-black/30 text-zinc-500"
-                }`}
-              >
-                {tab.count}
-              </span>
+              <X className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
-          )
-        })}
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setMobileDrawerOpen((v) => !v)}
+          aria-expanded={mobileDrawerOpen}
+          className={cn(
+            "inline-flex items-center gap-1.5 h-9 px-3 rounded-[10px] text-[13px] font-semibold shrink-0 cursor-pointer transition-colors",
+            mobileActiveCount > 0 || mobileDrawerOpen
+              ? "bg-primary-tint text-primary-text"
+              : "bg-fill-tertiary text-foreground"
+          )}
+        >
+          <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>{t("filters")}</span>
+          {mobileActiveCount > 0 && (
+            <span className="font-mono text-[11px] tabular-nums">({mobileActiveCount})</span>
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setViewMode((v) => (v === "poster" ? "list" : "poster"))}
+          aria-label={viewMode === "poster" ? t("view_list") : t("view_poster")}
+          className="inline-flex items-center justify-center w-9 h-9 rounded-[10px] bg-fill-tertiary text-foreground shrink-0 cursor-pointer"
+        >
+          {viewMode === "poster" ? (
+            <List className="w-4 h-4" aria-hidden="true" />
+          ) : (
+            <LayoutGrid className="w-4 h-4" aria-hidden="true" />
+          )}
+        </button>
       </div>
 
-      {/* Filter and Sorting Toolbar */}
-      <GlassPanel variant="subtle" className="p-3 rounded-2xl">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2 flex-1">
-            {availablePlatforms.length > 0 && (
-              <Select
-                size="sm"
-                fullWidth={false}
-                value={selectedPlatform}
-                onChange={(e) => setSelectedPlatform(e.target.value)}
-                aria-label={t("platform_label")}
-              >
-                <option value="ALL">{t("filter_all_platforms")}</option>
-                {availablePlatforms.map((p) => (
-                  <option key={p} value={p}>
-                    {p}
-                  </option>
-                ))}
-              </Select>
+      {/* Mobile collapsible filters tray */}
+      {mobileDrawerOpen && (
+        <div className="md:hidden rounded-2xl bg-surface border border-separator p-3 flex flex-wrap items-center gap-2">
+          <FilterDropdown
+            label={t("filter_status")}
+            value={filters.status}
+            allValue={ALL}
+            options={statusOptions}
+            onChange={(status) => setFilters((f) => ({ ...f, status }))}
+          />
+          {availablePlatforms.length > 0 && (
+            <FilterDropdown
+              label={t("platform_label")}
+              value={filters.platform}
+              allValue={ALL}
+              options={platformOptions}
+              onChange={(platform) => setFilters((f) => ({ ...f, platform }))}
+            />
+          )}
+          <button
+            type="button"
+            onClick={() => setFilters((f) => ({ ...f, favoritesOnly: !f.favoritesOnly }))}
+            aria-pressed={filters.favoritesOnly}
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-[10px] px-3 min-h-[36px] text-[13px] font-semibold cursor-pointer transition-colors",
+              filters.favoritesOnly
+                ? "bg-danger/15 text-[#ff7d75]"
+                : "bg-fill-tertiary text-foreground"
             )}
-
-            {availableStores.length > 0 && (
-              <Select
-                size="sm"
-                fullWidth={false}
-                value={selectedStore}
-                onChange={(e) => setSelectedStore(e.target.value)}
-                aria-label={t("store_label")}
-              >
-                <option value="ALL">{t("filter_all_stores")}</option>
-                {availableStores.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-              </Select>
+          >
+            <Heart className={cn("w-3.5 h-3.5", filters.favoritesOnly && "fill-current")} aria-hidden="true" />
+            <span>{t("favorites")}</span>
+          </button>
+          {availableStores.length > 0 && (
+            <FilterDropdown
+              label={t("store_label")}
+              value={filters.store}
+              allValue={ALL}
+              options={storeOptions}
+              onChange={(store) => setFilters((f) => ({ ...f, store }))}
+            />
+          )}
+          {(hasAnyPlan || availablePlans.length > 0) && (
+            <FilterDropdown
+              label={t("filter_plan")}
+              value={filters.plan}
+              allValue={ALL}
+              options={planOptions}
+              onChange={(plan) => setFilters((f) => ({ ...f, plan }))}
+            />
+          )}
+          <button
+            type="button"
+            onClick={() => setFilters((f) => ({ ...f, onlyWithPrice: !f.onlyWithPrice }))}
+            aria-pressed={filters.onlyWithPrice}
+            className={cn(
+              "inline-flex items-center rounded-[10px] px-3 min-h-[36px] text-[13px] font-semibold cursor-pointer transition-colors",
+              filters.onlyWithPrice
+                ? "bg-primary-tint text-primary-text"
+                : "bg-fill-tertiary text-foreground"
             )}
-
-            {hasAnyPlanEntries && (
-              <Select
-                size="sm"
-                fullWidth={false}
-                value={selectedPlan}
-                onChange={(e) => setSelectedPlan(e.target.value)}
-                aria-label={t("plans_title")}
-              >
-                <option value="ALL">{t("filter_all_plans")}</option>
-                <option value="ANY_PLAN">{t("filter_any_plan")}</option>
-                {availablePlans.map((p) => (
-                  <option key={p} value={p}>
-                    {p}
-                  </option>
-                ))}
-              </Select>
-            )}
-
+          >
+            {t("filter_only_with_price")}
+          </button>
+          <FilterDropdown
+            label={t("sort_label")}
+            value={filters.sortBy}
+            options={sortOptions}
+            icon={<ArrowUpDown className="w-3.5 h-3.5 opacity-80" aria-hidden="true" />}
+            onChange={(sortBy) => setFilters((f) => ({ ...f, sortBy }))}
+          />
+          {filtersDirty && (
             <button
               type="button"
-              onClick={() => setOnlyWithPrice(!onlyWithPrice)}
-              aria-pressed={onlyWithPrice}
-              className={`px-3 py-2 rounded-xl text-xs font-sans border transition-all flex items-center gap-1.5 cursor-pointer ${
-                onlyWithPrice
-                  ? "bg-amber-500/15 text-amber-200 border-amber-400/40 shadow-[0_0_12px_rgba(245,158,11,0.18)]"
-                  : "bg-white/[0.03] text-zinc-400 border-white/10 hover:text-white hover:bg-white/[0.08]"
-              }`}
+              onClick={resetFilters}
+              className="inline-flex items-center gap-1 rounded-[10px] px-3 min-h-[36px] text-[13px] font-semibold text-muted hover:text-foreground cursor-pointer"
             >
-              <Euro className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{t("filter_only_with_price") || "Só con prezo"}</span>
+              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{t("clear_filters")}</span>
             </button>
+          )}
+        </div>
+      )}
 
-            {hasActiveFilters && (
+      {/* Desktop: clean 1-line toolbar + expandable Máis filtros tray */}
+      <div className="hidden md:flex flex-col gap-2.5">
+        <div className="flex items-center gap-2 flex-wrap">
+          <FilterDropdown
+            label={t("filter_status")}
+            value={filters.status}
+            allValue={ALL}
+            options={statusOptions}
+            onChange={(status) => setFilters((f) => ({ ...f, status }))}
+          />
+
+          {availablePlatforms.length > 0 && (
+            <FilterDropdown
+              label={t("platform_label")}
+              value={filters.platform}
+              allValue={ALL}
+              options={platformOptions}
+              onChange={(platform) => setFilters((f) => ({ ...f, platform }))}
+            />
+          )}
+
+          <button
+            type="button"
+            onClick={() => setFilters((f) => ({ ...f, favoritesOnly: !f.favoritesOnly }))}
+            aria-pressed={filters.favoritesOnly}
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-[10px] px-3 min-h-[36px] text-[13px] font-semibold cursor-pointer transition-colors",
+              filters.favoritesOnly
+                ? "bg-danger/15 text-[#ff7d75]"
+                : "bg-fill-tertiary text-foreground hover:bg-fill-secondary"
+            )}
+          >
+            <Heart className={cn("w-3.5 h-3.5", filters.favoritesOnly && "fill-current")} aria-hidden="true" />
+            <span>{t("favorites")}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setMoreFiltersOpen((v) => !v)}
+            aria-expanded={moreFiltersOpen}
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-[10px] px-3 min-h-[36px] text-[13px] font-semibold cursor-pointer transition-colors",
+              extraCount > 0 || moreFiltersOpen
+                ? "bg-primary-tint text-primary-text"
+                : "bg-fill-tertiary text-foreground hover:bg-fill-secondary"
+            )}
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>{t("more_filters")}</span>
+            {extraCount > 0 && <span className="font-mono text-[11px] tabular-nums">({extraCount})</span>}
+          </button>
+
+          <div className="flex-1 min-w-[180px] flex items-center gap-2 h-9 px-3 rounded-[10px] bg-surface-grouped border border-separator focus-within:border-primary">
+            <Search className="w-3.5 h-3.5 text-muted shrink-0" aria-hidden="true" />
+            <input
+              type="search"
+              value={filters.query}
+              onChange={(e) => setFilters((f) => ({ ...f, query: e.target.value }))}
+              placeholder={t("library_search")}
+              aria-label={t("library_search")}
+              className="flex-1 min-w-0 bg-transparent text-[13px] text-foreground placeholder:text-label-tertiary outline-none [&::-webkit-search-cancel-button]:hidden"
+            />
+            {filters.query && (
               <button
                 type="button"
-                onClick={handleResetFilters}
-                className="text-xs text-zinc-400 hover:text-rose-300 transition-colors px-2.5 py-1.5 rounded-lg hover:bg-rose-500/10 flex items-center gap-1.5 cursor-pointer"
+                onClick={() => setFilters((f) => ({ ...f, query: "" }))}
+                aria-label={t("clear_label")}
+                className="text-muted hover:text-foreground cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+
+          <FilterDropdown
+            label={t("sort_label")}
+            value={filters.sortBy}
+            options={sortOptions}
+            icon={<ArrowUpDown className="w-3.5 h-3.5 opacity-80" aria-hidden="true" />}
+            onChange={(sortBy) => setFilters((f) => ({ ...f, sortBy }))}
+          />
+
+          <SegmentedControl
+            size="sm"
+            ariaLabel="Vista"
+            value={viewMode}
+            onChange={setViewMode}
+            options={[
+              {
+                value: "poster",
+                ariaLabel: t("view_poster"),
+                label: <LayoutGrid className="w-3.5 h-3.5" aria-hidden="true" />,
+              },
+              {
+                value: "list",
+                ariaLabel: t("view_list"),
+                label: <List className="w-3.5 h-3.5" aria-hidden="true" />,
+              },
+            ]}
+          />
+        </div>
+
+        {moreFiltersOpen && (
+          <div className="rounded-2xl bg-surface border border-separator px-3.5 py-2.5 flex items-center gap-2.5 flex-wrap">
+            {availableStores.length > 0 && (
+              <FilterDropdown
+                label={t("store_label")}
+                value={filters.store}
+                allValue={ALL}
+                options={storeOptions}
+                onChange={(store) => setFilters((f) => ({ ...f, store }))}
+              />
+            )}
+            {(hasAnyPlan || availablePlans.length > 0) && (
+              <FilterDropdown
+                label={t("filter_plan")}
+                value={filters.plan}
+                allValue={ALL}
+                options={planOptions}
+                onChange={(plan) => setFilters((f) => ({ ...f, plan }))}
+              />
+            )}
+            <button
+              type="button"
+              onClick={() => setFilters((f) => ({ ...f, onlyWithPrice: !f.onlyWithPrice }))}
+              aria-pressed={filters.onlyWithPrice}
+              className={cn(
+                "inline-flex items-center rounded-[10px] px-3 min-h-[36px] text-[13px] font-semibold cursor-pointer transition-colors",
+                filters.onlyWithPrice
+                  ? "bg-primary-tint text-primary-text"
+                  : "bg-fill-tertiary text-foreground hover:bg-fill-secondary"
+              )}
+            >
+              {t("filter_only_with_price")}
+            </button>
+            {filtersDirty && (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="ml-auto inline-flex items-center gap-1.5 text-xs font-semibold text-muted hover:text-foreground cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{t("clear_filters")}</span>
               </button>
             )}
           </div>
+        )}
+      </div>
 
-          {/* Sort Select */}
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-zinc-400 font-sans hidden sm:inline-flex items-center gap-1">
-              <ArrowUpDown className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{t("sort_by")}:</span>
-            </span>
-            <Select
-              size="sm"
-              fullWidth={false}
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as SortOption)}
-              aria-label={t("sort_by")}
-            >
-              <option value="updated_desc">{t("sort_updated_desc")}</option>
-              <option value="title_asc">{t("sort_title")}</option>
-              <option value="title_desc">{t("sort_title_desc")}</option>
-              <option value="rating_desc">{t("sort_rating")}</option>
-              <option value="igdb_desc">{t("sort_igdb_rating")}</option>
-              <option value="release_desc">{t("sort_year_desc")}</option>
-              <option value="release_asc">{t("sort_year_asc")}</option>
-              <option value="price_desc">{t("sort_price_desc")}</option>
-              <option value="price_asc">{t("sort_price_asc")}</option>
-            </Select>
-          </div>
-        </div>
-      </GlassPanel>
-
-      {/* Games Grid */}
-      {filteredAndSortedEntries.length > 0 ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 w-full">
-          {filteredAndSortedEntries.map((entry, idx) => {
-            const latestPlaythrough = entry.playthroughs[0]
-            const status = entry.playthroughs.length === 0 ? "WISH" : latestPlaythrough.status
-
+      {/* Results Grid / List */}
+      {filteredEntries.length > 0 ? (
+        <div
+          className={
+            viewMode === "poster"
+              ? "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 w-full"
+              : "flex flex-col gap-2.5 w-full"
+          }
+        >
+          {filteredEntries.map((entry, idx) => {
+            const latest = entry.playthroughs[0]
             return (
               <GameCard
                 key={entry.game.id}
                 id={entry.game.id}
                 title={entry.game.title}
                 coverUrl={entry.game.coverUrl}
+                layout={viewMode}
                 firstReleaseDate={entry.game.firstReleaseDate}
                 rating={entry.game.igdbRating}
-                personalRating={entry.rating}
-                status={status}
-                showHoverActions
-                deferRender={idx >= 10}
-                footer={
-                  <div className="flex items-center justify-between text-[10px] font-mono">
-                    {latestPlaythrough?.platform ? (
-                      <span className="text-zinc-400 truncate max-w-[110px]">
-                        {latestPlaythrough.platform}
-                      </span>
-                    ) : (
-                      <span className="text-zinc-600">—</span>
-                    )}
-                    {latestPlaythrough?.includedInPlan && (
-                      <span
-                        className="inline-flex items-center gap-1 text-purple-300 font-medium ml-auto truncate max-w-[90px]"
-                        title={latestPlaythrough.plan?.name || t("included_in_plan_unspecified")}
-                      >
-                        <Layers className="w-2.5 h-2.5 shrink-0" aria-hidden="true" />
-                        <span className="truncate">
-                          {latestPlaythrough.plan?.name || t("included_in_plan_badge")}
-                        </span>
-                      </span>
-                    )}
-                    {!latestPlaythrough?.includedInPlan && latestPlaythrough?.purchasePrice != null && (
-                      <span
-                        className="text-rose-300 font-semibold ml-auto tabular-nums"
-                        title={latestPlaythrough.purchaseStore?.name}
-                      >
-                        {latestPlaythrough.purchasePrice.toFixed(0)}€
-                      </span>
-                    )}
-                    {!latestPlaythrough?.includedInPlan &&
-                      latestPlaythrough?.purchasePrice == null &&
-                      latestPlaythrough?.salePrice != null && (
-                        <span
-                          className="text-emerald-300 font-semibold ml-auto tabular-nums"
-                          title={latestPlaythrough.saleStore?.name}
-                        >
-                          +{latestPlaythrough.salePrice.toFixed(0)}€
-                        </span>
-                      )}
-                  </div>
-                }
+                personalRating={entryRating(entry)}
+                status={getEffectiveStatus(entry.playthroughs)}
+                isFavorite={entry.isFavorite}
+                platform={latest?.platform ?? null}
+                planName={latest?.includedInPlan ? latest.plan?.name ?? null : null}
+                deferRender={idx >= 12}
               />
             )
           })}
@@ -508,15 +537,11 @@ export function LibraryFilter({
       ) : (
         <EmptyState
           icon={<Sparkles className="w-6 h-6" aria-hidden="true" />}
-          title={hasActiveFilters ? t("library_filter_empty") : t("library_empty")}
-          description={
-            hasActiveFilters
-              ? t("filter_type_empty")
-              : t("library_desc")
-          }
+          title={filtersDirty ? t("library_filter_empty") : t("library_empty")}
+          description={filtersDirty ? t("filter_type_empty") : t("library_desc")}
           action={
-            hasActiveFilters ? (
-              <Button type="button" variant="glass" size="sm" onClick={handleResetFilters}>
+            filtersDirty ? (
+              <Button type="button" variant="secondary" size="sm" onClick={resetFilters}>
                 <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{t("clear_filters")}</span>
               </Button>

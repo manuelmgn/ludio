@@ -18,6 +18,7 @@ export interface IGDBGame {
   game_type?: number
   version_parent?: number
   first_release_date?: number
+  platforms?: { id?: number; name?: string }[]
 }
 
 export function normalizeText(text: string): string {

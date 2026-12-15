@@ -2,216 +2,167 @@
 
 import { ViewTransition, memo } from "react"
 import Link from "next/link"
-import { BookOpen, FileText, Palette, Star } from "lucide-react"
-import { GlassPanel } from "@/components/ui/GlassPanel"
+import { Heart } from "lucide-react"
 import { GameCover } from "@/components/ui/GameCover"
 import { StatusBadge } from "@/components/ui/StatusBadge"
+import { StarRatingDisplay } from "@/components/ui/StarRatingDisplay"
+import { cn } from "@/components/ui/GlassPanel"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { GAME_TYPE_STYLES, type GameType } from "@/lib/game-types"
-import type { LibraryStatusKey } from "@/lib/game-utils"
+import { getShortPlatformName, type LibraryStatusKey } from "@/lib/game-utils"
 
 export interface GameCardProps {
   id: string
   title: string
   coverUrl: string | null
+  layout?: "poster" | "list"
   firstReleaseDate?: Date | string | null
   releaseYear?: number | null
+  /** IGDB rating (catalog cards show it as a subtle corner badge). */
   rating?: number | null
+  /** Average of the user's playthrough ratings (0–5). */
   personalRating?: number | null
   status?: LibraryStatusKey | null
   gameType?: GameType | null
-  showHoverActions?: boolean
+  isFavorite?: boolean
+  platform?: string | null
+  /** Subscription plan name, shown instead of the platform when the game is included in a plan. */
+  planName?: string | null
   footer?: React.ReactNode
+  /** Overlay control anchored to the cover's bottom-right (e.g. quick add). */
+  coverAction?: React.ReactNode
   deferRender?: boolean
   enableCoverTransition?: boolean
 }
 
+const chip = "font-mono text-[10px] text-muted truncate"
+
+/** The single game card of the app: poster (grid) or list row. No prices, ever. */
 export const GameCard = memo(function GameCard({
   id,
   title,
   coverUrl,
+  layout = "poster",
   firstReleaseDate,
   releaseYear,
   rating,
   personalRating,
   status,
   gameType,
-  showHoverActions = false,
+  isFavorite = false,
+  platform,
+  planName,
   footer,
+  coverAction,
   deferRender = false,
   enableCoverTransition = true,
 }: GameCardProps) {
   const { t } = useLanguage()
+  const year = releaseYear ?? (firstReleaseDate ? new Date(firstReleaseDate).getFullYear() : null)
+  const typeStyle = gameType && gameType !== "main" ? GAME_TYPE_STYLES[gameType] : null
+  const source = planName || (platform ? getShortPlatformName(platform) : null)
+  const isList = layout === "list"
 
-  const year =
-    releaseYear ?? (firstReleaseDate ? new Date(firstReleaseDate).getFullYear() : null)
-  const typeStyle = gameType ? GAME_TYPE_STYLES[gameType] : null
-  const hasFooterOrHover = Boolean(footer) || showHoverActions
-
-  const coverInner = (
+  const cover = (
     <GameCover
       src={coverUrl}
       title={title}
-      sizes="(max-width: 640px) 46vw, (max-width: 768px) 31vw, (max-width: 1024px) 23vw, 210px"
+      sizes={isList ? "56px" : "(max-width: 640px) 46vw, (max-width: 768px) 31vw, (max-width: 1024px) 23vw, 210px"}
+      igdbSize={isList ? "cover_small" : undefined}
       loading={deferRender ? "lazy" : undefined}
-      showFallbackTitle
-      fallbackIconClassName="w-7 h-7"
-      className="w-full aspect-[3/4] rounded-xl"
+      showFallbackTitle={!isList}
+      fallbackIconClassName={isList ? "w-5 h-5" : "w-7 h-7"}
+      className={cn("rounded-xl", isList ? "w-14 aspect-[3/4] shrink-0" : "w-full aspect-[3/4]")}
       imageClassName="transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105"
     >
-      {coverUrl && (
-        <div
-          aria-hidden="true"
-          className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/80 via-black/20 to-transparent pointer-events-none"
-        />
-      )}
-
-      {/* Top-Left: Status badge (library cards) OR Release Year (catalog cards) */}
-      {status ? (
-        <div className="absolute top-2 left-2">
-          <StatusBadge status={status} />
-        </div>
-      ) : year ? (
-        <div className="absolute top-2 left-2 bg-black/80 px-2 py-0.5 rounded-md text-[10px] font-mono font-medium text-zinc-100 border border-white/15">
-          {year}
-        </div>
-      ) : null}
-
-      {/* Top-Right: Release Year (when status is shown) OR IGDB Rating (catalog cards) */}
-      {status ? (
-        year && (
-          <div className="absolute top-2 right-2 bg-black/80 px-1.5 py-0.5 rounded-md text-[10px] font-mono text-zinc-200 border border-white/10">
-            {year}
-          </div>
-        )
-      ) : rating !== null && rating !== undefined ? (
-        <div className="absolute top-2 right-2 bg-black/80 px-1.5 py-0.5 rounded-md text-[10px] font-mono font-medium text-amber-300 border border-amber-400/25 flex items-center gap-1">
-          <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-400" aria-hidden="true" />
-          <span>{Math.round(rating)}</span>
-        </div>
-      ) : null}
-
-      {/* Bottom-Left: Game Type badge OR IGDB rating (on library cards) */}
-      {typeStyle && gameType !== "main" ? (
-        <div
-          className={`absolute bottom-2 left-2 px-2 py-0.5 rounded-md text-[10px] font-mono font-medium border ${typeStyle.badgeClass}`}
-        >
-          {t(typeStyle.i18nKey) || gameType}
-        </div>
-      ) : status && rating !== null && rating !== undefined ? (
-        <div className="absolute bottom-2 left-2 bg-black/80 px-1.5 py-0.5 rounded-md text-[10px] font-mono text-zinc-200 border border-white/10">
-          IGDB {Math.round(rating)}
-        </div>
-      ) : null}
-
-      {/* Bottom-Right: Personal Rating (on library cards) */}
-      {personalRating ? (
-        <div className="absolute bottom-2 right-2 bg-black/85 px-1.5 py-0.5 rounded-md text-[11px] font-mono text-amber-300 border border-amber-400/25 flex items-center gap-1">
-          <Star className="w-2.5 h-2.5 fill-amber-400 text-amber-400" aria-hidden="true" />
-          <span>{personalRating}</span>
-        </div>
-      ) : null}
-
-      {/* Optional Hover Quick Actions (Desktop) + Direct Tap (Touch) */}
-      {showHoverActions && (
+      {!isList && (
         <>
-          <Link
-            href={`/games/${id}`}
-            transitionTypes={["nav-forward"]}
-            aria-label={title}
-            className="[@media(hover:hover)]:hidden absolute inset-0 z-10"
-          />
-          <div className="hidden [@media(hover:hover)]:flex absolute inset-0 bg-[#08080f]/75 backdrop-blur-md opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] flex-col items-center justify-center gap-2 p-3">
-            <Link
-              href={`/games/${id}`}
-              transitionTypes={["nav-forward"]}
-              className="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-white/14 hover:bg-white/22 text-white text-xs font-medium border border-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)] transition-[background-color,transform] duration-150 active:scale-[0.97]"
-            >
-              <FileText className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{t("game_sheet")}</span>
-            </Link>
-            <Link
-              href={`/games/${id}/canvas`}
-              transitionTypes={["nav-forward"]}
-              className="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-primary/55 hover:bg-primary/75 text-white text-xs font-medium border border-purple-300/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] transition-[background-color,transform] duration-150 active:scale-[0.97]"
-            >
-              <Palette className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{t("canvas")}</span>
-            </Link>
-            <Link
-              href={`/games/${id}/journal`}
-              transitionTypes={["nav-forward"]}
-              className="w-full inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-white/[0.08] hover:bg-white/[0.16] text-zinc-100 text-xs font-medium border border-white/15 transition-[background-color,transform] duration-150 active:scale-[0.97]"
-            >
-              <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{t("journal")}</span>
-            </Link>
-          </div>
+          {status ? (
+            <div className="absolute top-2 left-2">
+              <StatusBadge status={status} size="xs" className="backdrop-blur-md bg-black/55" />
+            </div>
+          ) : year ? (
+            <div className="absolute top-2 left-2 bg-black/70 px-1.5 py-0.5 rounded-md font-mono text-[10px] text-foreground">
+              {year}
+            </div>
+          ) : null}
+          {isFavorite ? (
+            <div className="absolute top-2 right-2 rounded-full bg-black/55 backdrop-blur-md p-1">
+              <Heart className="w-3 h-3 fill-[#ff453a] text-[#ff453a]" aria-label={t("favorite")} />
+            </div>
+          ) : !status && rating != null ? (
+            <div className="absolute top-2 right-2 bg-black/70 px-1.5 py-0.5 rounded-md font-mono text-[10px] text-muted">
+              IGDB {Math.round(rating)}
+            </div>
+          ) : null}
+          {typeStyle && (
+            <div className={cn("absolute bottom-2 left-2 px-1.5 py-0.5 rounded-md text-[10px] font-status font-semibold border", typeStyle.badgeClass)}>
+              {t(typeStyle.i18nKey)}
+            </div>
+          )}
         </>
       )}
+      {coverAction}
     </GameCover>
   )
 
-  const coverContent = enableCoverTransition ? (
-    <ViewTransition name={`game-cover-${id}`} share="game-cover-morph" default="none">
-      {coverInner}
-    </ViewTransition>
-  ) : (
-    coverInner
-  )
+  const coverContent =
+    enableCoverTransition ? (
+      <ViewTransition name={`game-cover-${id}`} share="game-cover-morph" default="none">
+        {cover}
+      </ViewTransition>
+    ) : (
+      cover
+    )
 
-  if (!hasFooterOrHover) {
+  if (isList) {
     return (
       <Link
         href={`/games/${id}`}
         transitionTypes={["nav-forward"]}
-        className={`block w-full group ${deferRender ? "card-defer-render" : ""}`}
+        className={cn(
+          "group flex items-center gap-3 rounded-2xl bg-surface border border-separator p-2.5 hover:bg-surface-elevated transition-colors",
+          deferRender && "card-defer-render"
+        )}
       >
-        <GlassPanel
-          variant="card"
-          interactive
-          className="flex flex-col gap-2.5 p-2.5 overflow-hidden h-full"
-        >
-          {coverContent}
-          <div className="w-full flex flex-col mt-auto px-0.5 pb-0.5">
-            <h3 className="font-medium text-zinc-100 font-sans text-xs leading-snug line-clamp-2 group-hover:text-primary-hover transition-colors">
-              {title}
-            </h3>
+        {coverContent}
+        <div className="flex-1 min-w-0 flex flex-col gap-1.5">
+          <h3 className="font-display font-semibold text-[15px] leading-snug line-clamp-1">{title}</h3>
+          <div className="flex items-center gap-2 flex-wrap">
+            {status && <StatusBadge status={status} size="xs" />}
+            {source && <span className={chip}>{source}</span>}
+            {year && <span className={chip}>{year}</span>}
           </div>
-        </GlassPanel>
+        </div>
+        <div className="flex items-center gap-2.5 shrink-0">
+          <StarRatingDisplay value={personalRating ?? null} size="xs" />
+          {isFavorite && <Heart className="w-3.5 h-3.5 fill-[#ff453a] text-[#ff453a]" aria-label={t("favorite")} />}
+        </div>
       </Link>
     )
   }
 
   return (
-    <GlassPanel
-      variant="card"
-      interactive
-      className={`p-2.5 flex flex-col justify-between gap-2.5 overflow-hidden group h-full ${
-        deferRender ? "card-defer-render" : ""
-      }`}
-    >
-      <div className="flex flex-col gap-2.5">
-        {showHoverActions ? (
-          coverContent
-        ) : (
-          <Link href={`/games/${id}`} transitionTypes={["nav-forward"]} className="block">
-            {coverContent}
-          </Link>
-        )}
-
+    <div className={cn("group flex flex-col gap-2 h-full", deferRender && "card-defer-render")}>
+      <Link href={`/games/${id}`} transitionTypes={["nav-forward"]} className="block" aria-label={title}>
+        {coverContent}
+      </Link>
+      <div className="flex flex-col gap-1 px-0.5">
         <Link
           href={`/games/${id}`}
           transitionTypes={["nav-forward"]}
-          className="font-medium text-zinc-100 font-sans text-xs line-clamp-2 hover:text-primary-hover transition-colors leading-snug px-0.5"
+          className="font-display font-semibold text-[13px] leading-snug line-clamp-2 hover:text-primary-text transition-colors"
         >
           {title}
         </Link>
+        {(source || personalRating) && (
+          <div className="flex items-center justify-between gap-2">
+            {source ? <span className={chip}>{source}</span> : <span />}
+            <StarRatingDisplay value={personalRating ?? null} size="xs" />
+          </div>
+        )}
       </div>
-
-      {footer && (
-        <div className="mt-auto pt-2 border-t border-white/[0.06] px-0.5">{footer}</div>
-      )}
-    </GlassPanel>
+      {footer && <div className="mt-auto px-0.5">{footer}</div>}
+    </div>
   )
 })

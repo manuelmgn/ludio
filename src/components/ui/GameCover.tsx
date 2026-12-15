@@ -46,7 +46,7 @@ export function GameCover({
   const content = (
     <div
       className={cn(
-        "overflow-hidden bg-[#0c0c14] relative ring-1 ring-white/[0.08]",
+        "overflow-hidden bg-surface-grouped relative ring-1 ring-separator",
         className
       )}
     >
@@ -62,9 +62,9 @@ export function GameCover({
           onError={() => setFailedSrc(resolvedSrc)}
         />
       ) : (
-        <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-purple-950/90 via-[#1b1030] to-[#0c0c16] p-2">
+        <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-surface-elevated to-surface-grouped p-2">
           <Gamepad2
-            className={cn("text-primary-hover/65 shrink-0", fallbackIconClassName)}
+            className={cn("text-primary-text/60 shrink-0", fallbackIconClassName)}
             aria-hidden="true"
           />
           {showFallbackTitle && (

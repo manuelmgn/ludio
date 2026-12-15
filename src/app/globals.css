@@ -116,7 +116,7 @@
 
 html {
   background-color: var(--background);
-  scroll-padding-top: calc(5.5rem + env(safe-area-inset-top, 0px));
+  scroll-padding-top: calc(1rem + env(safe-area-inset-top, 0px));
   scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
 }
 
