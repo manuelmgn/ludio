@@ -4,6 +4,7 @@ import { useEffect, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { signOut } from "next-auth/react"
 import {
+  Bell,
   Check,
   Download,
   FileSpreadsheet,
@@ -11,6 +12,7 @@ import {
   Globe,
   Loader2,
   LogOut,
+  RefreshCw,
   Smartphone,
   Trash2,
   Upload,
@@ -40,7 +42,6 @@ import { FileInput } from "@/components/ui/FileInput"
 import { AlertBanner } from "@/components/ui/AlertBanner"
 import { Modal } from "@/components/ui/Modal"
 import { SegmentedControl } from "@/components/ui/SegmentedControl"
-import { MobileBackButton } from "@/components/ui/MobileNavBar"
 import { IosInstallSteps, getInstallOutcomeMessageKey } from "@/components/pwa/IosInstallSteps"
 import { SettingsAccountSection } from "./SettingsAccountSection"
 import { TagManagerSection, type TagManagerItem } from "./TagManagerSection"
@@ -76,12 +77,20 @@ export function SettingsClient({
   const { language, setLanguage, t } = useLanguage()
   const {
     isStandalone,
-    canInstallPrompt,
     isIOSInstallable,
+    canInstallPrompt,
     isInstalling,
+    isPersistentStorage,
+    notificationPermission,
+    isPushSupported,
+    isPushSubscribed,
+    isPushBusy,
     triggerInstall,
     clearUserCache,
     clearOfflineCache,
+    enablePushNotifications,
+    disablePushNotifications,
+    sendTestNotification,
   } = usePwa()
   const router = useRouter()
 
@@ -95,6 +104,7 @@ export function SettingsClient({
 
   // PWA feedback & storage estimate
   const [pwaFeedback, setPwaFeedback] = useState<string | null>(null)
+  const [pushFeedback, setPushFeedback] = useState<string | null>(null)
   const [cacheUsageLabel, setCacheUsageLabel] = useState<string | null>(null)
 
   useEffect(() => {
@@ -228,6 +238,30 @@ export function SettingsClient({
     setPwaFeedback(t("pwa_cache_cleared"))
   }
 
+  const handleEnablePush = async () => {
+    setPushFeedback(null)
+    const ok = await enablePushNotifications()
+    if (!ok && notificationPermission === "denied") {
+      setPushFeedback(t("pwa_notifications_blocked"))
+    }
+  }
+
+  const handleDisablePush = async () => {
+    setPushFeedback(null)
+    await disablePushNotifications()
+  }
+
+  const handleTestPush = async () => {
+    setPushFeedback(null)
+    const outcome = await sendTestNotification()
+    if (outcome === "sent") setPushFeedback(t("pwa_notifications_test_sent"))
+    else if (outcome === "local" || outcome === "unconfigured") {
+      setPushFeedback(t("pwa_notifications_test_local"))
+    } else if (outcome === "denied") {
+      setPushFeedback(t("pwa_notifications_blocked"))
+    }
+  }
+
   const handleSignOut = async () => {
     await clearUserCache().catch(() => {})
     await signOut({ callbackUrl: "/login" })
@@ -235,8 +269,7 @@ export function SettingsClient({
 
   return (
     <PageContainer innerClassName="max-w-2xl">
-      <header className="flex items-center gap-2.5">
-        <MobileBackButton fallbackHref="/" />
+      <header>
         <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
           {t("settings")}
         </h1>
@@ -353,23 +386,101 @@ export function SettingsClient({
                 <p className="text-xs text-muted">{t("pwa_browser_menu_hint")}</p>
               )}
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/[0.06]">
-                {cacheUsageLabel && (
-                  <span className="text-[11px] text-muted font-mono">
-                    {t("pwa_cache_usage").replace("{size}", cacheUsageLabel)}
-                  </span>
-                )}
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="glass"
-                  onClick={handleClearOfflineCache}
-                  className="ml-auto"
-                >
-                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>{t("pwa_cache_clear_btn")}</span>
-                </Button>
+                <div className="flex flex-wrap items-center gap-2">
+                  {cacheUsageLabel && (
+                    <span className="text-[11px] text-muted font-mono">
+                      {t("pwa_cache_usage").replace("{size}", cacheUsageLabel)}
+                    </span>
+                  )}
+                  {isPersistentStorage && (
+                    <span className="text-[11px] text-[#6ce58b]">
+                      · {t("pwa_persistent_storage_on")}
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center gap-2 ml-auto">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="glass"
+                    onClick={() => window.location.reload()}
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>{t("pwa_reload_page")}</span>
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="glass"
+                    onClick={handleClearOfflineCache}
+                  >
+                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>{t("pwa_cache_clear_btn")}</span>
+                  </Button>
+                </div>
               </div>
               {pwaFeedback && <p className="text-xs text-primary-text">{pwaFeedback}</p>}
+            </div>
+          </InsetExpandableRow>
+
+          <InsetExpandableRow
+            icon={<Bell className="w-4 h-4" aria-hidden="true" />}
+            title={t("pwa_notifications_title")}
+            summary={
+              notificationPermission === "granted" && isPushSubscribed
+                ? t("pwa_notifications_active")
+                : undefined
+            }
+          >
+            <div className="flex flex-col gap-3 pt-1">
+              {!isPushSupported ? (
+                <p className="text-xs text-muted">
+                  {isIOSInstallable
+                    ? t("pwa_notifications_ios_hint")
+                    : t("pwa_notifications_unsupported")}
+                </p>
+              ) : notificationPermission === "denied" ? (
+                <p className="text-xs text-[#ff7d75]">{t("pwa_notifications_blocked")}</p>
+              ) : (
+                <div className="flex flex-wrap items-center gap-2">
+                  {notificationPermission === "granted" ? (
+                    <>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="glass"
+                        disabled={isPushBusy}
+                        onClick={handleTestPush}
+                      >
+                        <Bell className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>{t("pwa_notifications_test")}</span>
+                      </Button>
+                      {isPushSubscribed && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="glass"
+                          disabled={isPushBusy}
+                          onClick={handleDisablePush}
+                        >
+                          <span>{t("pwa_notifications_disable")}</span>
+                        </Button>
+                      )}
+                    </>
+                  ) : (
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={isPushBusy}
+                      onClick={handleEnablePush}
+                    >
+                      <Bell className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{t("pwa_notifications_enable")}</span>
+                    </Button>
+                  )}
+                </div>
+              )}
+              {pushFeedback && <p className="text-xs text-primary-text">{pushFeedback}</p>}
             </div>
           </InsetExpandableRow>
         </InsetList>
