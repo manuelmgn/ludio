@@ -217,14 +217,9 @@ export function LibraryFilter({
     <div className="flex flex-col gap-5">
       {/* Header */}
       <header className="flex items-center justify-between gap-4">
-        <div className="flex items-baseline gap-2.5">
-          <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-            {t("library")}
-          </h1>
-          <span className="font-mono text-sm text-muted tabular-nums">
-            {filteredEntries.length}
-          </span>
-        </div>
+        <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+          {t("library")}
+        </h1>
         <Link
           href="/search"
           className={buttonVariants({ variant: "primary", size: "sm", className: "hidden sm:inline-flex" })}
