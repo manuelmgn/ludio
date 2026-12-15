@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next"
 import { Suspense } from "react"
-import { Inter, JetBrains_Mono, Space_Grotesk, VT323 } from "next/font/google"
+import { Gabarito, JetBrains_Mono, Plus_Jakarta_Sans, Sora, VT323 } from "next/font/google"
 import "./globals.css"
 import { getAuthenticatedUser } from "@/lib/auth-user"
 import { getServerI18n } from "@/lib/i18n-server"
@@ -16,7 +16,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#08080d",
+  themeColor: "#0b0b0e",
   colorScheme: "dark",
 }
 
@@ -25,21 +25,27 @@ const appBaseUrl =
   process.env.NEXT_PUBLIC_APP_URL ||
   "http://localhost:5020"
 
-const inter = Inter({
+const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
-  variable: "--font-inter",
+  weight: ["400", "500", "600"],
+  variable: "--font-plus-jakarta",
 })
 
-const spaceGrotesk = Space_Grotesk({
+const gabarito = Gabarito({
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
-  variable: "--font-space-grotesk",
+  weight: ["600", "700"],
+  variable: "--font-gabarito",
+})
+
+const sora = Sora({
+  subsets: ["latin"],
+  weight: ["500", "600"],
+  variable: "--font-sora",
 })
 
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: ["400", "500"],
   variable: "--font-jetbrains-mono",
 })
 
@@ -173,31 +179,12 @@ export default async function RootLayout({
   return (
     <html
       lang={language}
-      className={`dark ${inter.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable} ${vt323.variable}`}
+      className={`dark ${plusJakarta.variable} ${gabarito.variable} ${sora.variable} ${jetbrainsMono.variable} ${vt323.variable}`}
     >
       <head>
         <link rel="preconnect" href="https://images.igdb.com" crossOrigin="anonymous" />
       </head>
       <body className="antialiased min-h-dvh bg-background text-foreground flex flex-col font-sans relative selection:bg-primary/35 selection:text-white">
-        {/* Global Obsidian Atmospheric Layer (pure radial gradients — zero GPU blur passes) */}
-        <div
-          aria-hidden="true"
-          className="fixed inset-0 -z-20 pointer-events-none overflow-hidden"
-        >
-          <div className="absolute inset-0 bg-obsidian-grid opacity-75" />
-          <div
-            className="absolute inset-0"
-            style={{
-              backgroundImage: [
-                "radial-gradient(640px circle at 35% 4%, rgba(147, 51, 234, 0.22), transparent 68%)",
-                "radial-gradient(560px circle at 78% 92%, rgba(67, 56, 202, 0.20), transparent 68%)",
-                "radial-gradient(420px circle at 4% 54%, rgba(8, 145, 178, 0.12), transparent 66%)",
-                "radial-gradient(ellipse at top, transparent 0%, rgba(8, 8, 13, 0.72) 74%, rgba(8, 8, 13, 0.96) 100%)",
-              ].join(", "),
-            }}
-          />
-        </div>
-
         <LanguageProvider initialLanguage={language}>
           <PwaProvider>
             <a

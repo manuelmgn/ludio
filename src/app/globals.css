@@ -5,20 +5,42 @@
 :root {
   color-scheme: dark;
 
-  --background: #08080d;
-  --surface: #11111a;
-  --surface-elevated: #171724;
-  --foreground: #f4f4f7;
-  --muted: #9898ad;
-  --primary: #a855f7;
-  --primary-hover: #c084fc;
-  --primary-deep: #7e22ce;
-  --accent-cyan: #22d3ee;
+  /* Surfaces: graphite + iOS layered elevation */
+  --background: #0b0b0e;
+  --surface-grouped: #141417;
+  --surface: #1c1c1e;
+  --surface-elevated: #2c2c2e;
+  --surface-highest: #3a3a3c;
+
+  /* Fills & hairlines */
+  --fill-primary: rgba(120, 120, 128, 0.36);
+  --fill-secondary: rgba(120, 120, 128, 0.24);
+  --fill-tertiary: rgba(118, 118, 128, 0.16);
+  --separator: rgba(255, 255, 255, 0.1);
+  --separator-strong: rgba(255, 255, 255, 0.16);
+
+  /* 4-level label hierarchy */
+  --foreground: #ffffff;
+  --muted: rgba(235, 235, 245, 0.65);
+  --label-tertiary: rgba(235, 235, 245, 0.38);
+  --label-quaternary: rgba(235, 235, 245, 0.2);
+
+  /* Accent: iOS Indigo (no neon glows) */
+  --primary: #5e5ce6;
+  --primary-hover: #7d7aff;
+  --primary-deep: #4a48c7;
+  --primary-text: #8e8cff;
+  --primary-tint: rgba(94, 92, 230, 0.2);
+  --primary-border: rgba(94, 92, 230, 0.38);
+  --accent-cyan: #64d2ff;
+
+  --star: #ffd60a;
+  --danger: #ff453a;
 
   --ease-fluid: cubic-bezier(0.22, 1, 0.36, 1);
 
-  --scrollbar-thumb: #585873;
-  --scrollbar-track: #10101a;
+  --scrollbar-thumb: #48484a;
+  --scrollbar-track: #141417;
 
   accent-color: var(--primary);
   scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
@@ -47,21 +69,48 @@
 @theme inline {
   --color-background: var(--background);
   --color-surface: var(--surface);
+  --color-surface-grouped: var(--surface-grouped);
   --color-surface-elevated: var(--surface-elevated);
+  --color-surface-highest: var(--surface-highest);
+  --color-fill: var(--fill-primary);
+  --color-fill-secondary: var(--fill-secondary);
+  --color-fill-tertiary: var(--fill-tertiary);
+  --color-separator: var(--separator);
+  --color-separator-strong: var(--separator-strong);
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
+  --color-label-tertiary: var(--label-tertiary);
+  --color-label-quaternary: var(--label-quaternary);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
   --color-primary-deep: var(--primary-deep);
+  --color-primary-text: var(--primary-text);
+  --color-primary-tint: var(--primary-tint);
+  --color-primary-border: var(--primary-border);
   --color-accent-cyan: var(--accent-cyan);
-  --font-sans: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-display: var(--font-space-grotesk), var(--font-inter), sans-serif;
+  --color-star: var(--star);
+  --color-danger: var(--danger);
+
+  /* Legacy purple utilities re-mapped to the iOS Indigo ramp while screens migrate */
+  --color-purple-200: #c7c6ff;
+  --color-purple-300: #a5a3ff;
+  --color-purple-400: #8e8cff;
+  --color-purple-500: #5e5ce6;
+  --color-purple-600: #5250d6;
+  --color-purple-700: #4a48c7;
+  --color-purple-800: #3b3a9e;
+  --color-purple-900: #2b2a78;
+  --color-purple-950: #1c1b4f;
+
+  --font-sans: var(--font-plus-jakarta), -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+  --font-display: var(--font-gabarito), var(--font-plus-jakarta), sans-serif;
+  --font-status: var(--font-sora), var(--font-plus-jakarta), sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-pixel: var(--font-vt323), monospace;
 }
 
 ::selection {
-  background-color: rgba(168, 85, 247, 0.35);
+  background-color: rgba(94, 92, 230, 0.4);
   color: #ffffff;
 }
 
@@ -119,43 +168,16 @@ body {
   }
 }
 
-/* Subtle ambient dot grid background */
-.bg-obsidian-grid {
-  background-image:
-    radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.045) 1px, transparent 0);
-  background-size: 28px 28px;
-}
-
-/* Liquid Glass surface primitives */
-.liquid-glass {
-  background: linear-gradient(
-    145deg,
-    rgba(255, 255, 255, 0.09) 0%,
-    rgba(20, 20, 34, 0.62) 45%,
-    rgba(12, 12, 22, 0.72) 100%
-  );
-  backdrop-filter: blur(24px) saturate(185%);
-  -webkit-backdrop-filter: blur(24px) saturate(185%);
+/* Liquid Glass (iOS 26): used only by floating chrome (mobile dock, popovers). No neon glows. */
+.liquid-glass,
+.liquid-glass-pill {
+  background: rgba(44, 44, 46, 0.62);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
   border: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.04),
-    0 18px 46px -14px rgba(0, 0, 0, 0.8);
-}
-
-.liquid-glass-pill {
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.1) 0%,
-    rgba(18, 18, 30, 0.68) 100%
-  );
-  backdrop-filter: blur(28px) saturate(190%);
-  -webkit-backdrop-filter: blur(28px) saturate(190%);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.26),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.05),
-    0 12px 36px -8px rgba(0, 0, 0, 0.75);
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 10px 30px -8px rgba(0, 0, 0, 0.6);
 }
 
 /* Opt-in to Cross-Document View Transitions (hard navigations / redirects) */

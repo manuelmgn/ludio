@@ -57,8 +57,8 @@ export function StarRatingInput({
               className={cn(
                 "w-5 h-5 transition-colors",
                 star <= activeStars
-                  ? "fill-amber-400 text-amber-400 drop-shadow-[0_0_8px_rgba(251,191,36,0.35)]"
-                  : "text-zinc-600 hover:text-zinc-400"
+                  ? "fill-star text-star"
+                  : "text-label-quaternary hover:text-label-tertiary"
               )}
               aria-hidden="true"
             />
@@ -66,7 +66,7 @@ export function StarRatingInput({
         )
       })}
       {showValue && value > 0 && (
-        <span className="text-xs font-mono text-amber-300 ml-1.5 tabular-nums">{value}/5</span>
+        <span className="text-xs font-mono text-star ml-1.5 tabular-nums">{value}/5</span>
       )}
     </div>
   )

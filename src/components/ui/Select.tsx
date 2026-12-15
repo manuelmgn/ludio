@@ -1,6 +1,7 @@
 import React, { useId } from "react"
 import { ChevronDown } from "lucide-react"
 import { cn } from "./GlassPanel"
+import { FieldLabel } from "./FieldLabel"
 
 export interface SelectProps extends Omit<React.SelectHTMLAttributes<HTMLSelectElement>, "size"> {
   label?: string
@@ -34,14 +35,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
 
     return (
       <div className={cn("flex flex-col gap-1.5", fullWidth ? "w-full" : "w-auto", wrapperClassName)}>
-        {label && (
-          <label
-            htmlFor={selectId}
-            className="text-[11px] font-mono font-medium text-zinc-400 uppercase tracking-wider"
-          >
-            {label}
-          </label>
-        )}
+        {label && <FieldLabel htmlFor={selectId}>{label}</FieldLabel>}
         <div className={cn("relative", fullWidth ? "w-full" : "w-auto")}>
           <select
             id={selectId}
@@ -49,11 +43,11 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
             aria-invalid={error ? true : undefined}
             aria-describedby={describedBy}
             className={cn(
-              "appearance-none rounded-xl border border-white/10 bg-[#0b0b12]/85 text-zinc-100 focus:outline-2 focus:outline-transparent shadow-[inset_0_1px_2px_rgba(0,0,0,0.45)]",
-              "hover:border-white/20 focus:border-primary/60 focus:ring-2 focus:ring-primary/20 transition-all font-sans cursor-pointer disabled:opacity-50",
+              "appearance-none rounded-xl border border-transparent bg-surface-grouped text-foreground focus:outline-2 focus:outline-transparent",
+              "hover:border-separator-strong focus:border-primary focus:ring-2 focus:ring-primary/25 transition-colors font-sans cursor-pointer disabled:opacity-50",
               fullWidth ? "w-full" : "w-auto",
               isCompact
-                ? "pl-3 pr-8 py-2 text-xs text-zinc-200"
+                ? "pl-3 pr-8 py-2 text-xs text-foreground"
                 : "min-h-[44px] sm:min-h-0 pl-4 pr-10 py-2.5 text-base sm:text-sm",
               error && "border-rose-500/50 focus:border-rose-500 focus:ring-rose-500/25",
               className

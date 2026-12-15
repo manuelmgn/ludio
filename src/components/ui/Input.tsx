@@ -1,5 +1,6 @@
 import React, { useId } from "react"
 import { cn } from "./GlassPanel"
+import { FieldLabel } from "./FieldLabel"
 
 export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   label?: string
@@ -17,17 +18,10 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
 
     return (
       <div className="flex flex-col gap-1.5 w-full">
-        {label && (
-          <label
-            htmlFor={inputId}
-            className="text-[11px] font-mono font-medium text-zinc-400 uppercase tracking-wider"
-          >
-            {label}
-          </label>
-        )}
+        {label && <FieldLabel htmlFor={inputId}>{label}</FieldLabel>}
         <div className="relative flex items-center w-full group">
           {icon && (
-            <div className="absolute left-3.5 text-zinc-400 group-focus-within:text-primary-hover transition-colors pointer-events-none flex items-center">
+            <div className="absolute left-3.5 text-muted group-focus-within:text-primary-text transition-colors pointer-events-none flex items-center">
               {icon}
             </div>
           )}
@@ -37,8 +31,8 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             aria-invalid={error ? true : undefined}
             aria-describedby={describedBy}
             className={cn(
-              "w-full min-h-[44px] sm:min-h-0 rounded-xl border border-white/10 bg-[#0b0b12]/80 px-4 py-2.5 text-base sm:text-sm text-zinc-100 placeholder-zinc-400 focus:outline-2 focus:outline-transparent shadow-[inset_0_1px_2px_rgba(0,0,0,0.45)]",
-              "hover:border-white/20 focus:border-primary/60 focus:ring-2 focus:ring-primary/20 focus:bg-[#0d0d16] transition-all font-sans",
+              "w-full min-h-[44px] sm:min-h-0 rounded-xl border border-transparent bg-surface-grouped px-4 py-2.5 text-base sm:text-sm text-foreground placeholder:text-label-tertiary focus:outline-2 focus:outline-transparent",
+              "hover:border-separator-strong focus:border-primary focus:ring-2 focus:ring-primary/25 transition-colors font-sans",
               icon && "pl-10",
               endAdornment && "pr-11",
               error && "border-rose-500/50 focus:border-rose-500 focus:ring-rose-500/25",

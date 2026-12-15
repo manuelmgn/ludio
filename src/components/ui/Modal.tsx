@@ -1,0 +1,100 @@
+"use client"
+
+import React, { useEffect, useId } from "react"
+import { createPortal } from "react-dom"
+import { X } from "lucide-react"
+import { useLanguage } from "@/contexts/LanguageContext"
+import { cn } from "./GlassPanel"
+
+type ModalVariant = "dialog" | "sheet" | "fullscreen"
+
+interface ModalProps {
+  open: boolean
+  onClose: () => void
+  title?: React.ReactNode
+  /** Extra header actions rendered before the close button. */
+  headerActions?: React.ReactNode
+  /**
+   * dialog: centered card. sheet: centered on desktop, iOS bottom sheet on mobile.
+   * fullscreen: covers the viewport (writer / expanded entry).
+   */
+  variant?: ModalVariant
+  /** Tailwind max-width class for dialog/sheet on desktop. */
+  widthClassName?: string
+  children: React.ReactNode
+  className?: string
+}
+
+const PANEL: Record<ModalVariant, string> = {
+  dialog: "m-auto rounded-2xl max-h-[88dvh]",
+  sheet: "mt-auto md:my-auto rounded-t-3xl md:rounded-2xl max-h-[92dvh] md:max-h-[88dvh]",
+  fullscreen: "w-full h-dvh rounded-none",
+}
+
+/** Single accessible modal primitive: Escape, scroll lock, backdrop click, portal. */
+export function Modal({
+  open,
+  onClose,
+  title,
+  headerActions,
+  variant = "dialog",
+  widthClassName = "max-w-lg",
+  children,
+  className,
+}: ModalProps) {
+  const { t } = useLanguage()
+  const titleId = useId()
+
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose()
+    document.addEventListener("keydown", onKey)
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = "hidden"
+    return () => {
+      document.removeEventListener("keydown", onKey)
+      document.body.style.overflow = prevOverflow
+    }
+  }, [open, onClose])
+
+  if (!open || typeof document === "undefined") return null
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[70] flex flex-col bg-black/65 backdrop-blur-sm"
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={title ? titleId : undefined}
+        className={cn(
+          "flex flex-col w-full bg-surface-elevated border border-separator-strong overflow-hidden",
+          PANEL[variant],
+          variant !== "fullscreen" && widthClassName,
+          className
+        )}
+      >
+        {variant === "sheet" && (
+          <div className="md:hidden mx-auto mt-2 h-1 w-9 rounded-full bg-fill-primary shrink-0" aria-hidden="true" />
+        )}
+        <div className="flex items-center gap-2 px-5 py-3 shrink-0">
+          <h2 id={titleId} className="flex-1 min-w-0 truncate font-display text-lg font-bold">
+            {title}
+          </h2>
+          {headerActions}
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t("close")}
+            className="p-1.5 rounded-full bg-fill-tertiary text-muted hover:text-foreground cursor-pointer"
+          >
+            <X className="w-4 h-4" aria-hidden="true" />
+          </button>
+        </div>
+        <div className="flex-1 min-h-0 overflow-y-auto">{children}</div>
+      </div>
+    </div>,
+    document.body
+  )
+}

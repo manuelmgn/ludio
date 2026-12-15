@@ -20,26 +20,26 @@ const TONE_STYLES: Record<
   }
 > = {
   error: {
-    container: "bg-rose-500/10 text-rose-200 border-rose-500/30",
-    iconClass: "text-rose-400",
+    container: "bg-danger/12 text-[#ff9a93] border-danger/30",
+    iconClass: "text-danger",
     Icon: AlertCircle,
     role: "alert",
   },
   success: {
-    container: "bg-emerald-500/10 text-emerald-300 border-emerald-500/30",
-    iconClass: "text-emerald-400",
+    container: "bg-[#30d158]/12 text-[#6ce58b] border-[#30d158]/30",
+    iconClass: "text-[#30d158]",
     Icon: CheckCircle2,
     role: "status",
   },
   warning: {
-    container: "bg-amber-500/10 text-amber-200 border-amber-500/30",
-    iconClass: "text-amber-400",
+    container: "bg-[#ff9f0a]/12 text-[#ffbe4d] border-[#ff9f0a]/30",
+    iconClass: "text-[#ff9f0a]",
     Icon: Info,
     role: "status",
   },
   info: {
-    container: "bg-primary/10 text-purple-200 border-primary/30",
-    iconClass: "text-primary-hover",
+    container: "bg-primary-tint text-primary-text border-primary-border",
+    iconClass: "text-primary-text",
     Icon: Info,
     role: "status",
   },
