@@ -104,7 +104,7 @@ export function ImageLightbox({
         </div>
       </div>
 
-      <div className="relative w-full h-[76dvh] rounded-2xl overflow-hidden border border-white/15 bg-[#0a0a12] shadow-2xl">
+      <div className="relative w-full h-[76dvh] min-h-0 rounded-2xl overflow-hidden border border-white/15 bg-[#0a0a12] shadow-2xl">
         {mediaType === "video" ? (
           <video
             key={src}
