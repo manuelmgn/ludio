@@ -464,5 +464,8 @@
   "spec_modes": "Modos",
   "spec_platforms": "Plataformas",
   "journal_opinion_placeholder": "Opinión breve desta partida...",
-  "stats_store_other": "Outros"
+  "stats_store_other": "Outros",
+  "start_date_label": "Data de inicio",
+  "end_date_label": "Data de fin",
+  "more_options": "Máis opcións"
 }

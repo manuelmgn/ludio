@@ -18,7 +18,7 @@ import { SectionHeader } from "@/components/ui/SectionHeader"
 import { InsetList, InsetRow } from "@/components/ui/InsetList"
 import { StarRatingDisplay } from "@/components/ui/StarRatingDisplay"
 import { ConfirmDeleteInline } from "@/components/ui/ConfirmDeleteInline"
-import { IosGlassButton, IosGlassGroup, MobileNavBar } from "@/components/ui/MobileNavBar"
+import { IosGlassButton, MobileNavBar } from "@/components/ui/MobileNavBar"
 import { cn } from "@/components/ui/GlassPanel"
 import { AddToLibraryModal, type PlanOption, type StoreOption } from "@/components/game/AddToLibraryModal"
 import { QuickNotesSection } from "@/components/game/QuickNotesSection"
@@ -153,30 +153,12 @@ export function GameDetailClient({
         right={
           inLibrary ? (
             <div ref={mobileMenuRef} className="relative">
-              <IosGlassGroup>
-                <button
-                  type="button"
-                  disabled={isPending}
-                  onClick={handleToggleFavorite}
-                  aria-label={t("favorite")}
-                  aria-pressed={isFavorite}
-                  className="w-10 h-[38px] inline-flex items-center justify-center cursor-pointer"
-                >
-                  <Heart
-                    className={cn("w-[17px] h-[17px]", isFavorite && "fill-[#ff453a] text-[#ff453a]")}
-                    aria-hidden="true"
-                  />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMobileMenuOpen((v) => !v)}
-                  aria-label={t("more_filters")}
-                  aria-expanded={mobileMenuOpen}
-                  className="w-10 h-[38px] inline-flex items-center justify-center cursor-pointer"
-                >
-                  <MoreHorizontal className="w-[18px] h-[18px]" aria-hidden="true" />
-                </button>
-              </IosGlassGroup>
+              <IosGlassButton
+                onClick={() => setMobileMenuOpen((v) => !v)}
+                ariaLabel={t("more_options")}
+              >
+                <MoreHorizontal className="w-[18px] h-[18px]" aria-hidden="true" />
+              </IosGlassButton>
 
               {mobileMenuOpen && (
                 <div className="absolute right-0 top-[calc(100%+8px)] w-52 rounded-2xl bg-surface-elevated/95 backdrop-blur-2xl border border-separator-strong shadow-2xl overflow-hidden divide-y divide-separator z-50">

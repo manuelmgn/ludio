@@ -513,7 +513,7 @@ export function PlaythroughModal({
         variant="sheet"
         widthClassName="max-w-5xl"
         title={
-          <span className="flex items-center gap-2 min-w-0">
+          <span className="flex items-center justify-center md:justify-start gap-2 min-w-0">
             <span className="font-mono text-sm text-muted">#{playthrough.number}</span>
             <span className="truncate">{gameTitle}</span>
             <StatusBadge status={status} size="xs" className="hidden sm:inline-flex" />

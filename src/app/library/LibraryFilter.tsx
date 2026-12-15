@@ -244,7 +244,7 @@ export function LibraryFilter({
         </Link>
       </header>
 
-      {/* Mobile: 1 compact row (Search + Filters button + Grid/List switch) */}
+      {/* Mobile: 1 compact row (Search + Grid/List switch; Filters live in top iOS bar) */}
       <div className="flex md:hidden items-center gap-2">
         <div className="flex-1 min-w-0 flex items-center gap-2 h-9 px-3 rounded-[10px] bg-surface-grouped border border-separator focus-within:border-primary">
           <Search className="w-4 h-4 text-muted shrink-0" aria-hidden="true" />
@@ -267,24 +267,6 @@ export function LibraryFilter({
             </button>
           )}
         </div>
-
-        <button
-          type="button"
-          onClick={() => setMobileDrawerOpen((v) => !v)}
-          aria-expanded={mobileDrawerOpen}
-          className={cn(
-            "inline-flex items-center gap-1.5 h-9 px-3 rounded-[10px] text-[13px] font-semibold shrink-0 cursor-pointer transition-colors",
-            mobileActiveCount > 0 || mobileDrawerOpen
-              ? "bg-primary-tint text-primary-text"
-              : "bg-fill-tertiary text-foreground"
-          )}
-        >
-          <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
-          <span>{t("filters")}</span>
-          {mobileActiveCount > 0 && (
-            <span className="font-mono text-[11px] tabular-nums">({mobileActiveCount})</span>
-          )}
-        </button>
 
         <button
           type="button"
