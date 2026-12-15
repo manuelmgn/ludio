@@ -283,7 +283,7 @@ export function SettingsClient({
             <Avatar name={effectiveName} src={avatarUrl} size={56} />
             <div className="flex items-center gap-2 flex-wrap">
               <FileInput
-                accept="image/*"
+                accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
                 buttonLabel={t("settings_avatar_change")}
                 disabled={isProfilePending}
                 onChange={(e) => {
