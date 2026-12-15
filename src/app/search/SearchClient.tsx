@@ -303,7 +303,9 @@ export function SearchClient({
         <input
           id="dex-search-input"
           ref={inputRef}
-          type="search"
+          type="text"
+          inputMode="search"
+          enterKeyHint="search"
           value={query}
           onChange={(e) => {
             const val = e.target.value

@@ -155,10 +155,12 @@ body {
   }
 }
 
-/* Global focus-visible ring for keyboard accessibility */
-:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-  outline: 2px solid var(--primary-hover);
-  outline-offset: 2px;
+/* Global focus-visible ring inside @layer base so Tailwind focus-visible:outline-none wins */
+@layer base {
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--primary-hover);
+    outline-offset: 2px;
+  }
 }
 
 /* Ensure current-page navigation indicator stays visible in forced-colors mode */
@@ -169,24 +171,23 @@ body {
   }
 }
 
-/* Liquid Glass (iOS 26): optical translucency + specular Fresnel rim + color saturation */
+/* Liquid Glass emulation (CSS/WebKit max fidelity — true UIKit .glassEffect() is native-only) */
 .liquid-glass,
 .liquid-glass-pill {
   position: relative;
   background: linear-gradient(
     180deg,
     rgba(255, 255, 255, 0.14) 0%,
-    rgba(30, 30, 36, 0.46) 42%,
-    rgba(20, 20, 26, 0.56) 100%
+    rgba(255, 255, 255, 0.05) 48%,
+    rgba(18, 18, 24, 0.28) 100%
   );
-  backdrop-filter: blur(22px) saturate(215%) brightness(1.12) contrast(1.06);
-  -webkit-backdrop-filter: blur(22px) saturate(215%) brightness(1.12) contrast(1.06);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(16px) saturate(230%) brightness(1.18) contrast(1.05);
+  -webkit-backdrop-filter: blur(16px) saturate(230%) brightness(1.18) contrast(1.05);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   box-shadow:
-    inset 0 1.5px 0.5px rgba(255, 255, 255, 0.34),
-    inset 0 -1.5px 1.5px rgba(0, 0, 0, 0.35),
-    0 12px 32px -6px rgba(0, 0, 0, 0.58),
-    0 2px 8px rgba(0, 0, 0, 0.32);
+    inset 0 1.5px 0.5px rgba(255, 255, 255, 0.4),
+    inset 0 -1.5px 2px rgba(0, 0, 0, 0.28),
+    0 10px 28px -6px rgba(0, 0, 0, 0.48);
 }
 
 .liquid-glass-pill::before {

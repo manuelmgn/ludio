@@ -31,14 +31,8 @@ export function BottomNav() {
     <nav
       aria-label={t("nav_mobile_aria")}
       style={{ viewTransitionName: "site-bottom-nav" }}
-      className="md:hidden fixed inset-x-0 bottom-0 z-50 px-3 pt-4 pb-[calc(env(safe-area-inset-bottom,0px)+10px)] pointer-events-none"
+      className="md:hidden fixed inset-x-0 bottom-0 z-50 px-3 pb-[calc(env(safe-area-inset-bottom,0px)+10px)] pointer-events-none"
     >
-      {/* Subtle floor scrim so glass stays crisp over scrolling content */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-x-0 bottom-0 h-28 -z-10 bg-gradient-to-t from-background/85 via-background/30 to-transparent pointer-events-none"
-      />
-
       <div className="mx-auto max-w-md flex items-center gap-2.5 pointer-events-auto">
         <div className="liquid-glass-pill flex-1 h-[58px] rounded-full p-1 relative">
           {/* Spring-sliding active Liquid Glass lens */}
