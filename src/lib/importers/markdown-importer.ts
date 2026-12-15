@@ -379,8 +379,8 @@ function isBearMarkdown(source: string): boolean {
   return (
     /#Videojogos\//i.test(source) ||
     /#Ano\//i.test(source) ||
-    /^##\s+Dados\s*$/m.test(source) ||
-    /^-\s+Pre[çc]o\b/m.test(source)
+    /^##\s+Dados\s*$/mi.test(source) ||
+    /^-\s+Pre[çc]o\b/mi.test(source)
   )
 }
 

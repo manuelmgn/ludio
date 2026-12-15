@@ -481,12 +481,23 @@ export function ImportLimboClient({
       {/* Progress / Feedback banners */}
       {matchingProgress && (
         <AlertBanner tone="info">
-          <span className="inline-flex items-center gap-2">
-            <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
-            <span>
-              Vinculando con IGDB ({matchingProgress.done}/{matchingProgress.total})...
+          <div className="flex items-center justify-between gap-3 w-full">
+            <span className="inline-flex items-center gap-2">
+              <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+              <span>
+                Vinculando con IGDB ({matchingProgress.done}/{matchingProgress.total})...
+              </span>
             </span>
-          </span>
+            <button
+              type="button"
+              onClick={() => {
+                cancelMatchRef.current = true
+              }}
+              className="text-xs font-semibold underline cursor-pointer shrink-0"
+            >
+              Cancelar
+            </button>
+          </div>
         </AlertBanner>
       )}
 
@@ -594,6 +605,18 @@ export function ImportLimboClient({
                   size="sm"
                   variant="ghost"
                   disabled={isBusy}
+                  onClick={() => {
+                    const allSelected = stats.selected === stats.total
+                    setRows((prev) => prev.map((r) => ({ ...r, selected: !allSelected })))
+                  }}
+                >
+                  {stats.selected === stats.total ? "Desmarcar todos" : "Todos"}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  disabled={isBusy}
                   onClick={() => runIGDBMatching(rows)}
                   title="Reintentar busca en IGDB para os non vinculados"
                 >
@@ -621,7 +644,12 @@ export function ImportLimboClient({
 
           {/* Staging rows table/list */}
           <div className="rounded-2xl bg-surface border border-separator overflow-hidden divide-y divide-separator">
-            {filteredRows.map((row) => {
+            {filteredRows.length === 0 ? (
+              <div className="px-4 py-8 text-center text-sm text-muted">
+                Non hai xogos que coincidan con este filtro.
+              </div>
+            ) : (
+            filteredRows.map((row) => {
               const allWarnings = buildRowWarnings(row)
               const reviewWarnings = allWarnings.filter((w) => w.code !== "gallery_images_skipped")
               const isExpanded = expandedId === row.id
@@ -862,7 +890,8 @@ export function ImportLimboClient({
                                       ...r,
                                       igdbStatus: "matched",
                                       igdbGame: cand,
-                                      alreadyInLibrary: false,
+                                      alreadyInLibrary: Boolean(cand.alreadyInLibrary),
+                                      selected: cand.alreadyInLibrary ? false : r.selected,
                                     }))
                                   }
                                   className={cn(
@@ -884,11 +913,18 @@ export function ImportLimboClient({
                                   </div>
                                   <div className="min-w-0 flex-1">
                                     <p className="text-xs font-semibold truncate">{cand.title}</p>
-                                    {cand.releaseYear && (
-                                      <p className="text-[11px] font-mono text-muted">
-                                        {cand.releaseYear}
-                                      </p>
-                                    )}
+                                    <div className="flex items-center gap-1.5">
+                                      {cand.releaseYear && (
+                                        <span className="text-[11px] font-mono text-muted">
+                                          {cand.releaseYear}
+                                        </span>
+                                      )}
+                                      {cand.alreadyInLibrary && (
+                                        <span className="text-[10px] font-mono text-[#FFBE4D]">
+                                          Xa na biblioteca
+                                        </span>
+                                      )}
+                                    </div>
                                   </div>
                                   {active && <Check className="w-4 h-4 text-primary-text shrink-0" />}
                                 </button>
@@ -1096,16 +1132,20 @@ export function ImportLimboClient({
                                 type="number"
                                 step="0.01"
                                 min="0"
+                                disabled={pt.includedInPlan}
                                 value={pt.purchasePrice ?? ""}
-                                onChange={(e) =>
-                                  updatePlaythrough(row.id, ptIdx, {
-                                    purchasePrice: e.target.value === "" ? null : Number(e.target.value),
-                                  })
-                                }
+                                onChange={(e) => {
+                                  const val = e.target.value === "" ? null : Number(e.target.value)
+                                  updatePlaythrough(row.id, ptIdx, { purchasePrice: val })
+                                  if (val !== null && Number.isFinite(val)) {
+                                    dismissWarning(row.id, "invalid_price")
+                                  }
+                                }}
                               />
                               <Input
                                 label="Tenda compra"
                                 list="limbo-stores"
+                                disabled={pt.includedInPlan}
                                 value={pt.storeName ?? ""}
                                 onChange={(e) =>
                                   updatePlaythrough(row.id, ptIdx, {
@@ -1118,6 +1158,7 @@ export function ImportLimboClient({
                                 type="number"
                                 step="0.01"
                                 min="0"
+                                disabled={pt.includedInPlan}
                                 value={pt.salePrice ?? ""}
                                 onChange={(e) =>
                                   updatePlaythrough(row.id, ptIdx, {
@@ -1128,6 +1169,7 @@ export function ImportLimboClient({
                               <Input
                                 label="Tenda venda"
                                 list="limbo-stores"
+                                disabled={pt.includedInPlan}
                                 value={pt.saleStoreName ?? ""}
                                 onChange={(e) =>
                                   updatePlaythrough(row.id, ptIdx, {
@@ -1205,7 +1247,8 @@ export function ImportLimboClient({
                   )}
                 </div>
               )
-            })}
+            })
+            )}
           </div>
 
           {/* Sticky bottom confirmation bar */}

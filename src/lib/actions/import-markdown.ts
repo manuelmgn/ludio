@@ -26,6 +26,7 @@ export interface ImportIGDBCandidate {
   coverUrl: string | null
   releaseYear: number | null
   firstReleaseDate: string | null
+  alreadyInLibrary?: boolean
 }
 
 export type IGDBMatchConfidence = "matched" | "uncertain" | "not_found"
@@ -188,10 +189,23 @@ export async function searchIGDBForImport(
     const trimmed = query.trim()
     if (trimmed.length < 2) return { success: true, candidates: [] }
 
-    const res = await searchGames(trimmed)
+    const [res, userEntries] = await Promise.all([
+      searchGames(trimmed),
+      prisma.libraryEntry.findMany({
+        where: { userId: authResult.user.id },
+        select: { gameId: true },
+      }),
+    ])
     if (!res.success) return { success: false, error: res.error }
 
-    return { success: true, candidates: res.data.slice(0, 6).map(toCandidate) }
+    const ownedIds = new Set(userEntries.map((e) => e.gameId))
+    return {
+      success: true,
+      candidates: res.data.slice(0, 6).map((item) => ({
+        ...toCandidate(item),
+        alreadyInLibrary: ownedIds.has(item.id),
+      })),
+    }
   } catch (error) {
     console.error("[searchIGDBForImport] Error:", error)
     return { success: false, error: "Erro ao buscar en IGDB." }
@@ -298,8 +312,9 @@ export async function importStagingGames(items: StagingImportGame[]): Promise<
         if (!rawTitle) continue
 
         let gameId: string
-        if (item.igdbGame?.id) {
-          gameId = item.igdbGame.id
+        const cleanIgdbId = normalizeTextInput(item.igdbGame?.id, 64)
+        if (cleanIgdbId && item.igdbGame) {
+          gameId = cleanIgdbId
           const parsedRelease =
             item.igdbGame.firstReleaseDate && !Number.isNaN(Date.parse(item.igdbGame.firstReleaseDate))
               ? new Date(item.igdbGame.firstReleaseDate)
