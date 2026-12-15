@@ -30,7 +30,8 @@ ENV NEXT_TELEMETRY_DISABLED=1
 COPY next.config.ts tsconfig.json postcss.config.mjs ./
 COPY public ./public
 COPY src ./src
-RUN npm run build
+# Serialize libuv fs ops to avoid concurrent recursive mkdir ENOENT races on overlayfs
+RUN UV_THREADPOOL_SIZE=1 npm run build
 
 # 5. Imagen final de producción
 FROM node:22-bookworm-slim AS runner
