@@ -225,7 +225,7 @@ function staleWhileRevalidate(event, cacheName, request, maxEntries) {
     const networkPromise = fetch(request)
       .then((response) => {
         if (
-          (response.ok && !response.redirected) ||
+          (response.ok && response.status !== 206 && !response.redirected) ||
           response.type === "opaque"
         ) {
           event.waitUntil(
@@ -302,11 +302,19 @@ self.addEventListener("fetch", (event) => {
     return
   }
 
-  // 3. Private user uploads: Stale-While-Revalidate in isolated user cache (purged on logout)
+  // 3. Private user uploads: Stale-While-Revalidate in isolated user cache (purged on logout).
+  // Bypass video/audio and Range requests so media streaming and seeking work reliably.
   if (
     url.origin === self.location.origin &&
     url.pathname.startsWith("/uploads/")
   ) {
+    if (
+      request.headers.has("range") ||
+      request.destination === "video" ||
+      request.destination === "audio"
+    ) {
+      return
+    }
     event.respondWith(
       staleWhileRevalidate(event, USER_UPLOAD_CACHE, request, MAX_UPLOAD_ENTRIES)
     )
