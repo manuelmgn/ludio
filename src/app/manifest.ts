@@ -14,6 +14,10 @@ type ExtendedManifest = MetadataRoute.Manifest & {
       url?: string
     }
   }
+  file_handlers?: Array<{
+    action: string
+    accept: Record<string, string[]>
+  }>
 }
 
 export default function manifest(): ExtendedManifest {
@@ -45,6 +49,15 @@ export default function manifest(): ExtendedManifest {
         url: "q",
       },
     },
+    file_handlers: [
+      {
+        action: "/settings",
+        accept: {
+          "application/json": [".json"],
+          "text/markdown": [".md"],
+        },
+      },
+    ],
     icons: [
       {
         src: "/icons/icon-192.png",

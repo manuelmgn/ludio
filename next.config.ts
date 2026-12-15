@@ -18,7 +18,15 @@ const contentSecurityPolicy = [
   "form-action 'self'",
 ].join("; ");
 
+const buildId =
+  process.env.NEXT_PUBLIC_APP_BUILD_ID ||
+  process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 8) ||
+  String(Math.floor(Date.now() / 1000))
+
 const nextConfig: NextConfig = {
+  env: {
+    NEXT_PUBLIC_APP_BUILD_ID: buildId,
+  },
   output: "standalone",
   poweredByHeader: false,
   experimental: {

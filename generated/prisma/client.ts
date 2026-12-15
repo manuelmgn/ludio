@@ -116,3 +116,8 @@ export type Store = Prisma.StoreModel
  * 
  */
 export type Plan = Prisma.PlanModel
+/**
+ * Model PushSubscription
+ * 
+ */
+export type PushSubscription = Prisma.PushSubscriptionModel

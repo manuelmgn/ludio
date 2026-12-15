@@ -1,4 +1,4 @@
-const CACHE_VERSION = "dex-v2"
+const CACHE_VERSION = "dex-v3"
 const STATIC_CACHE = `${CACHE_VERSION}-static`
 const IMAGE_CACHE = `${CACHE_VERSION}-images`
 const USER_UPLOAD_CACHE = `${CACHE_VERSION}-uploads`
@@ -37,16 +37,20 @@ self.addEventListener("install", (event) => {
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches
-      .keys()
-      .then((keys) =>
-        Promise.all(
-          keys
-            .filter((key) => !key.startsWith(`${CACHE_VERSION}-`))
-            .map((key) => caches.delete(key))
-        )
-      )
-      .then(() => self.clients.claim())
+    Promise.all([
+      caches
+        .keys()
+        .then((keys) =>
+          Promise.all(
+            keys
+              .filter((key) => !key.startsWith(`${CACHE_VERSION}-`))
+              .map((key) => caches.delete(key))
+          )
+        ),
+      "navigationPreload" in self.registration
+        ? self.registration.navigationPreload.enable().catch(() => {})
+        : Promise.resolve(),
+    ]).then(() => self.clients.claim())
   )
 })
 
@@ -73,8 +77,39 @@ self.addEventListener("message", (event) => {
         caches.delete(PAGE_CACHE),
       ])
     )
+    return
+  }
+  if (type === "WARM_ROUTES" && Array.isArray(event.data?.urls)) {
+    event.waitUntil(warmRoutes(event.data.urls))
   }
 })
+
+async function warmRoutes(urls) {
+  const pageCache = await caches.open(PAGE_CACHE)
+  await Promise.allSettled(
+    urls.slice(0, 6).map(async (rawUrl) => {
+      if (typeof rawUrl !== "string" || !rawUrl.startsWith("/")) return
+      const url = new URL(rawUrl, self.location.origin)
+      if (
+        NON_CACHEABLE_PAGE_PREFIXES.some((prefix) =>
+          url.pathname.startsWith(prefix)
+        )
+      ) {
+        return
+      }
+      const existing = await pageCache.match(url.href)
+      if (existing) return
+      const response = await fetch(url.href, {
+        credentials: "same-origin",
+        headers: { Accept: "text/html" },
+      })
+      if (isCacheableHtmlPage(url, response)) {
+        await pageCache.put(url.href, response)
+      }
+    })
+  )
+  await trimCache(PAGE_CACHE, MAX_PAGE_ENTRIES)
+}
 
 async function trimCache(cacheName, maxItems) {
   const cache = await caches.open(cacheName)
@@ -140,6 +175,20 @@ function buildInlineOfflineResponse() {
 
 async function handleNavigationRequest(event, request, url) {
   try {
+    const preloadResponse = await event.preloadResponse
+    if (preloadResponse) {
+      if (isCacheableHtmlPage(url, preloadResponse)) {
+        const clone = preloadResponse.clone()
+        event.waitUntil(
+          caches
+            .open(PAGE_CACHE)
+            .then((cache) => cache.put(request, clone))
+            .then(() => trimCache(PAGE_CACHE, MAX_PAGE_ENTRIES))
+        )
+      }
+      return preloadResponse
+    }
+
     const response = await fetchWithTimeout(request, PAGE_NETWORK_TIMEOUT_MS)
     if (isCacheableHtmlPage(url, response)) {
       const clone = response.clone()
@@ -219,7 +268,7 @@ self.addEventListener("fetch", (event) => {
     return
   }
 
-  // 1. HTML document navigations: Network-First with timeout, recent page cache, and /offline fallback
+  // 1. HTML document navigations: Navigation Preload / Network-First with timeout, recent page cache, and /offline fallback
   if (request.mode === "navigate") {
     event.respondWith(handleNavigationRequest(event, request, url))
     return
@@ -276,4 +325,58 @@ self.addEventListener("fetch", (event) => {
       staleWhileRevalidate(event, IMAGE_CACHE, request, MAX_IMAGE_ENTRIES)
     )
   }
+})
+
+self.addEventListener("push", (event) => {
+  let payload = {
+    title: "Dex",
+    body: "Tes unha nova notificación.",
+    url: "/",
+    tag: "dex-notification",
+    icon: "/icons/icon-192.png",
+    badge: "/icons/icon-maskable-192.png",
+  }
+
+  if (event.data) {
+    try {
+      const parsed = event.data.json()
+      payload = { ...payload, ...parsed }
+    } catch {
+      const text = event.data.text()
+      if (text) payload.body = text
+    }
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(payload.title, {
+      body: payload.body,
+      icon: payload.icon,
+      badge: payload.badge,
+      tag: payload.tag,
+      data: { url: payload.url || "/" },
+    })
+  )
+})
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close()
+  const targetUrl = new URL(
+    event.notification.data?.url || "/",
+    self.location.origin
+  ).href
+
+  event.waitUntil(
+    clients
+      .matchAll({ type: "window", includeUncontrolled: true })
+      .then((windowClients) => {
+        for (const client of windowClients) {
+          if (client.url.startsWith(self.location.origin) && "focus" in client) {
+            return client.focus().then(() =>
+              "navigate" in client ? client.navigate(targetUrl) : client
+            )
+          }
+        }
+        return clients.openWindow(targetUrl)
+      })
+  )
 })

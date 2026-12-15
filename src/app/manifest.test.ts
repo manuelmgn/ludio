@@ -15,6 +15,7 @@ describe("PWA manifest", () => {
     expect(m.display).toBe("standalone")
     expect(m.launch_handler?.client_mode).toBe("focus-existing")
     expect(m.share_target?.action).toBe("/search")
+    expect(m.file_handlers?.[0]?.action).toBe("/settings")
   })
 
   it("references existing PNG icon files in public/", () => {

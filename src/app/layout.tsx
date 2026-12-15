@@ -11,6 +11,7 @@ import { BottomNav } from "@/components/layout/BottomNav"
 import { NavigationProgress } from "@/components/layout/NavigationProgress"
 import { PageTransitionShell } from "@/components/layout/PageTransitionShell"
 import { OfflineStatusPill } from "@/components/pwa/OfflineStatusPill"
+import { PullToRefresh } from "@/components/pwa/PullToRefresh"
 import { UpdateAvailableBanner } from "@/components/pwa/UpdateAvailableBanner"
 import { getLibraryCounts } from "@/lib/queries/library-counts"
 
@@ -208,7 +209,10 @@ export default async function RootLayout({
           className="md:hidden fixed top-0 inset-x-0 h-[env(safe-area-inset-top,0px)] bg-background z-50 pointer-events-none"
         />
         <LanguageProvider initialLanguage={language}>
-          <PwaProvider playingCount={counts?.byStatus?.PLAYING ?? 0}>
+          <PwaProvider
+            playingCount={counts?.byStatus?.PLAYING ?? 0}
+            isAuthenticated={isAuthenticated}
+          >
             <a
               href="#main-content"
               className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[80] focus:rounded-xl focus:bg-primary focus:px-4 focus:py-2.5 focus:text-sm focus:font-medium focus:text-white focus:shadow-lg"
@@ -238,6 +242,7 @@ export default async function RootLayout({
               <PageTransitionShell>{children}</PageTransitionShell>
             </main>
             {isAuthenticated && <BottomNav />}
+            <PullToRefresh />
             <OfflineStatusPill />
             <UpdateAvailableBanner />
           </PwaProvider>
