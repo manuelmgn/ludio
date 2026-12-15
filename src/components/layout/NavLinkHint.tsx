@@ -17,7 +17,7 @@ export function NavLinkHint({ className = "" }: NavLinkHintProps) {
     <span
       aria-hidden="true"
       data-pending={pending ? "true" : "false"}
-      className={`nav-link-pending-dot w-1.5 h-1.5 rounded-full bg-accent-cyan shadow-[0_0_8px_rgba(34,211,238,0.85)] shrink-0 ${className}`}
+      className={`nav-link-pending-dot w-1.5 h-1.5 rounded-full bg-primary-text shrink-0 ${className}`}
     />
   )
 }

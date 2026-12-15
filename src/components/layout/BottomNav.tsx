@@ -12,6 +12,10 @@ export function BottomNav() {
   const pathname = usePathname()
   const { t } = useLanguage()
 
+  if (pathname === "/login" || pathname === "/register" || pathname === "/offline") {
+    return null
+  }
+
   const tabs: { href: string; label: string; icon: LucideIcon }[] = [
     { href: "/", label: t("home"), icon: Home },
     { href: "/library", label: t("nav_library_short"), icon: Library },

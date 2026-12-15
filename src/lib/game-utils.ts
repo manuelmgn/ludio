@@ -262,16 +262,22 @@ export function computeDurationDays(
 }
 
 const MONTHS_GL = ["xan", "feb", "mar", "abr", "mai", "xun", "xul", "ago", "set", "out", "nov", "dec"]
+const MONTHS_PT = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"]
 
 /**
  * Formats a stored date string. Full dates: `12 mai 2023` (or `12/05/2023` when `compact`).
  * Partial dates (`2023`, `2023-05`) are returned as-is.
  */
-export function formatDisplayDate(dateStr?: string | null, compact = false): string {
+export function formatDisplayDate(
+  dateStr?: string | null,
+  compact = false,
+  lang: "gl" | "pt" = "gl"
+): string {
   if (!dateStr) return ""
   if (!FULL_DATE.test(dateStr)) return dateStr
   const [y, m, d] = dateStr.split("-")
-  return compact ? `${d}/${m}/${y}` : `${Number(d)} ${MONTHS_GL[Number(m) - 1]} ${y}`
+  const months = lang === "pt" ? MONTHS_PT : MONTHS_GL
+  return compact ? `${d}/${m}/${y}` : `${Number(d)} ${months[Number(m) - 1]} ${y}`
 }
 
 /** Human-readable relative time ("hai 2 días", "hai 3 semanas") for Home & timeline cards. */

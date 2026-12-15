@@ -1,22 +1,9 @@
 "use client"
 
-import { useState, useTransition, useEffect, useRef, useId } from "react"
+import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
-import {
-  Plus,
-  Heart,
-  X,
-  Star,
-  ChevronDown,
-  ChevronRight,
-  Euro,
-  Layers,
-  Trash2,
-  AlertTriangle,
-  Loader2,
-} from "lucide-react"
-import type { PlaythroughStatus } from "@generated/prisma/enums"
-import { addGameToLibrary, removeGameFromLibrary } from "@/lib/actions/library"
+import { ChevronDown, ChevronRight, Euro, Loader2 } from "lucide-react"
+import { addGameToLibrary } from "@/lib/actions/library"
 import { isValidDateRange, parseOptionalPrice } from "@/lib/validation"
 import {
   LIBRARY_STATUS_META,
@@ -26,11 +13,16 @@ import {
   sortAlphabetically,
   type LibraryStatusKey,
 } from "@/lib/game-utils"
+import { Modal } from "@/components/ui/Modal"
 import { Button } from "@/components/ui/Button"
+import { Input } from "@/components/ui/Input"
+import { Select } from "@/components/ui/Select"
+import { FieldLabel } from "@/components/ui/FieldLabel"
 import { AlertBanner } from "@/components/ui/AlertBanner"
 import { StarRatingInput } from "@/components/ui/StarRatingInput"
 import { PlaythroughAcquisitionFields } from "@/components/game/PlaythroughAcquisitionFields"
 import { useLanguage } from "@/contexts/LanguageContext"
+import { cn } from "@/components/ui/GlassPanel"
 
 export interface StoreOption {
   id: string
@@ -66,12 +58,7 @@ export function AddToLibraryModal({
   plans,
 }: AddToLibraryModalProps) {
   const router = useRouter()
-  const idPrefix = useId()
-  const titleId = `${idPrefix}-title`
-  const platformId = `${idPrefix}-platform`
-  const startDateId = `${idPrefix}-startDate`
-  const endDateId = `${idPrefix}-endDate`
-  const dialogRef = useRef<HTMLDialogElement>(null)
+  const { t } = useLanguage()
   const [isPending, startTransition] = useTransition()
   const [status, setStatus] = useState<LibraryStatusKey>("PLAYING")
   const [selectedRating, setSelectedRating] = useState<number>(0)
@@ -84,97 +71,58 @@ export function AddToLibraryModal({
     Array.from(new Set([...STANDARD_PLATFORMS, ...customPlatforms]))
   )
 
-  useEffect(() => {
-    const dialog = dialogRef.current
-    if (!dialog) return
-
-    if (open) {
-      if (!dialog.open) {
-        dialog.showModal()
-      }
-    } else if (dialog.open) {
-      dialog.close()
-    }
-  }, [open])
-
-  // Fallback light-dismiss for browsers without <dialog closedby> support (e.g. Safari)
-  useEffect(() => {
-    const dialog = dialogRef.current
-    if (!dialog || typeof HTMLDialogElement === "undefined") return
-    if ("closedBy" in HTMLDialogElement.prototype) return
-
-    const isOutside = (e: PointerEvent) => {
-      const r = dialog.getBoundingClientRect()
-      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom
-    }
-
-    let pressedOutside = false
-    const onPointerDown = (e: PointerEvent) => {
-      pressedOutside = isOutside(e)
-    }
-    const onPointerUp = (e: PointerEvent) => {
-      if (pressedOutside && isOutside(e) && !isPending) {
-        dialog.close()
-      }
-      pressedOutside = false
-    }
-
-    dialog.addEventListener("pointerdown", onPointerDown)
-    dialog.addEventListener("pointerup", onPointerUp)
-    return () => {
-      dialog.removeEventListener("pointerdown", onPointerDown)
-      dialog.removeEventListener("pointerup", onPointerUp)
-    }
-  }, [isPending])
-
-  const { t } = useLanguage()
   const statusKeys = mode === "add" ? STATUS_ORDER : PLAYTHROUGH_STATUS_ORDER
-  const statusOptions = statusKeys.map((id) => ({
-    id,
-    label: t(LIBRARY_STATUS_META[id].i18nKey),
-    dot: LIBRARY_STATUS_META[id].dot,
-  }))
+  const isWishlist = status === "WISH"
+
+  const resetAndClose = () => {
+    if (isPending) return
+    setStatus("PLAYING")
+    setSelectedRating(0)
+    setReviewText("")
+    setShowPricing(false)
+    setAcquisitionMode("price")
+    setError(null)
+    onClose()
+  }
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     setError(null)
 
     const formData = new FormData(e.currentTarget)
-    const platform = status === "WISH" ? "" : (formData.get("platform") as string)?.trim()
-    const startDate = status === "WISH" ? "" : (formData.get("startDate") as string)?.trim()
-    const endDate = status === "WISH" ? "" : (formData.get("endDate") as string)?.trim()
+    const platform = isWishlist ? "" : (formData.get("platform") as string)?.trim()
+    const startDate = isWishlist ? "" : (formData.get("startDate") as string)?.trim()
+    const endDate = isWishlist ? "" : (formData.get("endDate") as string)?.trim()
     const publicReview = status === "COMPLETED" || status === "INFINITE" ? reviewText.trim() : ""
 
-    const isPlan = showPricing && acquisitionMode === "plan"
+    const isPlan = !isWishlist && showPricing && acquisitionMode === "plan"
     const planId = (formData.get("planId") as string)?.trim()
 
-    const purchasePriceStr = (formData.get("purchasePrice") as string)?.trim()
+    const purchasePriceStr = (formData.get("purchasePrice") as string)?.trim() ?? ""
     const purchaseStoreId = (formData.get("purchaseStoreId") as string)?.trim()
     const purchaseDate = (formData.get("purchaseDate") as string)?.trim()
-    const salePriceStr = (formData.get("salePrice") as string)?.trim()
+    const salePriceStr = (formData.get("salePrice") as string)?.trim() ?? ""
     const saleStoreId = (formData.get("saleStoreId") as string)?.trim()
     const saleDate = (formData.get("saleDate") as string)?.trim()
 
-    if (status !== "WISH" && !platform) {
+    if (!isWishlist && !platform) {
       setError("Debes indicar unha plataforma para rexistrar a partida.")
       return
     }
-
-    if (!isValidDateRange(startDate, endDate)) {
+    if (!isWishlist && !isValidDateRange(startDate, endDate)) {
       setError(t("playthrough_date_order_error"))
       return
     }
 
-    const parsedPurchase = isPlan ? { valid: true as const, value: null } : parseOptionalPrice(purchasePriceStr)
-    const parsedSale = isPlan ? { valid: true as const, value: null } : parseOptionalPrice(salePriceStr)
+    const parsedPurchase =
+      isWishlist || isPlan ? { valid: true as const, value: null } : parseOptionalPrice(purchasePriceStr)
+    const parsedSale =
+      isWishlist || isPlan ? { valid: true as const, value: null } : parseOptionalPrice(salePriceStr)
 
     if (!parsedPurchase.valid || !parsedSale.valid) {
       setError(t("playthrough_price_invalid"))
       return
     }
-
-    const purchasePrice = parsedPurchase.value ?? undefined
-    const salePrice = parsedSale.value ?? undefined
 
     startTransition(async () => {
       try {
@@ -183,20 +131,20 @@ export function AddToLibraryModal({
           platform,
           startDate: startDate || undefined,
           endDate: endDate || undefined,
-          rating: selectedRating > 0 ? selectedRating : undefined,
+          rating: !isWishlist && selectedRating > 0 ? selectedRating : undefined,
           publicReview: publicReview || undefined,
-          purchasePrice,
-          purchaseStoreId: !isPlan ? purchaseStoreId || undefined : undefined,
-          purchaseDate: !isPlan ? purchaseDate || undefined : undefined,
-          salePrice,
-          saleStoreId: !isPlan ? saleStoreId || undefined : undefined,
-          saleDate: !isPlan ? saleDate || undefined : undefined,
+          purchasePrice: parsedPurchase.value ?? undefined,
+          purchaseStoreId: !isWishlist && !isPlan ? purchaseStoreId || undefined : undefined,
+          purchaseDate: !isWishlist && !isPlan ? purchaseDate || undefined : undefined,
+          salePrice: parsedSale.value ?? undefined,
+          saleStoreId: !isWishlist && !isPlan ? saleStoreId || undefined : undefined,
+          saleDate: !isWishlist && !isPlan ? saleDate || undefined : undefined,
           includedInPlan: isPlan,
           planId: isPlan ? planId || undefined : undefined,
         })
 
         if (res.success) {
-          onClose()
+          resetAndClose()
           router.refresh()
         } else {
           setError(res.error || t("playthrough_update_error"))
@@ -207,454 +155,150 @@ export function AddToLibraryModal({
     })
   }
 
-  const inputClass =
-    "w-full min-h-[44px] sm:min-h-0 rounded-xl border border-white/10 bg-[#0b0b12]/90 px-3 py-2 text-base sm:text-sm text-zinc-100 placeholder-zinc-500 outline-none focus:border-primary/60 focus:ring-2 focus:ring-primary/20 transition-all font-sans"
-
-  const handleDialogCancel = (e: React.SyntheticEvent<HTMLDialogElement>) => {
-    if (isPending) {
-      e.preventDefault()
-    }
-  }
-
-  const handleDialogClose = () => {
-    const dialog = dialogRef.current
-    if (dialog) {
-      dialog.returnValue = ""
-    }
-    setStatus("PLAYING")
-    setSelectedRating(0)
-    setReviewText("")
-    setShowPricing(false)
-    setAcquisitionMode("price")
-    setError(null)
-    if (open) {
-      onClose()
-    }
-  }
+  const acquisitionInputClass =
+    "w-full min-h-[40px] rounded-xl border border-transparent bg-surface-grouped px-3 py-2 text-sm text-foreground outline-none focus:border-primary"
 
   return (
-    <dialog
-      ref={dialogRef}
-      {...({ closedby: isPending ? "none" : "any" } as Record<string, string>)}
-      aria-labelledby={titleId}
-      onCancel={handleDialogCancel}
-      onClose={handleDialogClose}
-      className="m-auto p-0 w-[calc(100%-2rem)] max-w-lg max-h-[min(88dvh,calc(100dvh-max(2rem,env(safe-area-inset-top,0px)+env(safe-area-inset-bottom,0px))))] overflow-y-auto overscroll-contain rounded-2xl bg-[#11111a] border border-white/15 shadow-2xl text-zinc-100 backdrop:bg-black/75 backdrop:backdrop-blur-sm"
+    <Modal
+      open={open}
+      onClose={resetAndClose}
+      variant="sheet"
+      widthClassName="max-w-lg"
+      title={
+        <span className="flex flex-col">
+          <span>{mode === "new-playthrough" ? t("playthrough_new") : t("add_to_library")}</span>
+          <span className="text-xs font-sans font-normal text-muted truncate">
+            {gameTitle}
+            {releaseYear ? ` (${releaseYear})` : ""}
+          </span>
+        </span>
+      }
     >
-      {open && (
-        <>
-        <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between sticky top-0 bg-[#11111a]/95 backdrop-blur z-10">
-          <div>
-            <h2 id={titleId} className="text-base font-display font-bold text-white">
-              {mode === "new-playthrough" ? t("playthrough_new") : t("add_to_library")}
-            </h2>
-            <p className="text-xs text-zinc-400">
-              {gameTitle}
-              {releaseYear ? ` (${releaseYear})` : ""}
-            </p>
+      <form onSubmit={handleSubmit} className="p-5 flex flex-col gap-4">
+        {error && <AlertBanner tone="error">{error}</AlertBanner>}
+
+        {/* Status grid */}
+        <div className="flex flex-col gap-2">
+          <FieldLabel>{t("status_label")}</FieldLabel>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            {statusKeys.map((id) => {
+              const meta = LIBRARY_STATUS_META[id]
+              const active = status === id
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  disabled={isPending}
+                  onClick={() => setStatus(id)}
+                  aria-pressed={active}
+                  className={cn(
+                    "px-2.5 py-2 rounded-xl text-xs font-status font-medium border transition-colors flex items-center justify-center gap-1.5 cursor-pointer",
+                    active
+                      ? "bg-primary-tint text-primary-text border-primary-border"
+                      : "bg-surface-grouped text-muted border-transparent hover:text-foreground hover:bg-fill-tertiary"
+                  )}
+                >
+                  <span className={cn("w-1.5 h-1.5 rounded-full shrink-0", meta.dot)} aria-hidden="true" />
+                  <span className="truncate">{t(meta.i18nKey)}</span>
+                </button>
+              )
+            })}
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={isPending}
-            className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-            aria-label="Pechar"
-          >
-            <X className="w-4 h-4" aria-hidden="true" />
-          </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-5 flex flex-col gap-4">
-          {error && <AlertBanner tone="error">{error}</AlertBanner>}
-
-          {/* Status */}
-          <div className="flex flex-col gap-2">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
-              {t("status_label")}
-            </span>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              {statusOptions.map((opt) => {
-                const active = status === opt.id
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    disabled={isPending}
-                    onClick={() => setStatus(opt.id)}
-                    aria-pressed={active}
-                    className={`px-2.5 py-2 rounded-xl text-xs border transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                      active
-                        ? "bg-primary/20 text-white border-primary/60 font-medium"
-                        : "bg-white/[0.03] text-zinc-400 border-white/10 hover:text-zinc-200 hover:bg-white/[0.06]"
-                    }`}
-                  >
-                    <span className={`w-1.5 h-1.5 rounded-full ${opt.dot}`} />
-                    <span>{opt.label}</span>
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-
-          {/* Platform */}
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor={platformId} className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
-              {t("platform_label")}
-            </label>
-            <select
-              id={platformId}
-              name="platform"
-              defaultValue={allPlatforms[0]}
-              disabled={isPending}
-              autoFocus
-              className={inputClass}
-            >
+        {/* Playthrough fields (hidden when saving as WISH / Desexado) */}
+        {!isWishlist && (
+          <>
+            <Select label={t("platform_label")} name="platform" defaultValue={allPlatforms[0]} disabled={isPending}>
               {allPlatforms.map((p) => (
                 <option key={p} value={p}>
                   {p}
                 </option>
               ))}
-            </select>
-          </div>
+            </Select>
 
-          {/* Dates */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor={startDateId} className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
-                {t("start_date")}
-              </label>
-              <input
-                id={startDateId}
-                type="date"
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Input
+                label={t("start_date_label")}
                 name="startDate"
+                placeholder="YYYY-MM-DD"
                 disabled={isPending}
-                className={inputClass}
               />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor={endDateId} className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
-                {t("end_date")}
-              </label>
-              <input
-                id={endDateId}
-                type="date"
+              <Input
+                label={t("end_date_label")}
                 name="endDate"
+                placeholder="YYYY-MM-DD"
                 disabled={isPending}
-                className={inputClass}
               />
             </div>
-          </div>
 
-          {/* Optional Rating & Opinion */}
-          <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/[0.08] flex flex-col gap-3">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
-                {t("rating_label")}
-              </span>
-              {selectedRating > 0 && (
-                <span className="text-xs font-mono text-amber-300">{selectedRating}/5</span>
-              )}
-            </div>
-            <StarRatingInput
-              value={selectedRating}
-              onChange={setSelectedRating}
-              disabled={isPending}
-              size="sm"
-            />
-            {status === "COMPLETED" && (
-              <textarea
-                name="publicReview"
-                value={reviewText}
-                onChange={(e) => setReviewText(e.target.value)}
-                rows={2}
+            <div className="flex flex-col gap-1.5">
+              <FieldLabel>{t("game_rating_title")}</FieldLabel>
+              <StarRatingInput
+                value={selectedRating}
+                onChange={setSelectedRating}
                 disabled={isPending}
-                placeholder={t("review_placeholder")}
-                aria-label={t("review_textarea_aria")}
-                className={inputClass}
+                showValue
               />
-            )}
-          </div>
+            </div>
 
-          {/* Optional Pricing or Subscription Plan Toggle */}
-          <div className="flex flex-col gap-2">
-            <button
-              type="button"
-              onClick={() => setShowPricing(!showPricing)}
-              className="inline-flex items-center gap-1.5 text-xs font-mono text-zinc-400 hover:text-amber-300 transition-colors self-start cursor-pointer"
-            >
-              {showPricing ? (
-                <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
-              ) : (
-                <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
-              )}
-              {acquisitionMode === "plan" ? (
-                <Layers className="w-3.5 h-3.5 text-purple-400" aria-hidden="true" />
-              ) : (
-                <Euro className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
-              )}
-              <span>{t("pricing_or_plan_toggle")}</span>
-            </button>
-
-            {showPricing && (
-              <div
-                className={`p-3.5 rounded-xl border ${
-                  acquisitionMode === "plan"
-                    ? "bg-purple-500/[0.05] border-purple-400/25"
-                    : "bg-amber-500/[0.04] border-amber-500/20"
-                }`}
-              >
-                <PlaythroughAcquisitionFields
-                  mode={acquisitionMode}
-                  onModeChange={setAcquisitionMode}
-                  stores={stores}
-                  plans={plans}
+            {(status === "COMPLETED" || status === "INFINITE") && (
+              <div className="flex flex-col gap-1.5">
+                <FieldLabel>{t("journal_opinion_placeholder")}</FieldLabel>
+                <textarea
+                  value={reviewText}
+                  onChange={(e) => setReviewText(e.target.value)}
+                  rows={2}
                   disabled={isPending}
-                  layout="inline"
-                  inputClassName={inputClass}
+                  placeholder={t("journal_opinion_placeholder")}
+                  className="w-full rounded-xl bg-surface-grouped px-3 py-2 text-sm text-foreground placeholder:text-label-tertiary focus:outline-2 focus:outline-primary resize-none"
                 />
               </div>
             )}
-          </div>
 
-          <div className="flex items-center justify-end gap-2 pt-3 border-t border-white/10">
-            <Button type="button" variant="ghost" size="sm" onClick={onClose} disabled={isPending}>
-              {t("cancel")}
-            </Button>
-            <Button type="submit" size="sm" disabled={isPending}>
-              {isPending ? (
-                <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-                  <span>Gardando...</span>
-                </>
-              ) : (
-                <>
-                  <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>{mode === "new-playthrough" ? "Gardar partida" : "Engadir á biblioteca"}</span>
-                </>
-              )}
-            </Button>
-          </div>
-        </form>
-        </>
-      )}
-    </dialog>
-  )
-}
-
-interface GameHeroActionsProps {
-  gameId: string
-  gameTitle: string
-  releaseYear: number | null
-  inLibrary: boolean
-  isWishedOnly: boolean
-  latestPlaythroughStatus?: PlaythroughStatus | null
-  latestPlaythroughPlatform?: string | null
-  overallRating?: number | null
-  customPlatforms: string[]
-  stores: StoreOption[]
-  plans: PlanOption[]
-}
-
-export function GameHeroActions({
-  gameId,
-  gameTitle,
-  releaseYear,
-  inLibrary,
-  isWishedOnly,
-  latestPlaythroughStatus,
-  latestPlaythroughPlatform,
-  overallRating,
-  customPlatforms,
-  stores,
-  plans,
-}: GameHeroActionsProps) {
-  const router = useRouter()
-  const { t } = useLanguage()
-  const [modalOpen, setModalOpen] = useState(false)
-  const [confirmRemove, setConfirmRemove] = useState(false)
-  const [actionError, setActionError] = useState<string | null>(null)
-  const [isPendingWish, startWishTransition] = useTransition()
-  const [isPendingRemove, startRemoveTransition] = useTransition()
-
-  const handleQuickWish = () => {
-    setActionError(null)
-    startWishTransition(async () => {
-      try {
-        const res = await addGameToLibrary(gameId, {
-          status: "WISH",
-          platform: "PC",
-        })
-        if (res.success) {
-          router.refresh()
-        } else {
-          setActionError(res.error || t("playthrough_update_error"))
-        }
-      } catch {
-        setActionError(t("playthrough_update_error"))
-      }
-    })
-  }
-
-  const handleRemove = () => {
-    setActionError(null)
-    startRemoveTransition(async () => {
-      try {
-        const res = await removeGameFromLibrary(gameId)
-        if (res.success) {
-          setConfirmRemove(false)
-          router.refresh()
-        } else {
-          setActionError(res.error || t("playthrough_delete_error"))
-        }
-      } catch {
-        setActionError(t("playthrough_delete_error"))
-      }
-    })
-  }
-
-  if (!inLibrary) {
-    return (
-      <>
-        <div className="flex flex-col gap-2 pt-2">
-          <div className="flex flex-wrap items-center gap-3">
-            <Button type="button" variant="primary" size="md" onClick={() => setModalOpen(true)}>
-              <Plus className="w-4 h-4" aria-hidden="true" />
-              <span>{t("add_to_library")}</span>
-            </Button>
-
-            <Button
-              type="button"
-              variant="glass"
-              size="md"
-              onClick={handleQuickWish}
-              disabled={isPendingWish}
-            >
-              {isPendingWish ? (
-                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <Heart className="w-4 h-4" aria-hidden="true" />
-              )}
-              <span>{isPendingWish ? t("saving") : t("filter_wish")}</span>
-            </Button>
-          </div>
-          {actionError && (
-            <p role="alert" className="text-xs text-rose-400">
-              {actionError}
-            </p>
-          )}
-        </div>
-
-        <AddToLibraryModal
-          open={modalOpen}
-          onClose={() => setModalOpen(false)}
-          gameId={gameId}
-          gameTitle={gameTitle}
-          releaseYear={releaseYear}
-          mode="add"
-          customPlatforms={customPlatforms}
-          stores={stores}
-          plans={plans}
-        />
-      </>
-    )
-  }
-
-  const statusMeta = latestPlaythroughStatus ? LIBRARY_STATUS_META[latestPlaythroughStatus] : null
-
-  return (
-    <>
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-white/10">
-        <div className="flex flex-wrap items-center gap-2.5 text-xs">
-          {isWishedOnly ? (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-500/15 border border-purple-400/35 text-purple-200 font-medium">
-              <span className="w-2 h-2 rounded-full bg-purple-400" />
-              <span>Na túa lista de Desexados</span>
-            </span>
-          ) : (
-            <>
-              {statusMeta && (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.06] border border-white/12 text-zinc-100 font-medium">
-                  <span className={`w-2 h-2 rounded-full ${statusMeta.dot}`} />
-                  <span>
-                    {t(statusMeta.i18nKey)}
-                    {latestPlaythroughPlatform ? ` · ${latestPlaythroughPlatform}` : ""}
-                  </span>
+            <div className="rounded-2xl bg-surface border border-separator overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setShowPricing((v) => !v)}
+                aria-expanded={showPricing}
+                className="w-full flex items-center justify-between px-4 py-3 text-xs font-semibold text-foreground hover:bg-fill-tertiary transition-colors cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Euro className="w-3.5 h-3.5 text-primary-text" aria-hidden="true" />
+                  <span>{t("game_economy")}</span>
                 </span>
-              )}
-              {overallRating && (
-                <>
-                  <span className="text-zinc-600">·</span>
-                  <span className="inline-flex items-center gap-1 font-mono text-amber-300">
-                    <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" aria-hidden="true" />
-                    <span>{overallRating}/5</span>
-                  </span>
-                </>
-              )}
-            </>
-          )}
-        </div>
-
-        <div className="flex items-center gap-2 flex-wrap">
-          <Button type="button" variant="primary" size="sm" onClick={() => setModalOpen(true)}>
-            <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>{t("playthrough_new")}</span>
-          </Button>
-
-          {!confirmRemove ? (
-            <button
-              type="button"
-              onClick={() => setConfirmRemove(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-rose-500/15 border border-white/10 hover:border-rose-500/30 text-zinc-400 hover:text-rose-300 text-xs transition-all cursor-pointer"
-              title={t("remove_from_library")}
-            >
-              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{t("delete")}</span>
-            </button>
-          ) : (
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-rose-950/60 border border-rose-500/40 text-xs">
-              <AlertTriangle className="w-3.5 h-3.5 text-rose-400" aria-hidden="true" />
-              <span className="text-rose-200">{t("confirm_delete")}?</span>
-              <button
-                type="button"
-                onClick={handleRemove}
-                disabled={isPendingRemove}
-                className="px-2 py-0.5 rounded-md bg-rose-600 hover:bg-rose-500 text-white font-medium cursor-pointer"
-              >
-                {isPendingRemove ? "..." : t("yes_remove")}
+                {showPricing ? (
+                  <ChevronDown className="w-4 h-4 text-muted" aria-hidden="true" />
+                ) : (
+                  <ChevronRight className="w-4 h-4 text-muted" aria-hidden="true" />
+                )}
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setActionError(null)
-                  setConfirmRemove(false)
-                }}
-                disabled={isPendingRemove}
-                className="px-2 py-0.5 rounded-md bg-white/10 hover:bg-white/15 text-zinc-200 cursor-pointer"
-              >
-                {t("cancel")}
-              </button>
+              {showPricing && (
+                <div className="p-4 pt-1 border-t border-separator">
+                  <PlaythroughAcquisitionFields
+                    mode={acquisitionMode}
+                    onModeChange={setAcquisitionMode}
+                    stores={stores}
+                    plans={plans}
+                    disabled={isPending}
+                    inputClassName={acquisitionInputClass}
+                  />
+                </div>
+              )}
             </div>
-          )}
+          </>
+        )}
+
+        <div className="flex justify-end gap-2 pt-2">
+          <Button type="button" variant="secondary" size="sm" disabled={isPending} onClick={resetAndClose}>
+            {t("cancel")}
+          </Button>
+          <Button type="submit" size="sm" disabled={isPending}>
+            {isPending && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
+            <span>{t("save")}</span>
+          </Button>
         </div>
-      </div>
-
-      {actionError && (
-        <p role="alert" className="text-xs text-rose-400 mt-1">
-          {actionError}
-        </p>
-      )}
-
-      <AddToLibraryModal
-        open={modalOpen}
-        onClose={() => setModalOpen(false)}
-        gameId={gameId}
-        gameTitle={gameTitle}
-        releaseYear={releaseYear}
-        mode="new-playthrough"
-        customPlatforms={customPlatforms}
-        stores={stores}
-        plans={plans}
-      />
-    </>
+      </form>
+    </Modal>
   )
 }

@@ -445,6 +445,21 @@ interface BackupLibraryEntry {
   gameCanvas?: { content?: string | null } | null
 }
 
+function sanitizeImageUrl(url?: string | null, allowLocalUpload = false): string | null {
+  if (typeof url !== "string") return null
+  const trimmed = url.trim()
+  if (!trimmed || trimmed.length > 500) return null
+  if (allowLocalUpload && /^\/uploads\/[a-zA-Z0-9._-]+$/.test(trimmed)) {
+    return trimmed
+  }
+  try {
+    const parsed = new URL(trimmed)
+    return parsed.protocol === "https:" ? trimmed : null
+  } catch {
+    return null
+  }
+}
+
 function slugId(prefix: string, title: string): string {
   const slug = title
     .toLowerCase()
@@ -550,7 +565,7 @@ export async function importUserBackup(jsonString: string) {
 
         await tx.game.upsert({
           where: { id: gameId },
-          create: { id: gameId, title, coverUrl: item.game?.coverUrl || null },
+          create: { id: gameId, title, coverUrl: sanitizeImageUrl(item.game?.coverUrl, false) },
           update: {},
         })
 
@@ -616,7 +631,7 @@ export async function importUserBackup(jsonString: string) {
                 title: jeTitle,
                 content,
                 isReview: Boolean(je.isReview),
-                imageUrl: je.imageUrl || null,
+                imageUrl: sanitizeImageUrl(je.imageUrl, true),
                 privacyLevel: "PRIVATE",
               },
             })

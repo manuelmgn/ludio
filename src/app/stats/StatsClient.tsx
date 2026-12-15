@@ -142,7 +142,7 @@ export function StatsClient({ entries }: { entries: StatsEntry[] }) {
           if (p.purchasePrice != null) {
             invested += p.purchasePrice
             paidCount++
-            const store = p.purchaseStoreName || "Outros"
+            const store = p.purchaseStoreName || t("stats_store_other")
             storeTotals.set(store, (storeTotals.get(store) ?? 0) + p.purchasePrice)
           }
           if (p.salePrice != null) {
@@ -196,7 +196,7 @@ export function StatsClient({ entries }: { entries: StatsEntry[] }) {
       maxStore,
       hasEconomy: invested > 0 || recovered > 0 || inPlanCount > 0,
     }
-  }, [filtered, period])
+  }, [filtered, period, t])
 
   return (
     <div className="flex flex-col gap-7">

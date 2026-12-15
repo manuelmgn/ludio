@@ -73,7 +73,7 @@ export function GameDetailClient({
   plans,
   initialPlaythroughId,
 }: GameDetailClientProps) {
-  const { t } = useLanguage()
+  const { language, t } = useLanguage()
   const router = useRouter()
   const [isFavorite, setIsFavorite] = useState(initialIsFavorite)
   const [isPending, startTransition] = useTransition()
@@ -252,8 +252,8 @@ export function GameDetailClient({
                     const notesCount = pt.journalEntries.length
                     const shortPlatform = getShortPlatformName(pt.platform)
                     const dateDesktop = [
-                      pt.startDate ? formatDisplayDate(pt.startDate, false) : null,
-                      pt.endDate ? formatDisplayDate(pt.endDate, false) : null,
+                      pt.startDate ? formatDisplayDate(pt.startDate, false, language) : null,
+                      pt.endDate ? formatDisplayDate(pt.endDate, false, language) : null,
                     ]
                       .filter(Boolean)
                       .join(" → ")
@@ -361,7 +361,7 @@ export function GameDetailClient({
                     onClick={() => setSummaryExpanded((v) => !v)}
                     className="mt-2 text-xs font-semibold text-primary-text hover:text-white cursor-pointer"
                   >
-                    {summaryExpanded ? "Ver menos" : "Ler máis"}
+                    {summaryExpanded ? t("game_read_less") : t("game_read_more")}
                   </button>
                 )}
               </div>
@@ -397,22 +397,22 @@ export function GameDetailClient({
             <SectionHeader>{t("game_specs_title")}</SectionHeader>
             <InsetList>
               {game.formattedReleaseDate && (
-                <InsetRow label="Lanzamento" value={game.formattedReleaseDate} />
+                <InsetRow label={t("spec_release")} value={game.formattedReleaseDate} />
               )}
               {game.developers.length > 0 && (
-                <InsetRow label="Desenvolvedor" value={game.developers.join(", ")} />
+                <InsetRow label={t("spec_developer")} value={game.developers.join(", ")} />
               )}
               {game.publishers.length > 0 && (
-                <InsetRow label="Editor" value={game.publishers.join(", ")} />
+                <InsetRow label={t("spec_publisher")} value={game.publishers.join(", ")} />
               )}
               {game.genres.length > 0 && (
-                <InsetRow label="Xéneros" value={game.genres.join(", ")} />
+                <InsetRow label={t("spec_genres")} value={game.genres.join(", ")} />
               )}
               {game.gameModes.length > 0 && (
-                <InsetRow label="Modos" value={game.gameModes.join(", ")} />
+                <InsetRow label={t("spec_modes")} value={game.gameModes.join(", ")} />
               )}
               {game.platforms.length > 0 && (
-                <InsetRow label="Plataformas" value={game.platforms.join(", ")} />
+                <InsetRow label={t("spec_platforms")} value={game.platforms.join(", ")} />
               )}
             </InsetList>
           </section>

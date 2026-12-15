@@ -447,5 +447,15 @@
   "settings_import_md_desc": "Seleciona um ou vários ficheiros .md (com frontmatter YAML opcional). Revê a pré-visualização antes de importar.",
   "settings_import_select_files": "Selecionar ficheiros",
   "settings_import_confirm": "Confirmar importação",
-  "settings_logout": "Terminar sessão"
+  "settings_logout": "Terminar sessão",
+  "game_read_more": "Ler mais",
+  "game_read_less": "Ver menos",
+  "spec_release": "Lançamento",
+  "spec_developer": "Programadora",
+  "spec_publisher": "Editora",
+  "spec_genres": "Géneros",
+  "spec_modes": "Modos",
+  "spec_platforms": "Plataformas",
+  "journal_opinion_placeholder": "Opinião breve desta partida...",
+  "stats_store_other": "Outros"
 }

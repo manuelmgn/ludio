@@ -20,17 +20,10 @@ export function revalidateLibraryGame(
 }
 
 /**
- * Revalidates a game subpage (Canvas, Journal, or a Playthrough) along with the parent game sheet.
+ * Revalidates a playthrough route along with the parent game sheet.
  */
-export function revalidateGameSubpage(
-  gameId: string,
-  subpage: "canvas" | "journal" | { playthroughId: string }
-) {
-  if (typeof subpage === "string") {
-    revalidatePath(`/games/${gameId}/${subpage}`)
-  } else {
-    revalidatePath(`/games/${gameId}/playthroughs/${subpage.playthroughId}`)
-  }
+export function revalidateGameSubpage(gameId: string, subpage: { playthroughId: string }) {
+  revalidatePath(`/games/${gameId}/playthroughs/${subpage.playthroughId}`)
   revalidatePath(`/games/${gameId}`)
 }
 

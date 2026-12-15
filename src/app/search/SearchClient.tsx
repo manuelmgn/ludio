@@ -145,7 +145,7 @@ export function SearchClient({
       setError(null)
 
       try {
-        const res = await searchUnified(trimmed)
+        const res = await searchUnified(trimmed, { catalogLimit: 60, excludeLibrary: false })
         if (reqId !== requestIdRef.current) return
         if (res.success) {
           setLibraryHits(res.library)

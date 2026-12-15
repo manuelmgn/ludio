@@ -38,7 +38,8 @@ export interface UnifiedSearchResult {
 }
 
 export async function searchUnified(
-  query: string
+  query: string,
+  options?: { catalogLimit?: number; excludeLibrary?: boolean }
 ): Promise<UnifiedSearchResult | { success: false; error: string }> {
   const trimmed = query.trim()
   if (trimmed.length < 2) {
@@ -97,8 +98,14 @@ export async function searchUnified(
       }
     })
 
+    const catalogLimit = options?.catalogLimit ?? 6
+    const excludeLibrary = options?.excludeLibrary ?? true
+
     const catalog = catalogResult.success
-      ? catalogResult.data.filter((item) => !libraryIds.has(item.id)).slice(0, 6)
+      ? (excludeLibrary
+          ? catalogResult.data.filter((item) => !libraryIds.has(item.id))
+          : catalogResult.data
+        ).slice(0, catalogLimit)
       : []
 
     return { success: true, library, catalog }

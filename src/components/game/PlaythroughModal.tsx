@@ -419,7 +419,7 @@ export function PlaythroughModal({
             value={opinion}
             onChange={(e) => setOpinion(e.target.value)}
             rows={2}
-            placeholder="Opinión breve desta partida..."
+            placeholder={t("journal_opinion_placeholder")}
             className="w-full rounded-xl bg-surface-grouped px-3 py-2 text-sm text-foreground placeholder:text-label-tertiary focus:outline-2 focus:outline-primary resize-none"
           />
         </div>

@@ -31,7 +31,11 @@ const PANEL: Record<ModalVariant, string> = {
   fullscreen: "w-full h-dvh rounded-none",
 }
 
-/** Single accessible modal primitive: Escape, scroll lock, backdrop click, portal. */
+// Tracks stacked modals so Escape only closes the topmost one and body scroll unlocks only when all close.
+const modalStack: string[] = []
+let savedBodyOverflow: string | null = null
+
+/** Single accessible modal primitive: stacked Escape, scroll lock, backdrop click, portal. */
 export function Modal({
   open,
   onClose,
@@ -44,18 +48,35 @@ export function Modal({
 }: ModalProps) {
   const { t } = useLanguage()
   const titleId = useId()
+  const modalId = useId()
 
   useEffect(() => {
     if (!open) return
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose()
+
+    if (modalStack.length === 0) {
+      savedBodyOverflow = document.body.style.overflow
+      document.body.style.overflow = "hidden"
+    }
+    modalStack.push(modalId)
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && modalStack[modalStack.length - 1] === modalId) {
+        e.stopPropagation()
+        onClose()
+      }
+    }
     document.addEventListener("keydown", onKey)
-    const prevOverflow = document.body.style.overflow
-    document.body.style.overflow = "hidden"
+
     return () => {
       document.removeEventListener("keydown", onKey)
-      document.body.style.overflow = prevOverflow
+      const idx = modalStack.lastIndexOf(modalId)
+      if (idx !== -1) modalStack.splice(idx, 1)
+      if (modalStack.length === 0) {
+        document.body.style.overflow = savedBodyOverflow ?? ""
+        savedBodyOverflow = null
+      }
     }
-  }, [open, onClose])
+  }, [open, onClose, modalId])
 
   if (!open || typeof document === "undefined") return null
 

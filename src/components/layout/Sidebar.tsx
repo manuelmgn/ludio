@@ -53,6 +53,10 @@ export function Sidebar({ user, counts }: SidebarProps) {
   const activeStatus = useSearchParams().get("status")?.toUpperCase() ?? null
   const { t } = useLanguage()
 
+  if (pathname === "/login" || pathname === "/register" || pathname === "/offline") {
+    return null
+  }
+
   const onLibrary = pathname.startsWith("/library")
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href))
 

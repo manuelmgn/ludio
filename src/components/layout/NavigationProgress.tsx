@@ -184,7 +184,7 @@ export function NavigationProgress() {
       }`}
     >
       <div
-        className="h-full origin-left bg-gradient-to-r from-purple-500 via-primary-hover to-accent-cyan shadow-[0_0_12px_rgba(168,85,247,0.75)] transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] relative overflow-hidden"
+        className="h-full origin-left bg-primary transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] relative overflow-hidden"
         style={{ transform: `scaleX(${state.progress / 100})` }}
       >
         <div className="absolute inset-0 w-1/3 bg-gradient-to-r from-transparent via-white/55 to-transparent nav-progress-sheen" />

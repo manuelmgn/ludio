@@ -10,7 +10,7 @@ export default async function NotFound() {
   return (
     <div className="flex flex-1 flex-col items-center justify-center p-4">
       <GlassPanel variant="elevated" className="max-w-md w-full p-8 flex flex-col items-center text-center gap-4">
-        <span className="font-pixel text-8xl leading-none bg-gradient-to-b from-purple-300 to-purple-600 bg-clip-text text-transparent drop-shadow-[0_0_24px_rgba(168,85,247,0.55)]">
+        <span className="font-pixel text-8xl leading-none text-primary-text">
           404
         </span>
         <h1 className="text-xl font-display font-bold text-white tracking-tight">

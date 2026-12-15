@@ -44,6 +44,13 @@ function toNullableString(value: string | null | undefined): string | null {
   return trimmed ? trimmed : null
 }
 
+const LOCAL_UPLOAD_MD_RE = /!\[[^\]]*\]\((\/uploads\/[a-zA-Z0-9._-]+)\)/g
+
+function extractLocalUploads(text: string | null | undefined): string[] {
+  if (!text) return []
+  return Array.from(text.matchAll(LOCAL_UPLOAD_MD_RE), (m) => m[1])
+}
+
 /**
  * Verifies that the given store/plan ids either are global defaults or belong
  * to the user, so playthroughs cannot reference other users' custom entities.
@@ -206,11 +213,12 @@ export async function removeGameFromLibrary(gameId: string): Promise<ActionRespo
       },
       select: {
         id: true,
+        quickNotes: true,
         gameCanvas: { select: { images: { select: { url: true } } } },
         journalEntry: { select: { images: { select: { localUrl: true } } } },
         playthroughs: {
           select: {
-            journalEntries: { select: { imageUrl: true } },
+            journalEntries: { select: { imageUrl: true, content: true } },
           },
         },
       },
@@ -221,10 +229,11 @@ export async function removeGameFromLibrary(gameId: string): Promise<ActionRespo
     }
 
     const uploadUrlsToDelete: (string | null)[] = [
+      ...extractLocalUploads(libraryEntry.quickNotes),
       ...(libraryEntry.gameCanvas?.images.map((img) => img.url) ?? []),
       ...(libraryEntry.journalEntry?.images.map((img) => img.localUrl) ?? []),
       ...libraryEntry.playthroughs.flatMap((pt) =>
-        pt.journalEntries.map((entry) => entry.imageUrl)
+        pt.journalEntries.flatMap((entry) => [entry.imageUrl, ...extractLocalUploads(entry.content)])
       ),
     ]
 
@@ -504,7 +513,7 @@ export async function deletePlaythrough(
           select: { userId: true, gameId: true },
         },
         journalEntries: {
-          select: { imageUrl: true },
+          select: { imageUrl: true, content: true },
         },
       },
     })
@@ -514,7 +523,10 @@ export async function deletePlaythrough(
     }
 
     const verifiedGameId = playthrough.libraryEntry.gameId || gameId
-    const uploadUrlsToDelete = playthrough.journalEntries.map((entry) => entry.imageUrl)
+    const uploadUrlsToDelete = playthrough.journalEntries.flatMap((entry) => [
+      entry.imageUrl,
+      ...extractLocalUploads(entry.content),
+    ])
 
     await prisma.playthrough.delete({
       where: { id: playthroughId },

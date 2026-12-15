@@ -4,6 +4,8 @@ import { useId } from "react"
 import { Euro, Layers } from "lucide-react"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { sortByNameAlphabetically } from "@/lib/game-utils"
+import { SegmentedControl } from "@/components/ui/SegmentedControl"
+import { FieldLabel } from "@/components/ui/FieldLabel"
 
 export interface NamedOption {
   id: string
@@ -53,49 +55,37 @@ export function PlaythroughAcquisitionFields({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-black/35 border border-white/[0.08]">
-        <button
-          type="button"
-          disabled={disabled}
-          onClick={() => onModeChange("price")}
-          aria-pressed={mode === "price"}
-          className={`py-1.5 px-2.5 rounded-lg font-sans transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-            isStacked ? "text-[11px]" : "text-xs"
-          } ${
-            mode === "price"
-              ? "bg-amber-500/20 text-amber-100 border border-amber-400/40 font-medium"
-              : "text-zinc-400 hover:text-zinc-200 border border-transparent"
-          }`}
-        >
-          <Euro className={isStacked ? "w-3 h-3" : "w-3.5 h-3.5"} aria-hidden="true" />
-          <span>{t("acquisition_price_tab")}</span>
-        </button>
-        <button
-          type="button"
-          disabled={disabled}
-          onClick={() => onModeChange("plan")}
-          aria-pressed={mode === "plan"}
-          className={`py-1.5 px-2.5 rounded-lg font-sans transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-            isStacked ? "text-[11px]" : "text-xs"
-          } ${
-            mode === "plan"
-              ? "bg-purple-500/25 text-purple-100 border border-purple-400/45 font-medium"
-              : "text-zinc-400 hover:text-zinc-200 border border-transparent"
-          }`}
-        >
-          <Layers className={isStacked ? "w-3 h-3" : "w-3.5 h-3.5"} aria-hidden="true" />
-          <span>{t("acquisition_plan_tab")}</span>
-        </button>
-      </div>
+      <SegmentedControl
+        fullWidth
+        size="sm"
+        ariaLabel={t("game_economy")}
+        value={mode}
+        onChange={onModeChange}
+        options={[
+          {
+            value: "price",
+            label: (
+              <>
+                <Euro className={isStacked ? "w-3 h-3" : "w-3.5 h-3.5"} aria-hidden="true" />
+                <span>{t("acquisition_price_tab")}</span>
+              </>
+            ),
+          },
+          {
+            value: "plan",
+            label: (
+              <>
+                <Layers className={isStacked ? "w-3 h-3" : "w-3.5 h-3.5"} aria-hidden="true" />
+                <span>{t("acquisition_plan_tab")}</span>
+              </>
+            ),
+          },
+        ]}
+      />
 
       {mode === "plan" ? (
         <div className="flex flex-col gap-1.5">
-          <label
-            htmlFor={`${fieldId}-plan`}
-            className="text-[11px] font-mono uppercase tracking-wider text-purple-200"
-          >
-            {t("plan_label")}
-          </label>
+          <FieldLabel htmlFor={`${fieldId}-plan`}>{t("plan_label")}</FieldLabel>
           <select
             id={`${fieldId}-plan`}
             name="planId"
