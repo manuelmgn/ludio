@@ -10,6 +10,7 @@ export const MIN_PASSWORD_LENGTH = 8
 export const MAX_PASSWORD_LENGTH = 72 // bcrypt truncates beyond 72 bytes
 export const MAX_EMAIL_LENGTH = 254
 export const MAX_ENTITY_NAME_LENGTH = 60
+export const MAX_COMPANIONS_PER_PLAYTHROUGH = 50
 
 const MAX_TEXT_LENGTH = 10_000
 const MAX_PRICE = 1_000_000
@@ -39,6 +40,29 @@ export function normalizeTextInput(
   const trimmed = value?.trim()
   if (!trimmed) return null
   return trimmed.slice(0, maxLength)
+}
+
+export function normalizeCompanionNames(
+  value: string | string[] | null | undefined
+): string[] {
+  const entries = Array.isArray(value) ? value : [value]
+  const seen = new Set<string>()
+  const names: string[] = []
+
+  for (const entry of entries) {
+    if (typeof entry !== "string") continue
+    for (const rawName of entry.split(",")) {
+      const name = normalizeTextInput(rawName, MAX_ENTITY_NAME_LENGTH)
+      if (!name) continue
+      const normalizedName = name.toLowerCase()
+      if (seen.has(normalizedName)) continue
+      seen.add(normalizedName)
+      names.push(name)
+      if (names.length === MAX_COMPANIONS_PER_PLAYTHROUGH) return names
+    }
+  }
+
+  return names
 }
 
 /** Clamps a price to [0, MAX_PRICE]; returns null for non-finite or negative input. */

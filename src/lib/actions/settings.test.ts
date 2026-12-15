@@ -1,0 +1,123 @@
+import { beforeEach, describe, expect, it, vi } from "vitest"
+
+const prismaMock = vi.hoisted(() => ({
+  user: { findUnique: vi.fn() },
+  game: { upsert: vi.fn() },
+  customPlatform: { findFirst: vi.fn(), create: vi.fn() },
+  store: { findFirst: vi.fn(), create: vi.fn() },
+  plan: { findFirst: vi.fn(), create: vi.fn() },
+  companion: { upsert: vi.fn() },
+  libraryEntry: {
+    findUnique: vi.fn(),
+    findMany: vi.fn(),
+    create: vi.fn(),
+  },
+  playthrough: { create: vi.fn() },
+  playthroughJournalEntry: { create: vi.fn() },
+  $transaction: vi.fn(),
+}))
+
+vi.mock("@/lib/prisma", () => ({
+  prisma: prismaMock,
+  isPrismaUniqueConstraintError: vi.fn(),
+}))
+vi.mock("@/lib/auth-user", () => ({ getAuthenticatedUser: vi.fn() }))
+vi.mock("@/lib/rate-limit", () => ({
+  rateLimit: vi.fn().mockResolvedValue({ allowed: true }),
+}))
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), updateTag: vi.fn() }))
+
+import { getAuthenticatedUser } from "@/lib/auth-user"
+import { exportUserCsv, exportUserData, importUserBackup } from "./settings"
+
+const authUserMock = vi.mocked(getAuthenticatedUser)
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  authUserMock.mockResolvedValue({ id: "user-1" } as never)
+  prismaMock.$transaction.mockImplementation((callback) => callback(prismaMock))
+  prismaMock.libraryEntry.findUnique.mockResolvedValue(null)
+  prismaMock.libraryEntry.create.mockResolvedValue({ id: "entry-1" })
+  prismaMock.playthrough.create.mockResolvedValue({ id: "pt-1" })
+  prismaMock.companion.upsert.mockImplementation(({ create }) =>
+    Promise.resolve({ id: `companion-${create.normalizedName}` })
+  )
+})
+
+describe("playthrough companion backups", () => {
+  it("includes companion names in JSON exports", async () => {
+    prismaMock.user.findUnique.mockResolvedValue({ libraryEntries: [] })
+    const res = await exportUserData()
+
+    expect(res.success).toBe(true)
+    expect(
+      prismaMock.user.findUnique.mock.calls[0][0].select.libraryEntries.select.playthroughs
+        .select.companions
+    ).toEqual({
+      select: { companion: { select: { name: true } } },
+      orderBy: { companion: { name: "asc" } },
+    })
+  })
+
+  it("adds a company column to CSV exports", async () => {
+    prismaMock.libraryEntry.findMany.mockResolvedValue([
+      {
+        isFavorite: false,
+        ownership: null,
+        rating: null,
+        game: { title: "Game" },
+        playthroughs: [
+          {
+            status: "PLAYING",
+            platform: "PC",
+            rating: null,
+            startDate: null,
+            endDate: null,
+            purchasePrice: null,
+            purchaseStore: null,
+            salePrice: null,
+            includedInPlan: false,
+            plan: null,
+            companions: [
+              { companion: { name: "Ana" } },
+              { companion: { name: "Bruno" } },
+            ],
+          },
+        ],
+      },
+    ])
+    const res = await exportUserCsv()
+
+    expect(res.success).toBe(true)
+    expect(res.csv).toContain("Compañía")
+    expect(res.csv).toContain('"Ana, Bruno"')
+  })
+
+  it("restores optional companions from a JSON backup", async () => {
+    const res = await importUserBackup(
+      JSON.stringify({
+        libraryEntries: [
+          {
+            game: { id: "game-1", title: "Game" },
+            playthroughs: [
+              {
+                status: "PLAYING",
+                platform: "PC",
+                companions: [{ companion: { name: "Ana" } }, { companion: { name: "Bruno" } }],
+              },
+            ],
+          },
+        ],
+      })
+    )
+
+    expect(res.success).toBe(true)
+    expect(prismaMock.companion.upsert).toHaveBeenCalledTimes(2)
+    expect(prismaMock.playthrough.create.mock.calls[0][0].data.companions).toEqual({
+      create: [
+        { companion: { connect: { id: "companion-ana" } } },
+        { companion: { connect: { id: "companion-bruno" } } },
+      ],
+    })
+  })
+})

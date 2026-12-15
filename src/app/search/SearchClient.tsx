@@ -39,6 +39,7 @@ interface SearchClientProps {
   initialLibraryIds: string[]
   exploreGames: ExploreGame[]
   customPlatforms: string[]
+  companionSuggestions: string[]
   stores: StoreOption[]
   plans: PlanOption[]
 }
@@ -59,6 +60,7 @@ export function SearchClient({
   initialLibraryIds,
   exploreGames,
   customPlatforms,
+  companionSuggestions,
   stores,
   plans,
 }: SearchClientProps) {
@@ -554,6 +556,7 @@ export function SearchClient({
           releaseYear={quickAddGame.releaseYear}
           mode="add"
           customPlatforms={customPlatforms}
+          companionSuggestions={companionSuggestions}
           stores={stores}
           plans={plans}
         />

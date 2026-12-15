@@ -3,6 +3,7 @@
 import { prisma } from "@/lib/prisma"
 import { requireActionUser } from "@/lib/action-helpers"
 import { revalidateLibraryGame } from "@/lib/revalidate"
+import { companionConnections, resolveCompanionIds } from "@/lib/playthrough-companions"
 import { deleteLocalUpload } from "@/lib/storage"
 import {
   isOwnershipStatus,
@@ -38,6 +39,7 @@ export interface AddGameData {
   // Subscription plan
   includedInPlan?: boolean
   planId?: string
+  companions?: string[]
 }
 
 function toNullableString(value: string | null | undefined): string | null {
@@ -166,6 +168,7 @@ export async function addGameToLibrary(gameId: string, data: AddGameData): Promi
     if (data.status !== "WISH") {
       const normalizedPlatform =
         normalizeTextInput(data.platform, MAX_ENTITY_NAME_LENGTH) || "PC"
+      const companionIds = await resolveCompanionIds(user.id, data.companions)
       const created = await prisma.playthrough.create({
         data: {
           libraryEntryId: libraryEntry.id,
@@ -183,6 +186,9 @@ export async function addGameToLibrary(gameId: string, data: AddGameData): Promi
           saleDate: includedInPlan ? null : normalizePartialDateString(data.saleDate),
           includedInPlan,
           planId,
+          ...(companionIds.length > 0
+            ? { companions: { create: companionConnections(companionIds) } }
+            : {}),
         },
       })
       createdPlaythroughId = created.id
@@ -312,6 +318,7 @@ export interface UpdatePlaythroughData {
   saleDate?: string | null
   includedInPlan?: boolean
   planId?: string | null
+  companions?: string[]
 }
 
 export async function updatePlaythrough(
@@ -387,6 +394,11 @@ export async function updatePlaythrough(
       return { success: false, error: "Tenda ou plan non válidos." }
     }
 
+    const companionIds =
+      data.companions === undefined
+        ? null
+        : await resolveCompanionIds(user.id, data.companions)
+
     await prisma.playthrough.update({
       where: { id: playthroughId },
       data: {
@@ -429,6 +441,14 @@ export async function updatePlaythrough(
           : data.saleDate !== undefined
             ? normalizePartialDateString(data.saleDate)
             : playthrough.saleDate,
+        ...(companionIds !== null
+          ? {
+              companions: {
+                deleteMany: {},
+                create: companionConnections(companionIds),
+              },
+            }
+          : {}),
       },
     })
 

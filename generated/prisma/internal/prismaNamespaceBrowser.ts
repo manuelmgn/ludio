@@ -67,6 +67,8 @@ export const ModelName = {
   Store: 'Store',
   Plan: 'Plan',
   PushSubscription: 'PushSubscription',
+  Companion: 'Companion',
+  PlaythroughCompanion: 'PlaythroughCompanion',
   LibraryImage: 'LibraryImage'
 } as const
 
@@ -313,6 +315,26 @@ export const PushSubscriptionScalarFieldEnum = {
 } as const
 
 export type PushSubscriptionScalarFieldEnum = (typeof PushSubscriptionScalarFieldEnum)[keyof typeof PushSubscriptionScalarFieldEnum]
+
+
+export const CompanionScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  name: 'name',
+  normalizedName: 'normalizedName',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type CompanionScalarFieldEnum = (typeof CompanionScalarFieldEnum)[keyof typeof CompanionScalarFieldEnum]
+
+
+export const PlaythroughCompanionScalarFieldEnum = {
+  playthroughId: 'playthroughId',
+  companionId: 'companionId'
+} as const
+
+export type PlaythroughCompanionScalarFieldEnum = (typeof PlaythroughCompanionScalarFieldEnum)[keyof typeof PlaythroughCompanionScalarFieldEnum]
 
 
 export const LibraryImageScalarFieldEnum = {

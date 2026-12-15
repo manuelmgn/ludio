@@ -1,6 +1,7 @@
 "use server"
 
 import { rateLimitError, requireActionUser } from "@/lib/action-helpers"
+import { companionConnections, resolveCompanionIds } from "@/lib/playthrough-companions"
 import { isPrismaUniqueConstraintError, prisma } from "@/lib/prisma"
 import { rateLimit } from "@/lib/rate-limit"
 import { revalidateSettingsPaths } from "@/lib/revalidate"
@@ -276,6 +277,10 @@ export async function exportUserData() {
                 platform: true,
                 startDate: true,
                 endDate: true,
+                companions: {
+                  select: { companion: { select: { name: true } } },
+                  orderBy: { companion: { name: "asc" } },
+                },
                 rating: true,
                 review: true,
                 purchasePrice: true,
@@ -340,6 +345,10 @@ export async function exportUserCsv() {
           select: {
             status: true,
             platform: true,
+            companions: {
+              select: { companion: { select: { name: true } } },
+              orderBy: { companion: { name: "asc" } },
+            },
             rating: true,
             startDate: true,
             endDate: true,
@@ -358,6 +367,7 @@ export async function exportUserCsv() {
       "Xogo",
       "Estado",
       "Plataforma",
+      "Compañía",
       "Favorito",
       "Posesión",
       "Valoración",
@@ -376,6 +386,7 @@ export async function exportUserCsv() {
           [
             csvCell(entry.game.title),
             csvCell("WISH"),
+            csvCell(""),
             csvCell(""),
             csvCell(entry.isFavorite ? "Si" : "Non"),
             csvCell(entry.ownership ?? ""),
@@ -396,6 +407,7 @@ export async function exportUserCsv() {
             csvCell(entry.game.title),
             csvCell(p.status),
             csvCell(p.platform),
+            csvCell(p.companions.map(({ companion }) => companion.name).join(", ")),
             csvCell(entry.isFavorite ? "Si" : "Non"),
             csvCell(entry.ownership ?? ""),
             csvCell(p.rating ?? entry.rating ?? ""),
@@ -420,6 +432,7 @@ export async function exportUserCsv() {
 interface BackupPlaythrough {
   status?: string
   platform?: string
+  companions?: { companion?: { name?: string } }[]
   startDate?: string | null
   endDate?: string | null
   rating?: number | null
@@ -605,6 +618,10 @@ export async function importUserBackup(jsonString: string) {
           const purchaseStoreId = includedInPlan ? null : await resolveStoreId(pt.purchaseStore?.name)
           const saleStoreId = includedInPlan ? null : await resolveStoreId(pt.saleStore?.name)
           const planId = includedInPlan ? await resolvePlanId(pt.plan?.name) : null
+          const companionNames = Array.isArray(pt.companions)
+            ? pt.companions.map((item) => item?.companion?.name ?? "")
+            : []
+          const companionIds = await resolveCompanionIds(userId, companionNames, tx)
 
           const createdPt = await tx.playthrough.create({
             data: {
@@ -623,6 +640,9 @@ export async function importUserBackup(jsonString: string) {
               saleDate: includedInPlan ? null : normalizePartialDateString(pt.saleDate),
               includedInPlan,
               planId,
+              ...(companionIds.length > 0
+                ? { companions: { create: companionConnections(companionIds) } }
+                : {}),
             },
             select: { id: true },
           })

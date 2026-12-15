@@ -16,6 +16,7 @@ const prismaMock = vi.hoisted(() => ({
   },
   store: { count: vi.fn() },
   plan: { count: vi.fn() },
+  companion: { upsert: vi.fn() },
 }))
 
 vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }))
@@ -34,6 +35,26 @@ const baseData = {
   platform: "PC",
 }
 
+function mockOwnedPlaythrough() {
+  prismaMock.playthrough.findUnique.mockResolvedValue({
+    id: "pt-1",
+    includedInPlan: false,
+    purchaseStoreId: null,
+    saleStoreId: null,
+    planId: null,
+    platform: "PC",
+    rating: null,
+    review: null,
+    purchasePrice: null,
+    purchaseDate: null,
+    salePrice: null,
+    saleDate: null,
+    startDate: null,
+    endDate: null,
+    libraryEntry: { userId: "user-1" },
+  })
+}
+
 beforeEach(() => {
   vi.clearAllMocks()
   authUserMock.mockResolvedValue({ id: "user-1" } as never)
@@ -46,6 +67,9 @@ beforeEach(() => {
     publicReview: null,
   })
   prismaMock.playthrough.create.mockResolvedValue({ id: "pt-1" })
+  prismaMock.companion.upsert.mockImplementation(({ create }) =>
+    Promise.resolve({ id: `companion-${create.normalizedName}` })
+  )
 })
 
 describe("addGameToLibrary", () => {
@@ -77,6 +101,27 @@ describe("addGameToLibrary", () => {
     expect(res.success).toBe(true)
     expect(prismaMock.playthrough.create).toHaveBeenCalledOnce()
     expect(res.playthroughId).toBe("pt-1")
+  })
+
+  it("creates and associates normalized companions", async () => {
+    const res = await addGameToLibrary("game-1", {
+      ...baseData,
+      companions: [" Ana ", "Bruno", "ana"],
+    })
+    expect(res.success).toBe(true)
+    expect(prismaMock.companion.upsert).toHaveBeenCalledTimes(2)
+    expect(prismaMock.companion.upsert).toHaveBeenNthCalledWith(1, {
+      where: { userId_normalizedName: { userId: "user-1", normalizedName: "ana" } },
+      create: { userId: "user-1", name: "Ana", normalizedName: "ana" },
+      update: {},
+      select: { id: true },
+    })
+    expect(prismaMock.playthrough.create.mock.calls[0][0].data.companions).toEqual({
+      create: [
+        { companion: { connect: { id: "companion-ana" } } },
+        { companion: { connect: { id: "companion-bruno" } } },
+      ],
+    })
   })
 
   it("creates no playthrough for WISH", async () => {
@@ -135,23 +180,7 @@ describe("updatePlaythrough", () => {
   })
 
   it("updates when the playthrough belongs to the user", async () => {
-    prismaMock.playthrough.findUnique.mockResolvedValue({
-      id: "pt-1",
-      includedInPlan: false,
-      purchaseStoreId: null,
-      saleStoreId: null,
-      planId: null,
-      platform: "PC",
-      rating: null,
-      review: null,
-      purchasePrice: null,
-      purchaseDate: null,
-      salePrice: null,
-      saleDate: null,
-      startDate: null,
-      endDate: null,
-      libraryEntry: { userId: "user-1" },
-    })
+    mockOwnedPlaythrough()
     const res = await updatePlaythrough("pt-1", "game-1", {
       status: "COMPLETED",
       platform: "PS5",
@@ -159,6 +188,40 @@ describe("updatePlaythrough", () => {
     })
     expect(res.success).toBe(true)
     expect(prismaMock.playthrough.update).toHaveBeenCalledOnce()
+    expect(prismaMock.playthrough.update.mock.calls[0][0].data.companions).toBeUndefined()
+    expect(prismaMock.companion.upsert).not.toHaveBeenCalled()
+  })
+
+  it("replaces the companions when a list is supplied", async () => {
+    mockOwnedPlaythrough()
+    const res = await updatePlaythrough("pt-1", "game-1", {
+      status: "COMPLETED",
+      platform: "PS5",
+      companions: ["Ana", "Bruno"],
+    })
+    expect(res.success).toBe(true)
+    expect(prismaMock.playthrough.update.mock.calls[0][0].data.companions).toEqual({
+      deleteMany: {},
+      create: [
+        { companion: { connect: { id: "companion-ana" } } },
+        { companion: { connect: { id: "companion-bruno" } } },
+      ],
+    })
+  })
+
+  it("clears the associations for an empty companion list", async () => {
+    mockOwnedPlaythrough()
+    const res = await updatePlaythrough("pt-1", "game-1", {
+      status: "COMPLETED",
+      platform: "PS5",
+      companions: [],
+    })
+    expect(res.success).toBe(true)
+    expect(prismaMock.companion.upsert).not.toHaveBeenCalled()
+    expect(prismaMock.playthrough.update.mock.calls[0][0].data.companions).toEqual({
+      deleteMany: {},
+      create: [],
+    })
   })
 })
 

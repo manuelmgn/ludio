@@ -333,6 +333,7 @@ export type PlaythroughWhereInput = {
   saleStore?: Prisma.XOR<Prisma.StoreNullableScalarRelationFilter, Prisma.StoreWhereInput> | null
   plan?: Prisma.XOR<Prisma.PlanNullableScalarRelationFilter, Prisma.PlanWhereInput> | null
   journalEntries?: Prisma.PlaythroughJournalEntryListRelationFilter
+  companions?: Prisma.PlaythroughCompanionListRelationFilter
 }
 
 export type PlaythroughOrderByWithRelationInput = {
@@ -359,6 +360,7 @@ export type PlaythroughOrderByWithRelationInput = {
   saleStore?: Prisma.StoreOrderByWithRelationInput
   plan?: Prisma.PlanOrderByWithRelationInput
   journalEntries?: Prisma.PlaythroughJournalEntryOrderByRelationAggregateInput
+  companions?: Prisma.PlaythroughCompanionOrderByRelationAggregateInput
 }
 
 export type PlaythroughWhereUniqueInput = Prisma.AtLeast<{
@@ -388,6 +390,7 @@ export type PlaythroughWhereUniqueInput = Prisma.AtLeast<{
   saleStore?: Prisma.XOR<Prisma.StoreNullableScalarRelationFilter, Prisma.StoreWhereInput> | null
   plan?: Prisma.XOR<Prisma.PlanNullableScalarRelationFilter, Prisma.PlanWhereInput> | null
   journalEntries?: Prisma.PlaythroughJournalEntryListRelationFilter
+  companions?: Prisma.PlaythroughCompanionListRelationFilter
 }, "id">
 
 export type PlaythroughOrderByWithAggregationInput = {
@@ -460,6 +463,7 @@ export type PlaythroughCreateInput = {
   saleStore?: Prisma.StoreCreateNestedOneWithoutSalePlaythroughsInput
   plan?: Prisma.PlanCreateNestedOneWithoutPlaythroughsInput
   journalEntries?: Prisma.PlaythroughJournalEntryCreateNestedManyWithoutPlaythroughInput
+  companions?: Prisma.PlaythroughCompanionCreateNestedManyWithoutPlaythroughInput
 }
 
 export type PlaythroughUncheckedCreateInput = {
@@ -482,6 +486,7 @@ export type PlaythroughUncheckedCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   journalEntries?: Prisma.PlaythroughJournalEntryUncheckedCreateNestedManyWithoutPlaythroughInput
+  companions?: Prisma.PlaythroughCompanionUncheckedCreateNestedManyWithoutPlaythroughInput
 }
 
 export type PlaythroughUpdateInput = {
@@ -504,6 +509,7 @@ export type PlaythroughUpdateInput = {
   saleStore?: Prisma.StoreUpdateOneWithoutSalePlaythroughsNestedInput
   plan?: Prisma.PlanUpdateOneWithoutPlaythroughsNestedInput
   journalEntries?: Prisma.PlaythroughJournalEntryUpdateManyWithoutPlaythroughNestedInput
+  companions?: Prisma.PlaythroughCompanionUpdateManyWithoutPlaythroughNestedInput
 }
 
 export type PlaythroughUncheckedUpdateInput = {
@@ -526,6 +532,7 @@ export type PlaythroughUncheckedUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   journalEntries?: Prisma.PlaythroughJournalEntryUncheckedUpdateManyWithoutPlaythroughNestedInput
+  companions?: Prisma.PlaythroughCompanionUncheckedUpdateManyWithoutPlaythroughNestedInput
 }
 
 export type PlaythroughCreateManyInput = {
@@ -871,6 +878,20 @@ export type PlaythroughUncheckedUpdateManyWithoutPlanNestedInput = {
   deleteMany?: Prisma.PlaythroughScalarWhereInput | Prisma.PlaythroughScalarWhereInput[]
 }
 
+export type PlaythroughCreateNestedOneWithoutCompanionsInput = {
+  create?: Prisma.XOR<Prisma.PlaythroughCreateWithoutCompanionsInput, Prisma.PlaythroughUncheckedCreateWithoutCompanionsInput>
+  connectOrCreate?: Prisma.PlaythroughCreateOrConnectWithoutCompanionsInput
+  connect?: Prisma.PlaythroughWhereUniqueInput
+}
+
+export type PlaythroughUpdateOneRequiredWithoutCompanionsNestedInput = {
+  create?: Prisma.XOR<Prisma.PlaythroughCreateWithoutCompanionsInput, Prisma.PlaythroughUncheckedCreateWithoutCompanionsInput>
+  connectOrCreate?: Prisma.PlaythroughCreateOrConnectWithoutCompanionsInput
+  upsert?: Prisma.PlaythroughUpsertWithoutCompanionsInput
+  connect?: Prisma.PlaythroughWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.PlaythroughUpdateToOneWithWhereWithoutCompanionsInput, Prisma.PlaythroughUpdateWithoutCompanionsInput>, Prisma.PlaythroughUncheckedUpdateWithoutCompanionsInput>
+}
+
 export type PlaythroughCreateWithoutLibraryEntryInput = {
   id?: string
   status: $Enums.PlaythroughStatus
@@ -890,6 +911,7 @@ export type PlaythroughCreateWithoutLibraryEntryInput = {
   saleStore?: Prisma.StoreCreateNestedOneWithoutSalePlaythroughsInput
   plan?: Prisma.PlanCreateNestedOneWithoutPlaythroughsInput
   journalEntries?: Prisma.PlaythroughJournalEntryCreateNestedManyWithoutPlaythroughInput
+  companions?: Prisma.PlaythroughCompanionCreateNestedManyWithoutPlaythroughInput
 }
 
 export type PlaythroughUncheckedCreateWithoutLibraryEntryInput = {
@@ -911,6 +933,7 @@ export type PlaythroughUncheckedCreateWithoutLibraryEntryInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   journalEntries?: Prisma.PlaythroughJournalEntryUncheckedCreateNestedManyWithoutPlaythroughInput
+  companions?: Prisma.PlaythroughCompanionUncheckedCreateNestedManyWithoutPlaythroughInput
 }
 
 export type PlaythroughCreateOrConnectWithoutLibraryEntryInput = {
@@ -982,6 +1005,7 @@ export type PlaythroughCreateWithoutJournalEntriesInput = {
   purchaseStore?: Prisma.StoreCreateNestedOneWithoutPurchasePlaythroughsInput
   saleStore?: Prisma.StoreCreateNestedOneWithoutSalePlaythroughsInput
   plan?: Prisma.PlanCreateNestedOneWithoutPlaythroughsInput
+  companions?: Prisma.PlaythroughCompanionCreateNestedManyWithoutPlaythroughInput
 }
 
 export type PlaythroughUncheckedCreateWithoutJournalEntriesInput = {
@@ -1003,6 +1027,7 @@ export type PlaythroughUncheckedCreateWithoutJournalEntriesInput = {
   planId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  companions?: Prisma.PlaythroughCompanionUncheckedCreateNestedManyWithoutPlaythroughInput
 }
 
 export type PlaythroughCreateOrConnectWithoutJournalEntriesInput = {
@@ -1040,6 +1065,7 @@ export type PlaythroughUpdateWithoutJournalEntriesInput = {
   purchaseStore?: Prisma.StoreUpdateOneWithoutPurchasePlaythroughsNestedInput
   saleStore?: Prisma.StoreUpdateOneWithoutSalePlaythroughsNestedInput
   plan?: Prisma.PlanUpdateOneWithoutPlaythroughsNestedInput
+  companions?: Prisma.PlaythroughCompanionUpdateManyWithoutPlaythroughNestedInput
 }
 
 export type PlaythroughUncheckedUpdateWithoutJournalEntriesInput = {
@@ -1061,6 +1087,7 @@ export type PlaythroughUncheckedUpdateWithoutJournalEntriesInput = {
   planId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  companions?: Prisma.PlaythroughCompanionUncheckedUpdateManyWithoutPlaythroughNestedInput
 }
 
 export type PlaythroughCreateWithoutPurchaseStoreInput = {
@@ -1082,6 +1109,7 @@ export type PlaythroughCreateWithoutPurchaseStoreInput = {
   saleStore?: Prisma.StoreCreateNestedOneWithoutSalePlaythroughsInput
   plan?: Prisma.PlanCreateNestedOneWithoutPlaythroughsInput
   journalEntries?: Prisma.PlaythroughJournalEntryCreateNestedManyWithoutPlaythroughInput
+  companions?: Prisma.PlaythroughCompanionCreateNestedManyWithoutPlaythroughInput
 }
 
 export type PlaythroughUncheckedCreateWithoutPurchaseStoreInput = {
@@ -1103,6 +1131,7 @@ export type PlaythroughUncheckedCreateWithoutPurchaseStoreInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   journalEntries?: Prisma.PlaythroughJournalEntryUncheckedCreateNestedManyWithoutPlaythroughInput
+  companions?: Prisma.PlaythroughCompanionUncheckedCreateNestedManyWithoutPlaythroughInput
 }
 
 export type PlaythroughCreateOrConnectWithoutPurchaseStoreInput = {
@@ -1134,6 +1163,7 @@ export type PlaythroughCreateWithoutSaleStoreInput = {
   purchaseStore?: Prisma.StoreCreateNestedOneWithoutPurchasePlaythroughsInput
   plan?: Prisma.PlanCreateNestedOneWithoutPlaythroughsInput
   journalEntries?: Prisma.PlaythroughJournalEntryCreateNestedManyWithoutPlaythroughInput
+  companions?: Prisma.PlaythroughCompanionCreateNestedManyWithoutPlaythroughInput
 }
 
 export type PlaythroughUncheckedCreateWithoutSaleStoreInput = {
@@ -1155,6 +1185,7 @@ export type PlaythroughUncheckedCreateWithoutSaleStoreInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   journalEntries?: Prisma.PlaythroughJournalEntryUncheckedCreateNestedManyWithoutPlaythroughInput
+  companions?: Prisma.PlaythroughCompanionUncheckedCreateNestedManyWithoutPlaythroughInput
 }
 
 export type PlaythroughCreateOrConnectWithoutSaleStoreInput = {
@@ -1218,6 +1249,7 @@ export type PlaythroughCreateWithoutPlanInput = {
   purchaseStore?: Prisma.StoreCreateNestedOneWithoutPurchasePlaythroughsInput
   saleStore?: Prisma.StoreCreateNestedOneWithoutSalePlaythroughsInput
   journalEntries?: Prisma.PlaythroughJournalEntryCreateNestedManyWithoutPlaythroughInput
+  companions?: Prisma.PlaythroughCompanionCreateNestedManyWithoutPlaythroughInput
 }
 
 export type PlaythroughUncheckedCreateWithoutPlanInput = {
@@ -1239,6 +1271,7 @@ export type PlaythroughUncheckedCreateWithoutPlanInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   journalEntries?: Prisma.PlaythroughJournalEntryUncheckedCreateNestedManyWithoutPlaythroughInput
+  companions?: Prisma.PlaythroughCompanionUncheckedCreateNestedManyWithoutPlaythroughInput
 }
 
 export type PlaythroughCreateOrConnectWithoutPlanInput = {
@@ -1265,6 +1298,110 @@ export type PlaythroughUpdateWithWhereUniqueWithoutPlanInput = {
 export type PlaythroughUpdateManyWithWhereWithoutPlanInput = {
   where: Prisma.PlaythroughScalarWhereInput
   data: Prisma.XOR<Prisma.PlaythroughUpdateManyMutationInput, Prisma.PlaythroughUncheckedUpdateManyWithoutPlanInput>
+}
+
+export type PlaythroughCreateWithoutCompanionsInput = {
+  id?: string
+  status: $Enums.PlaythroughStatus
+  platform: string
+  startDate?: string | null
+  endDate?: string | null
+  rating?: number | null
+  review?: string | null
+  purchasePrice?: number | null
+  purchaseDate?: string | null
+  salePrice?: number | null
+  saleDate?: string | null
+  includedInPlan?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  libraryEntry: Prisma.LibraryEntryCreateNestedOneWithoutPlaythroughsInput
+  purchaseStore?: Prisma.StoreCreateNestedOneWithoutPurchasePlaythroughsInput
+  saleStore?: Prisma.StoreCreateNestedOneWithoutSalePlaythroughsInput
+  plan?: Prisma.PlanCreateNestedOneWithoutPlaythroughsInput
+  journalEntries?: Prisma.PlaythroughJournalEntryCreateNestedManyWithoutPlaythroughInput
+}
+
+export type PlaythroughUncheckedCreateWithoutCompanionsInput = {
+  id?: string
+  libraryEntryId: string
+  status: $Enums.PlaythroughStatus
+  platform: string
+  startDate?: string | null
+  endDate?: string | null
+  rating?: number | null
+  review?: string | null
+  purchasePrice?: number | null
+  purchaseStoreId?: string | null
+  purchaseDate?: string | null
+  salePrice?: number | null
+  saleStoreId?: string | null
+  saleDate?: string | null
+  includedInPlan?: boolean
+  planId?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  journalEntries?: Prisma.PlaythroughJournalEntryUncheckedCreateNestedManyWithoutPlaythroughInput
+}
+
+export type PlaythroughCreateOrConnectWithoutCompanionsInput = {
+  where: Prisma.PlaythroughWhereUniqueInput
+  create: Prisma.XOR<Prisma.PlaythroughCreateWithoutCompanionsInput, Prisma.PlaythroughUncheckedCreateWithoutCompanionsInput>
+}
+
+export type PlaythroughUpsertWithoutCompanionsInput = {
+  update: Prisma.XOR<Prisma.PlaythroughUpdateWithoutCompanionsInput, Prisma.PlaythroughUncheckedUpdateWithoutCompanionsInput>
+  create: Prisma.XOR<Prisma.PlaythroughCreateWithoutCompanionsInput, Prisma.PlaythroughUncheckedCreateWithoutCompanionsInput>
+  where?: Prisma.PlaythroughWhereInput
+}
+
+export type PlaythroughUpdateToOneWithWhereWithoutCompanionsInput = {
+  where?: Prisma.PlaythroughWhereInput
+  data: Prisma.XOR<Prisma.PlaythroughUpdateWithoutCompanionsInput, Prisma.PlaythroughUncheckedUpdateWithoutCompanionsInput>
+}
+
+export type PlaythroughUpdateWithoutCompanionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumPlaythroughStatusFieldUpdateOperationsInput | $Enums.PlaythroughStatus
+  platform?: Prisma.StringFieldUpdateOperationsInput | string
+  startDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  endDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  review?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  purchasePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  purchaseDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  salePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  includedInPlan?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  libraryEntry?: Prisma.LibraryEntryUpdateOneRequiredWithoutPlaythroughsNestedInput
+  purchaseStore?: Prisma.StoreUpdateOneWithoutPurchasePlaythroughsNestedInput
+  saleStore?: Prisma.StoreUpdateOneWithoutSalePlaythroughsNestedInput
+  plan?: Prisma.PlanUpdateOneWithoutPlaythroughsNestedInput
+  journalEntries?: Prisma.PlaythroughJournalEntryUpdateManyWithoutPlaythroughNestedInput
+}
+
+export type PlaythroughUncheckedUpdateWithoutCompanionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  libraryEntryId?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumPlaythroughStatusFieldUpdateOperationsInput | $Enums.PlaythroughStatus
+  platform?: Prisma.StringFieldUpdateOperationsInput | string
+  startDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  endDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  review?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  purchasePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  purchaseStoreId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  purchaseDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  salePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  saleStoreId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  includedInPlan?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  planId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  journalEntries?: Prisma.PlaythroughJournalEntryUncheckedUpdateManyWithoutPlaythroughNestedInput
 }
 
 export type PlaythroughCreateManyLibraryEntryInput = {
@@ -1306,6 +1443,7 @@ export type PlaythroughUpdateWithoutLibraryEntryInput = {
   saleStore?: Prisma.StoreUpdateOneWithoutSalePlaythroughsNestedInput
   plan?: Prisma.PlanUpdateOneWithoutPlaythroughsNestedInput
   journalEntries?: Prisma.PlaythroughJournalEntryUpdateManyWithoutPlaythroughNestedInput
+  companions?: Prisma.PlaythroughCompanionUpdateManyWithoutPlaythroughNestedInput
 }
 
 export type PlaythroughUncheckedUpdateWithoutLibraryEntryInput = {
@@ -1327,6 +1465,7 @@ export type PlaythroughUncheckedUpdateWithoutLibraryEntryInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   journalEntries?: Prisma.PlaythroughJournalEntryUncheckedUpdateManyWithoutPlaythroughNestedInput
+  companions?: Prisma.PlaythroughCompanionUncheckedUpdateManyWithoutPlaythroughNestedInput
 }
 
 export type PlaythroughUncheckedUpdateManyWithoutLibraryEntryInput = {
@@ -1408,6 +1547,7 @@ export type PlaythroughUpdateWithoutPurchaseStoreInput = {
   saleStore?: Prisma.StoreUpdateOneWithoutSalePlaythroughsNestedInput
   plan?: Prisma.PlanUpdateOneWithoutPlaythroughsNestedInput
   journalEntries?: Prisma.PlaythroughJournalEntryUpdateManyWithoutPlaythroughNestedInput
+  companions?: Prisma.PlaythroughCompanionUpdateManyWithoutPlaythroughNestedInput
 }
 
 export type PlaythroughUncheckedUpdateWithoutPurchaseStoreInput = {
@@ -1429,6 +1569,7 @@ export type PlaythroughUncheckedUpdateWithoutPurchaseStoreInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   journalEntries?: Prisma.PlaythroughJournalEntryUncheckedUpdateManyWithoutPlaythroughNestedInput
+  companions?: Prisma.PlaythroughCompanionUncheckedUpdateManyWithoutPlaythroughNestedInput
 }
 
 export type PlaythroughUncheckedUpdateManyWithoutPurchaseStoreInput = {
@@ -1470,6 +1611,7 @@ export type PlaythroughUpdateWithoutSaleStoreInput = {
   purchaseStore?: Prisma.StoreUpdateOneWithoutPurchasePlaythroughsNestedInput
   plan?: Prisma.PlanUpdateOneWithoutPlaythroughsNestedInput
   journalEntries?: Prisma.PlaythroughJournalEntryUpdateManyWithoutPlaythroughNestedInput
+  companions?: Prisma.PlaythroughCompanionUpdateManyWithoutPlaythroughNestedInput
 }
 
 export type PlaythroughUncheckedUpdateWithoutSaleStoreInput = {
@@ -1491,6 +1633,7 @@ export type PlaythroughUncheckedUpdateWithoutSaleStoreInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   journalEntries?: Prisma.PlaythroughJournalEntryUncheckedUpdateManyWithoutPlaythroughNestedInput
+  companions?: Prisma.PlaythroughCompanionUncheckedUpdateManyWithoutPlaythroughNestedInput
 }
 
 export type PlaythroughUncheckedUpdateManyWithoutSaleStoreInput = {
@@ -1552,6 +1695,7 @@ export type PlaythroughUpdateWithoutPlanInput = {
   purchaseStore?: Prisma.StoreUpdateOneWithoutPurchasePlaythroughsNestedInput
   saleStore?: Prisma.StoreUpdateOneWithoutSalePlaythroughsNestedInput
   journalEntries?: Prisma.PlaythroughJournalEntryUpdateManyWithoutPlaythroughNestedInput
+  companions?: Prisma.PlaythroughCompanionUpdateManyWithoutPlaythroughNestedInput
 }
 
 export type PlaythroughUncheckedUpdateWithoutPlanInput = {
@@ -1573,6 +1717,7 @@ export type PlaythroughUncheckedUpdateWithoutPlanInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   journalEntries?: Prisma.PlaythroughJournalEntryUncheckedUpdateManyWithoutPlaythroughNestedInput
+  companions?: Prisma.PlaythroughCompanionUncheckedUpdateManyWithoutPlaythroughNestedInput
 }
 
 export type PlaythroughUncheckedUpdateManyWithoutPlanInput = {
@@ -1602,10 +1747,12 @@ export type PlaythroughUncheckedUpdateManyWithoutPlanInput = {
 
 export type PlaythroughCountOutputType = {
   journalEntries: number
+  companions: number
 }
 
 export type PlaythroughCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   journalEntries?: boolean | PlaythroughCountOutputTypeCountJournalEntriesArgs
+  companions?: boolean | PlaythroughCountOutputTypeCountCompanionsArgs
 }
 
 /**
@@ -1623,6 +1770,13 @@ export type PlaythroughCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.
  */
 export type PlaythroughCountOutputTypeCountJournalEntriesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.PlaythroughJournalEntryWhereInput
+}
+
+/**
+ * PlaythroughCountOutputType without action
+ */
+export type PlaythroughCountOutputTypeCountCompanionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.PlaythroughCompanionWhereInput
 }
 
 
@@ -1650,6 +1804,7 @@ export type PlaythroughSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   saleStore?: boolean | Prisma.Playthrough$saleStoreArgs<ExtArgs>
   plan?: boolean | Prisma.Playthrough$planArgs<ExtArgs>
   journalEntries?: boolean | Prisma.Playthrough$journalEntriesArgs<ExtArgs>
+  companions?: boolean | Prisma.Playthrough$companionsArgs<ExtArgs>
   _count?: boolean | Prisma.PlaythroughCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["playthrough"]>
 
@@ -1731,6 +1886,7 @@ export type PlaythroughInclude<ExtArgs extends runtime.Types.Extensions.Internal
   saleStore?: boolean | Prisma.Playthrough$saleStoreArgs<ExtArgs>
   plan?: boolean | Prisma.Playthrough$planArgs<ExtArgs>
   journalEntries?: boolean | Prisma.Playthrough$journalEntriesArgs<ExtArgs>
+  companions?: boolean | Prisma.Playthrough$companionsArgs<ExtArgs>
   _count?: boolean | Prisma.PlaythroughCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type PlaythroughIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1754,6 +1910,7 @@ export type $PlaythroughPayload<ExtArgs extends runtime.Types.Extensions.Interna
     saleStore: Prisma.$StorePayload<ExtArgs> | null
     plan: Prisma.$PlanPayload<ExtArgs> | null
     journalEntries: Prisma.$PlaythroughJournalEntryPayload<ExtArgs>[]
+    companions: Prisma.$PlaythroughCompanionPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -2173,6 +2330,7 @@ export interface Prisma__PlaythroughClient<T, Null = never, ExtArgs extends runt
   saleStore<T extends Prisma.Playthrough$saleStoreArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Playthrough$saleStoreArgs<ExtArgs>>): Prisma.Prisma__StoreClient<runtime.Types.Result.GetResult<Prisma.$StorePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   plan<T extends Prisma.Playthrough$planArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Playthrough$planArgs<ExtArgs>>): Prisma.Prisma__PlanClient<runtime.Types.Result.GetResult<Prisma.$PlanPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   journalEntries<T extends Prisma.Playthrough$journalEntriesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Playthrough$journalEntriesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PlaythroughJournalEntryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  companions<T extends Prisma.Playthrough$companionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Playthrough$companionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PlaythroughCompanionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2699,6 +2857,30 @@ export type Playthrough$journalEntriesArgs<ExtArgs extends runtime.Types.Extensi
   take?: number
   skip?: number
   distinct?: Prisma.PlaythroughJournalEntryScalarFieldEnum | Prisma.PlaythroughJournalEntryScalarFieldEnum[]
+}
+
+/**
+ * Playthrough.companions
+ */
+export type Playthrough$companionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the PlaythroughCompanion
+   */
+  select?: Prisma.PlaythroughCompanionSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the PlaythroughCompanion
+   */
+  omit?: Prisma.PlaythroughCompanionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.PlaythroughCompanionInclude<ExtArgs> | null
+  where?: Prisma.PlaythroughCompanionWhereInput
+  orderBy?: Prisma.PlaythroughCompanionOrderByWithRelationInput | Prisma.PlaythroughCompanionOrderByWithRelationInput[]
+  cursor?: Prisma.PlaythroughCompanionWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.PlaythroughCompanionScalarFieldEnum | Prisma.PlaythroughCompanionScalarFieldEnum[]
 }
 
 /**

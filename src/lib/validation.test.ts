@@ -5,6 +5,7 @@ import {
   isValidDateRange,
   isValidEmail,
   isValidUsername,
+  normalizeCompanionNames,
   normalizeDateString,
   normalizePartialDateString,
   normalizePrice,
@@ -168,5 +169,39 @@ describe("parsePrivacyLevel", () => {
     expect(parsePrivacyLevel("INVALID")).toBe("PRIVATE")
     expect(parsePrivacyLevel(null)).toBe("PRIVATE")
     expect(parsePrivacyLevel(undefined)).toBe("PRIVATE")
+  })
+})
+
+describe("normalizeCompanionNames", () => {
+  it("splits comma-separated names and discards empty entries", () => {
+    expect(normalizeCompanionNames(" Ana, Bruno , ,")).toEqual(["Ana", "Bruno"])
+    expect(normalizeCompanionNames("Ana")).toEqual(["Ana"])
+  })
+
+  it("accepts arrays and splits comma-separated array entries", () => {
+    expect(normalizeCompanionNames([" Ana ", "Bruno, Carla"])).toEqual([
+      "Ana",
+      "Bruno",
+      "Carla",
+    ])
+  })
+
+  it("deduplicates names case-insensitively and preserves the first spelling", () => {
+    expect(normalizeCompanionNames("Ana, ana, ANA, Bruno")).toEqual(["Ana", "Bruno"])
+  })
+
+  it("returns an empty list for missing or blank input", () => {
+    expect(normalizeCompanionNames(" , ")).toEqual([])
+    expect(normalizeCompanionNames(null)).toEqual([])
+    expect(normalizeCompanionNames(undefined)).toEqual([])
+  })
+
+  it("limits each name to 60 characters", () => {
+    expect(normalizeCompanionNames("a".repeat(61))).toEqual(["a".repeat(60)])
+  })
+
+  it("limits a playthrough to 50 unique companions", () => {
+    const names = Array.from({ length: 51 }, (_, index) => `Person ${index}`)
+    expect(normalizeCompanionNames(names)).toHaveLength(50)
   })
 })

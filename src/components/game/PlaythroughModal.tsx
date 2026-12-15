@@ -40,6 +40,7 @@ import { SectionHeader } from "@/components/ui/SectionHeader"
 import { MarkdownEditor } from "@/components/markdown/MarkdownEditor"
 import { MarkdownRenderer } from "@/components/markdown/MarkdownRenderer"
 import { PlaythroughAcquisitionFields } from "@/components/game/PlaythroughAcquisitionFields"
+import { CompanionInput } from "@/components/game/CompanionInput"
 import type { PlanOption, StoreOption } from "@/components/game/AddToLibraryModal"
 
 export interface PlaythroughJournalItem {
@@ -58,6 +59,7 @@ export interface FullPlaythroughData {
   platform: string
   startDate: string | null
   endDate: string | null
+  companions: string[]
   rating: number | null
   review: string | null
   purchasePrice: number | null
@@ -78,6 +80,7 @@ interface PlaythroughModalProps {
   gameTitle: string
   playthrough: FullPlaythroughData
   customPlatforms: string[]
+  companionSuggestions: string[]
   stores: StoreOption[]
   plans: PlanOption[]
 }
@@ -89,6 +92,7 @@ export function PlaythroughModal({
   gameTitle,
   playthrough,
   customPlatforms,
+  companionSuggestions,
   stores,
   plans,
 }: PlaythroughModalProps) {
@@ -118,6 +122,7 @@ export function PlaythroughModal({
   const [platform, setPlatform] = useState<string>(playthrough.platform)
   const [startDate, setStartDate] = useState<string>(playthrough.startDate ?? "")
   const [endDate, setEndDate] = useState<string>(playthrough.endDate ?? "")
+  const [companions, setCompanions] = useState<string[]>(playthrough.companions)
   const [acquisitionMode, setAcquisitionMode] = useState<"price" | "plan">(
     playthrough.includedInPlan ? "plan" : "price"
   )
@@ -253,6 +258,7 @@ export function PlaythroughModal({
           platform,
           startDate: startDate || undefined,
           endDate: endDate || undefined,
+          companions,
           includedInPlan: isPlan,
           planId: isPlan ? (fd.get("planId") as string) || undefined : undefined,
           purchasePrice: parsedPurchase.value ?? undefined,
@@ -468,6 +474,13 @@ export function PlaythroughModal({
             disabled={isPending}
           />
         </div>
+
+        <CompanionInput
+          value={companions}
+          suggestions={companionSuggestions}
+          onChange={setCompanions}
+          disabled={isPending}
+        />
 
         <PlaythroughAcquisitionFields
           mode={acquisitionMode}

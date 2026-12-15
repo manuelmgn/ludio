@@ -21,6 +21,7 @@ import { FieldLabel } from "@/components/ui/FieldLabel"
 import { AlertBanner } from "@/components/ui/AlertBanner"
 import { StarRatingInput } from "@/components/ui/StarRatingInput"
 import { PlaythroughAcquisitionFields } from "@/components/game/PlaythroughAcquisitionFields"
+import { CompanionInput } from "@/components/game/CompanionInput"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { cn } from "@/components/ui/GlassPanel"
 
@@ -42,6 +43,7 @@ interface AddToLibraryModalProps {
   releaseYear: number | null
   mode: "add" | "new-playthrough"
   customPlatforms: string[]
+  companionSuggestions: string[]
   stores: StoreOption[]
   plans: PlanOption[]
 }
@@ -54,6 +56,7 @@ export function AddToLibraryModal({
   releaseYear,
   mode,
   customPlatforms,
+  companionSuggestions,
   stores,
   plans,
 }: AddToLibraryModalProps) {
@@ -63,6 +66,7 @@ export function AddToLibraryModal({
   const [status, setStatus] = useState<LibraryStatusKey>("PLAYING")
   const [selectedRating, setSelectedRating] = useState<number>(0)
   const [reviewText, setReviewText] = useState("")
+  const [companions, setCompanions] = useState<string[]>([])
   const [showPricing, setShowPricing] = useState(false)
   const [acquisitionMode, setAcquisitionMode] = useState<"price" | "plan">("price")
   const [error, setError] = useState<string | null>(null)
@@ -79,6 +83,7 @@ export function AddToLibraryModal({
     setStatus("PLAYING")
     setSelectedRating(0)
     setReviewText("")
+    setCompanions([])
     setShowPricing(false)
     setAcquisitionMode("price")
     setError(null)
@@ -141,6 +146,7 @@ export function AddToLibraryModal({
           saleDate: !isWishlist && !isPlan ? saleDate || undefined : undefined,
           includedInPlan: isPlan,
           planId: isPlan ? planId || undefined : undefined,
+          companions: isWishlist ? undefined : companions,
         })
 
         if (res.success) {
@@ -231,6 +237,13 @@ export function AddToLibraryModal({
                 disabled={isPending}
               />
             </div>
+
+            <CompanionInput
+              value={companions}
+              suggestions={companionSuggestions}
+              onChange={setCompanions}
+              disabled={isPending}
+            />
 
             <div className="flex flex-col gap-1.5">
               <FieldLabel>{t("game_rating_title")}</FieldLabel>

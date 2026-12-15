@@ -413,6 +413,8 @@ export const ModelName = {
   Store: 'Store',
   Plan: 'Plan',
   PushSubscription: 'PushSubscription',
+  Companion: 'Companion',
+  PlaythroughCompanion: 'PlaythroughCompanion',
   LibraryImage: 'LibraryImage'
 } as const
 
@@ -429,7 +431,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "follow" | "game" | "libraryEntry" | "playthrough" | "playthroughJournalEntry" | "journalEntry" | "journalImage" | "list" | "listItem" | "customPlatform" | "gameCanvas" | "canvasImage" | "store" | "plan" | "pushSubscription" | "libraryImage"
+    modelProps: "user" | "follow" | "game" | "libraryEntry" | "playthrough" | "playthroughJournalEntry" | "journalEntry" | "journalImage" | "list" | "listItem" | "customPlatform" | "gameCanvas" | "canvasImage" | "store" | "plan" | "pushSubscription" | "companion" | "playthroughCompanion" | "libraryImage"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1617,6 +1619,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    Companion: {
+      payload: Prisma.$CompanionPayload<ExtArgs>
+      fields: Prisma.CompanionFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.CompanionFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CompanionPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.CompanionFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CompanionPayload>
+        }
+        findFirst: {
+          args: Prisma.CompanionFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CompanionPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.CompanionFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CompanionPayload>
+        }
+        findMany: {
+          args: Prisma.CompanionFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CompanionPayload>[]
+        }
+        create: {
+          args: Prisma.CompanionCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CompanionPayload>
+        }
+        createMany: {
+          args: Prisma.CompanionCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.CompanionCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CompanionPayload>[]
+        }
+        delete: {
+          args: Prisma.CompanionDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CompanionPayload>
+        }
+        update: {
+          args: Prisma.CompanionUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CompanionPayload>
+        }
+        deleteMany: {
+          args: Prisma.CompanionDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.CompanionUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.CompanionUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CompanionPayload>[]
+        }
+        upsert: {
+          args: Prisma.CompanionUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CompanionPayload>
+        }
+        aggregate: {
+          args: Prisma.CompanionAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateCompanion>
+        }
+        groupBy: {
+          args: Prisma.CompanionGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.CompanionGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.CompanionCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.CompanionCountAggregateOutputType> | number
+        }
+      }
+    }
+    PlaythroughCompanion: {
+      payload: Prisma.$PlaythroughCompanionPayload<ExtArgs>
+      fields: Prisma.PlaythroughCompanionFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.PlaythroughCompanionFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlaythroughCompanionPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.PlaythroughCompanionFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlaythroughCompanionPayload>
+        }
+        findFirst: {
+          args: Prisma.PlaythroughCompanionFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlaythroughCompanionPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.PlaythroughCompanionFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlaythroughCompanionPayload>
+        }
+        findMany: {
+          args: Prisma.PlaythroughCompanionFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlaythroughCompanionPayload>[]
+        }
+        create: {
+          args: Prisma.PlaythroughCompanionCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlaythroughCompanionPayload>
+        }
+        createMany: {
+          args: Prisma.PlaythroughCompanionCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.PlaythroughCompanionCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlaythroughCompanionPayload>[]
+        }
+        delete: {
+          args: Prisma.PlaythroughCompanionDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlaythroughCompanionPayload>
+        }
+        update: {
+          args: Prisma.PlaythroughCompanionUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlaythroughCompanionPayload>
+        }
+        deleteMany: {
+          args: Prisma.PlaythroughCompanionDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.PlaythroughCompanionUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.PlaythroughCompanionUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlaythroughCompanionPayload>[]
+        }
+        upsert: {
+          args: Prisma.PlaythroughCompanionUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$PlaythroughCompanionPayload>
+        }
+        aggregate: {
+          args: Prisma.PlaythroughCompanionAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregatePlaythroughCompanion>
+        }
+        groupBy: {
+          args: Prisma.PlaythroughCompanionGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PlaythroughCompanionGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.PlaythroughCompanionCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.PlaythroughCompanionCountAggregateOutputType> | number
+        }
+      }
+    }
     LibraryImage: {
       payload: Prisma.$LibraryImagePayload<ExtArgs>
       fields: Prisma.LibraryImageFieldRefs
@@ -1957,6 +2107,26 @@ export const PushSubscriptionScalarFieldEnum = {
 } as const
 
 export type PushSubscriptionScalarFieldEnum = (typeof PushSubscriptionScalarFieldEnum)[keyof typeof PushSubscriptionScalarFieldEnum]
+
+
+export const CompanionScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  name: 'name',
+  normalizedName: 'normalizedName',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type CompanionScalarFieldEnum = (typeof CompanionScalarFieldEnum)[keyof typeof CompanionScalarFieldEnum]
+
+
+export const PlaythroughCompanionScalarFieldEnum = {
+  playthroughId: 'playthroughId',
+  companionId: 'companionId'
+} as const
+
+export type PlaythroughCompanionScalarFieldEnum = (typeof PlaythroughCompanionScalarFieldEnum)[keyof typeof PlaythroughCompanionScalarFieldEnum]
 
 
 export const LibraryImageScalarFieldEnum = {
@@ -2314,6 +2484,8 @@ export type GlobalOmitConfig = {
   store?: Prisma.StoreOmit
   plan?: Prisma.PlanOmit
   pushSubscription?: Prisma.PushSubscriptionOmit
+  companion?: Prisma.CompanionOmit
+  playthroughCompanion?: Prisma.PlaythroughCompanionOmit
   libraryImage?: Prisma.LibraryImageOmit
 }
 

@@ -63,9 +63,10 @@ model User {
   followers Follow[] @relation("following")
   following Follow[] @relation("follower")
 
-  libraryEntries LibraryEntry[]
-  lists          List[]
-  customPlatforms CustomPlatform[]
+  libraryEntries    LibraryEntry[]
+  lists             List[]
+  customPlatforms   CustomPlatform[]
+  companions        Companion[]
   stores            Store[]
   plans             Plan[]
   pushSubscriptions PushSubscription[]
@@ -174,6 +175,7 @@ model Playthrough {
   plan           Plan?   @relation(fields: [planId], references: [id], onDelete: SetNull)
 
   journalEntries PlaythroughJournalEntry[]
+  companions     PlaythroughCompanion[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -336,6 +338,30 @@ model PushSubscription {
   updatedAt DateTime @updatedAt
 
   @@index([userId])
+}
+
+model Companion {
+  id             String   @id @default(uuid())
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name           String
+  normalizedName String
+  playthroughs   PlaythroughCompanion[]
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([userId, normalizedName])
+  @@index([userId, name])
+}
+
+model PlaythroughCompanion {
+  playthroughId String
+  playthrough   Playthrough @relation(fields: [playthroughId], references: [id], onDelete: Cascade)
+  companionId   String
+  companion     Companion   @relation(fields: [companionId], references: [id], onDelete: Cascade)
+
+  @@id([playthroughId, companionId])
+  @@index([companionId])
 }
 
 model LibraryImage {

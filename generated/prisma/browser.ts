@@ -98,6 +98,16 @@ export type Plan = Prisma.PlanModel
  */
 export type PushSubscription = Prisma.PushSubscriptionModel
 /**
+ * Model Companion
+ * 
+ */
+export type Companion = Prisma.CompanionModel
+/**
+ * Model PlaythroughCompanion
+ * 
+ */
+export type PlaythroughCompanion = Prisma.PlaythroughCompanionModel
+/**
  * Model LibraryImage
  * 
  */

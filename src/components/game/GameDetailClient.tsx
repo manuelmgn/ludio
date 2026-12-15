@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { ArrowLeft, ChevronLeft, ChevronRight, Heart, MoreHorizontal, Plus, Star } from "lucide-react"
+import { ArrowLeft, ChevronLeft, ChevronRight, Heart, MoreHorizontal, Plus, Star, Users } from "lucide-react"
 import { useLanguage } from "@/contexts/LanguageContext"
 import type { OwnershipStatus } from "@generated/prisma/enums"
 import {
@@ -60,6 +60,7 @@ interface GameDetailClientProps {
   officialImages: GalleryImageItem[]
   userImages: GalleryImageItem[]
   customPlatforms: string[]
+  companionSuggestions: string[]
   stores: StoreOption[]
   plans: PlanOption[]
   initialPlaythroughId: string | null
@@ -79,6 +80,7 @@ export function GameDetailClient({
   officialImages,
   userImages,
   customPlatforms,
+  companionSuggestions,
   stores,
   plans,
   initialPlaythroughId,
@@ -400,6 +402,23 @@ export function GameDetailClient({
                             </p>
                           )}
 
+                          {pt.companions.length > 0 && (
+                            <div
+                              className="flex flex-wrap items-center gap-1"
+                              aria-label={t("playthrough_company_label")}
+                            >
+                              <Users className="w-3 h-3 text-label-tertiary shrink-0 mr-0.5" aria-hidden="true" />
+                              {pt.companions.map((name) => (
+                                <span
+                                  key={name.toLowerCase()}
+                                  className="rounded-md bg-fill-tertiary px-1.5 py-0.5 text-[10px] font-medium text-muted"
+                                >
+                                  {name}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+
                           {pt.review && (
                             <p className="text-xs text-muted italic line-clamp-2">
                               &ldquo;{pt.review}&rdquo;
@@ -543,6 +562,7 @@ export function GameDetailClient({
         releaseYear={game.releaseYear}
         mode={inLibrary ? "new-playthrough" : "add"}
         customPlatforms={customPlatforms}
+        companionSuggestions={companionSuggestions}
         stores={stores}
         plans={plans}
       />
@@ -557,6 +577,7 @@ export function GameDetailClient({
           gameTitle={game.title}
           playthrough={selectedPlaythrough}
           customPlatforms={customPlatforms}
+          companionSuggestions={companionSuggestions}
           stores={stores}
           plans={plans}
         />

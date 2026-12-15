@@ -235,6 +235,7 @@ export type UserWhereInput = {
   libraryEntries?: Prisma.LibraryEntryListRelationFilter
   lists?: Prisma.ListListRelationFilter
   customPlatforms?: Prisma.CustomPlatformListRelationFilter
+  companions?: Prisma.CompanionListRelationFilter
   stores?: Prisma.StoreListRelationFilter
   plans?: Prisma.PlanListRelationFilter
   pushSubscriptions?: Prisma.PushSubscriptionListRelationFilter
@@ -257,6 +258,7 @@ export type UserOrderByWithRelationInput = {
   libraryEntries?: Prisma.LibraryEntryOrderByRelationAggregateInput
   lists?: Prisma.ListOrderByRelationAggregateInput
   customPlatforms?: Prisma.CustomPlatformOrderByRelationAggregateInput
+  companions?: Prisma.CompanionOrderByRelationAggregateInput
   stores?: Prisma.StoreOrderByRelationAggregateInput
   plans?: Prisma.PlanOrderByRelationAggregateInput
   pushSubscriptions?: Prisma.PushSubscriptionOrderByRelationAggregateInput
@@ -282,6 +284,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   libraryEntries?: Prisma.LibraryEntryListRelationFilter
   lists?: Prisma.ListListRelationFilter
   customPlatforms?: Prisma.CustomPlatformListRelationFilter
+  companions?: Prisma.CompanionListRelationFilter
   stores?: Prisma.StoreListRelationFilter
   plans?: Prisma.PlanListRelationFilter
   pushSubscriptions?: Prisma.PushSubscriptionListRelationFilter
@@ -338,6 +341,7 @@ export type UserCreateInput = {
   libraryEntries?: Prisma.LibraryEntryCreateNestedManyWithoutUserInput
   lists?: Prisma.ListCreateNestedManyWithoutUserInput
   customPlatforms?: Prisma.CustomPlatformCreateNestedManyWithoutUserInput
+  companions?: Prisma.CompanionCreateNestedManyWithoutUserInput
   stores?: Prisma.StoreCreateNestedManyWithoutUserInput
   plans?: Prisma.PlanCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
@@ -360,6 +364,7 @@ export type UserUncheckedCreateInput = {
   libraryEntries?: Prisma.LibraryEntryUncheckedCreateNestedManyWithoutUserInput
   lists?: Prisma.ListUncheckedCreateNestedManyWithoutUserInput
   customPlatforms?: Prisma.CustomPlatformUncheckedCreateNestedManyWithoutUserInput
+  companions?: Prisma.CompanionUncheckedCreateNestedManyWithoutUserInput
   stores?: Prisma.StoreUncheckedCreateNestedManyWithoutUserInput
   plans?: Prisma.PlanUncheckedCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
@@ -382,6 +387,7 @@ export type UserUpdateInput = {
   libraryEntries?: Prisma.LibraryEntryUpdateManyWithoutUserNestedInput
   lists?: Prisma.ListUpdateManyWithoutUserNestedInput
   customPlatforms?: Prisma.CustomPlatformUpdateManyWithoutUserNestedInput
+  companions?: Prisma.CompanionUpdateManyWithoutUserNestedInput
   stores?: Prisma.StoreUpdateManyWithoutUserNestedInput
   plans?: Prisma.PlanUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
@@ -404,6 +410,7 @@ export type UserUncheckedUpdateInput = {
   libraryEntries?: Prisma.LibraryEntryUncheckedUpdateManyWithoutUserNestedInput
   lists?: Prisma.ListUncheckedUpdateManyWithoutUserNestedInput
   customPlatforms?: Prisma.CustomPlatformUncheckedUpdateManyWithoutUserNestedInput
+  companions?: Prisma.CompanionUncheckedUpdateManyWithoutUserNestedInput
   stores?: Prisma.StoreUncheckedUpdateManyWithoutUserNestedInput
   plans?: Prisma.PlanUncheckedUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
@@ -639,6 +646,20 @@ export type UserUpdateOneRequiredWithoutPushSubscriptionsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutPushSubscriptionsInput, Prisma.UserUpdateWithoutPushSubscriptionsInput>, Prisma.UserUncheckedUpdateWithoutPushSubscriptionsInput>
 }
 
+export type UserCreateNestedOneWithoutCompanionsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutCompanionsInput, Prisma.UserUncheckedCreateWithoutCompanionsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutCompanionsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutCompanionsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutCompanionsInput, Prisma.UserUncheckedCreateWithoutCompanionsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutCompanionsInput
+  upsert?: Prisma.UserUpsertWithoutCompanionsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutCompanionsInput, Prisma.UserUpdateWithoutCompanionsInput>, Prisma.UserUncheckedUpdateWithoutCompanionsInput>
+}
+
 export type UserCreateWithoutFollowingInput = {
   id?: string
   email: string
@@ -655,6 +676,7 @@ export type UserCreateWithoutFollowingInput = {
   libraryEntries?: Prisma.LibraryEntryCreateNestedManyWithoutUserInput
   lists?: Prisma.ListCreateNestedManyWithoutUserInput
   customPlatforms?: Prisma.CustomPlatformCreateNestedManyWithoutUserInput
+  companions?: Prisma.CompanionCreateNestedManyWithoutUserInput
   stores?: Prisma.StoreCreateNestedManyWithoutUserInput
   plans?: Prisma.PlanCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
@@ -676,6 +698,7 @@ export type UserUncheckedCreateWithoutFollowingInput = {
   libraryEntries?: Prisma.LibraryEntryUncheckedCreateNestedManyWithoutUserInput
   lists?: Prisma.ListUncheckedCreateNestedManyWithoutUserInput
   customPlatforms?: Prisma.CustomPlatformUncheckedCreateNestedManyWithoutUserInput
+  companions?: Prisma.CompanionUncheckedCreateNestedManyWithoutUserInput
   stores?: Prisma.StoreUncheckedCreateNestedManyWithoutUserInput
   plans?: Prisma.PlanUncheckedCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
@@ -702,6 +725,7 @@ export type UserCreateWithoutFollowersInput = {
   libraryEntries?: Prisma.LibraryEntryCreateNestedManyWithoutUserInput
   lists?: Prisma.ListCreateNestedManyWithoutUserInput
   customPlatforms?: Prisma.CustomPlatformCreateNestedManyWithoutUserInput
+  companions?: Prisma.CompanionCreateNestedManyWithoutUserInput
   stores?: Prisma.StoreCreateNestedManyWithoutUserInput
   plans?: Prisma.PlanCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
@@ -723,6 +747,7 @@ export type UserUncheckedCreateWithoutFollowersInput = {
   libraryEntries?: Prisma.LibraryEntryUncheckedCreateNestedManyWithoutUserInput
   lists?: Prisma.ListUncheckedCreateNestedManyWithoutUserInput
   customPlatforms?: Prisma.CustomPlatformUncheckedCreateNestedManyWithoutUserInput
+  companions?: Prisma.CompanionUncheckedCreateNestedManyWithoutUserInput
   stores?: Prisma.StoreUncheckedCreateNestedManyWithoutUserInput
   plans?: Prisma.PlanUncheckedCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
@@ -760,6 +785,7 @@ export type UserUpdateWithoutFollowingInput = {
   libraryEntries?: Prisma.LibraryEntryUpdateManyWithoutUserNestedInput
   lists?: Prisma.ListUpdateManyWithoutUserNestedInput
   customPlatforms?: Prisma.CustomPlatformUpdateManyWithoutUserNestedInput
+  companions?: Prisma.CompanionUpdateManyWithoutUserNestedInput
   stores?: Prisma.StoreUpdateManyWithoutUserNestedInput
   plans?: Prisma.PlanUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
@@ -781,6 +807,7 @@ export type UserUncheckedUpdateWithoutFollowingInput = {
   libraryEntries?: Prisma.LibraryEntryUncheckedUpdateManyWithoutUserNestedInput
   lists?: Prisma.ListUncheckedUpdateManyWithoutUserNestedInput
   customPlatforms?: Prisma.CustomPlatformUncheckedUpdateManyWithoutUserNestedInput
+  companions?: Prisma.CompanionUncheckedUpdateManyWithoutUserNestedInput
   stores?: Prisma.StoreUncheckedUpdateManyWithoutUserNestedInput
   plans?: Prisma.PlanUncheckedUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
@@ -813,6 +840,7 @@ export type UserUpdateWithoutFollowersInput = {
   libraryEntries?: Prisma.LibraryEntryUpdateManyWithoutUserNestedInput
   lists?: Prisma.ListUpdateManyWithoutUserNestedInput
   customPlatforms?: Prisma.CustomPlatformUpdateManyWithoutUserNestedInput
+  companions?: Prisma.CompanionUpdateManyWithoutUserNestedInput
   stores?: Prisma.StoreUpdateManyWithoutUserNestedInput
   plans?: Prisma.PlanUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
@@ -834,6 +862,7 @@ export type UserUncheckedUpdateWithoutFollowersInput = {
   libraryEntries?: Prisma.LibraryEntryUncheckedUpdateManyWithoutUserNestedInput
   lists?: Prisma.ListUncheckedUpdateManyWithoutUserNestedInput
   customPlatforms?: Prisma.CustomPlatformUncheckedUpdateManyWithoutUserNestedInput
+  companions?: Prisma.CompanionUncheckedUpdateManyWithoutUserNestedInput
   stores?: Prisma.StoreUncheckedUpdateManyWithoutUserNestedInput
   plans?: Prisma.PlanUncheckedUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
@@ -855,6 +884,7 @@ export type UserCreateWithoutLibraryEntriesInput = {
   following?: Prisma.FollowCreateNestedManyWithoutFollowerInput
   lists?: Prisma.ListCreateNestedManyWithoutUserInput
   customPlatforms?: Prisma.CustomPlatformCreateNestedManyWithoutUserInput
+  companions?: Prisma.CompanionCreateNestedManyWithoutUserInput
   stores?: Prisma.StoreCreateNestedManyWithoutUserInput
   plans?: Prisma.PlanCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
@@ -876,6 +906,7 @@ export type UserUncheckedCreateWithoutLibraryEntriesInput = {
   following?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
   lists?: Prisma.ListUncheckedCreateNestedManyWithoutUserInput
   customPlatforms?: Prisma.CustomPlatformUncheckedCreateNestedManyWithoutUserInput
+  companions?: Prisma.CompanionUncheckedCreateNestedManyWithoutUserInput
   stores?: Prisma.StoreUncheckedCreateNestedManyWithoutUserInput
   plans?: Prisma.PlanUncheckedCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
@@ -913,6 +944,7 @@ export type UserUpdateWithoutLibraryEntriesInput = {
   following?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
   lists?: Prisma.ListUpdateManyWithoutUserNestedInput
   customPlatforms?: Prisma.CustomPlatformUpdateManyWithoutUserNestedInput
+  companions?: Prisma.CompanionUpdateManyWithoutUserNestedInput
   stores?: Prisma.StoreUpdateManyWithoutUserNestedInput
   plans?: Prisma.PlanUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
@@ -934,6 +966,7 @@ export type UserUncheckedUpdateWithoutLibraryEntriesInput = {
   following?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
   lists?: Prisma.ListUncheckedUpdateManyWithoutUserNestedInput
   customPlatforms?: Prisma.CustomPlatformUncheckedUpdateManyWithoutUserNestedInput
+  companions?: Prisma.CompanionUncheckedUpdateManyWithoutUserNestedInput
   stores?: Prisma.StoreUncheckedUpdateManyWithoutUserNestedInput
   plans?: Prisma.PlanUncheckedUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
@@ -955,6 +988,7 @@ export type UserCreateWithoutListsInput = {
   following?: Prisma.FollowCreateNestedManyWithoutFollowerInput
   libraryEntries?: Prisma.LibraryEntryCreateNestedManyWithoutUserInput
   customPlatforms?: Prisma.CustomPlatformCreateNestedManyWithoutUserInput
+  companions?: Prisma.CompanionCreateNestedManyWithoutUserInput
   stores?: Prisma.StoreCreateNestedManyWithoutUserInput
   plans?: Prisma.PlanCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
@@ -976,6 +1010,7 @@ export type UserUncheckedCreateWithoutListsInput = {
   following?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
   libraryEntries?: Prisma.LibraryEntryUncheckedCreateNestedManyWithoutUserInput
   customPlatforms?: Prisma.CustomPlatformUncheckedCreateNestedManyWithoutUserInput
+  companions?: Prisma.CompanionUncheckedCreateNestedManyWithoutUserInput
   stores?: Prisma.StoreUncheckedCreateNestedManyWithoutUserInput
   plans?: Prisma.PlanUncheckedCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
@@ -1013,6 +1048,7 @@ export type UserUpdateWithoutListsInput = {
   following?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
   libraryEntries?: Prisma.LibraryEntryUpdateManyWithoutUserNestedInput
   customPlatforms?: Prisma.CustomPlatformUpdateManyWithoutUserNestedInput
+  companions?: Prisma.CompanionUpdateManyWithoutUserNestedInput
   stores?: Prisma.StoreUpdateManyWithoutUserNestedInput
   plans?: Prisma.PlanUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
@@ -1034,6 +1070,7 @@ export type UserUncheckedUpdateWithoutListsInput = {
   following?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
   libraryEntries?: Prisma.LibraryEntryUncheckedUpdateManyWithoutUserNestedInput
   customPlatforms?: Prisma.CustomPlatformUncheckedUpdateManyWithoutUserNestedInput
+  companions?: Prisma.CompanionUncheckedUpdateManyWithoutUserNestedInput
   stores?: Prisma.StoreUncheckedUpdateManyWithoutUserNestedInput
   plans?: Prisma.PlanUncheckedUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
@@ -1055,6 +1092,7 @@ export type UserCreateWithoutCustomPlatformsInput = {
   following?: Prisma.FollowCreateNestedManyWithoutFollowerInput
   libraryEntries?: Prisma.LibraryEntryCreateNestedManyWithoutUserInput
   lists?: Prisma.ListCreateNestedManyWithoutUserInput
+  companions?: Prisma.CompanionCreateNestedManyWithoutUserInput
   stores?: Prisma.StoreCreateNestedManyWithoutUserInput
   plans?: Prisma.PlanCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
@@ -1076,6 +1114,7 @@ export type UserUncheckedCreateWithoutCustomPlatformsInput = {
   following?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
   libraryEntries?: Prisma.LibraryEntryUncheckedCreateNestedManyWithoutUserInput
   lists?: Prisma.ListUncheckedCreateNestedManyWithoutUserInput
+  companions?: Prisma.CompanionUncheckedCreateNestedManyWithoutUserInput
   stores?: Prisma.StoreUncheckedCreateNestedManyWithoutUserInput
   plans?: Prisma.PlanUncheckedCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
@@ -1113,6 +1152,7 @@ export type UserUpdateWithoutCustomPlatformsInput = {
   following?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
   libraryEntries?: Prisma.LibraryEntryUpdateManyWithoutUserNestedInput
   lists?: Prisma.ListUpdateManyWithoutUserNestedInput
+  companions?: Prisma.CompanionUpdateManyWithoutUserNestedInput
   stores?: Prisma.StoreUpdateManyWithoutUserNestedInput
   plans?: Prisma.PlanUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
@@ -1134,6 +1174,7 @@ export type UserUncheckedUpdateWithoutCustomPlatformsInput = {
   following?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
   libraryEntries?: Prisma.LibraryEntryUncheckedUpdateManyWithoutUserNestedInput
   lists?: Prisma.ListUncheckedUpdateManyWithoutUserNestedInput
+  companions?: Prisma.CompanionUncheckedUpdateManyWithoutUserNestedInput
   stores?: Prisma.StoreUncheckedUpdateManyWithoutUserNestedInput
   plans?: Prisma.PlanUncheckedUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
@@ -1156,6 +1197,7 @@ export type UserCreateWithoutStoresInput = {
   libraryEntries?: Prisma.LibraryEntryCreateNestedManyWithoutUserInput
   lists?: Prisma.ListCreateNestedManyWithoutUserInput
   customPlatforms?: Prisma.CustomPlatformCreateNestedManyWithoutUserInput
+  companions?: Prisma.CompanionCreateNestedManyWithoutUserInput
   plans?: Prisma.PlanCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
 }
@@ -1177,6 +1219,7 @@ export type UserUncheckedCreateWithoutStoresInput = {
   libraryEntries?: Prisma.LibraryEntryUncheckedCreateNestedManyWithoutUserInput
   lists?: Prisma.ListUncheckedCreateNestedManyWithoutUserInput
   customPlatforms?: Prisma.CustomPlatformUncheckedCreateNestedManyWithoutUserInput
+  companions?: Prisma.CompanionUncheckedCreateNestedManyWithoutUserInput
   plans?: Prisma.PlanUncheckedCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
 }
@@ -1214,6 +1257,7 @@ export type UserUpdateWithoutStoresInput = {
   libraryEntries?: Prisma.LibraryEntryUpdateManyWithoutUserNestedInput
   lists?: Prisma.ListUpdateManyWithoutUserNestedInput
   customPlatforms?: Prisma.CustomPlatformUpdateManyWithoutUserNestedInput
+  companions?: Prisma.CompanionUpdateManyWithoutUserNestedInput
   plans?: Prisma.PlanUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
 }
@@ -1235,6 +1279,7 @@ export type UserUncheckedUpdateWithoutStoresInput = {
   libraryEntries?: Prisma.LibraryEntryUncheckedUpdateManyWithoutUserNestedInput
   lists?: Prisma.ListUncheckedUpdateManyWithoutUserNestedInput
   customPlatforms?: Prisma.CustomPlatformUncheckedUpdateManyWithoutUserNestedInput
+  companions?: Prisma.CompanionUncheckedUpdateManyWithoutUserNestedInput
   plans?: Prisma.PlanUncheckedUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -1256,6 +1301,7 @@ export type UserCreateWithoutPlansInput = {
   libraryEntries?: Prisma.LibraryEntryCreateNestedManyWithoutUserInput
   lists?: Prisma.ListCreateNestedManyWithoutUserInput
   customPlatforms?: Prisma.CustomPlatformCreateNestedManyWithoutUserInput
+  companions?: Prisma.CompanionCreateNestedManyWithoutUserInput
   stores?: Prisma.StoreCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
 }
@@ -1277,6 +1323,7 @@ export type UserUncheckedCreateWithoutPlansInput = {
   libraryEntries?: Prisma.LibraryEntryUncheckedCreateNestedManyWithoutUserInput
   lists?: Prisma.ListUncheckedCreateNestedManyWithoutUserInput
   customPlatforms?: Prisma.CustomPlatformUncheckedCreateNestedManyWithoutUserInput
+  companions?: Prisma.CompanionUncheckedCreateNestedManyWithoutUserInput
   stores?: Prisma.StoreUncheckedCreateNestedManyWithoutUserInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
 }
@@ -1314,6 +1361,7 @@ export type UserUpdateWithoutPlansInput = {
   libraryEntries?: Prisma.LibraryEntryUpdateManyWithoutUserNestedInput
   lists?: Prisma.ListUpdateManyWithoutUserNestedInput
   customPlatforms?: Prisma.CustomPlatformUpdateManyWithoutUserNestedInput
+  companions?: Prisma.CompanionUpdateManyWithoutUserNestedInput
   stores?: Prisma.StoreUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
 }
@@ -1335,6 +1383,7 @@ export type UserUncheckedUpdateWithoutPlansInput = {
   libraryEntries?: Prisma.LibraryEntryUncheckedUpdateManyWithoutUserNestedInput
   lists?: Prisma.ListUncheckedUpdateManyWithoutUserNestedInput
   customPlatforms?: Prisma.CustomPlatformUncheckedUpdateManyWithoutUserNestedInput
+  companions?: Prisma.CompanionUncheckedUpdateManyWithoutUserNestedInput
   stores?: Prisma.StoreUncheckedUpdateManyWithoutUserNestedInput
   pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
 }
@@ -1356,6 +1405,7 @@ export type UserCreateWithoutPushSubscriptionsInput = {
   libraryEntries?: Prisma.LibraryEntryCreateNestedManyWithoutUserInput
   lists?: Prisma.ListCreateNestedManyWithoutUserInput
   customPlatforms?: Prisma.CustomPlatformCreateNestedManyWithoutUserInput
+  companions?: Prisma.CompanionCreateNestedManyWithoutUserInput
   stores?: Prisma.StoreCreateNestedManyWithoutUserInput
   plans?: Prisma.PlanCreateNestedManyWithoutUserInput
 }
@@ -1377,6 +1427,7 @@ export type UserUncheckedCreateWithoutPushSubscriptionsInput = {
   libraryEntries?: Prisma.LibraryEntryUncheckedCreateNestedManyWithoutUserInput
   lists?: Prisma.ListUncheckedCreateNestedManyWithoutUserInput
   customPlatforms?: Prisma.CustomPlatformUncheckedCreateNestedManyWithoutUserInput
+  companions?: Prisma.CompanionUncheckedCreateNestedManyWithoutUserInput
   stores?: Prisma.StoreUncheckedCreateNestedManyWithoutUserInput
   plans?: Prisma.PlanUncheckedCreateNestedManyWithoutUserInput
 }
@@ -1414,6 +1465,7 @@ export type UserUpdateWithoutPushSubscriptionsInput = {
   libraryEntries?: Prisma.LibraryEntryUpdateManyWithoutUserNestedInput
   lists?: Prisma.ListUpdateManyWithoutUserNestedInput
   customPlatforms?: Prisma.CustomPlatformUpdateManyWithoutUserNestedInput
+  companions?: Prisma.CompanionUpdateManyWithoutUserNestedInput
   stores?: Prisma.StoreUpdateManyWithoutUserNestedInput
   plans?: Prisma.PlanUpdateManyWithoutUserNestedInput
 }
@@ -1435,8 +1487,113 @@ export type UserUncheckedUpdateWithoutPushSubscriptionsInput = {
   libraryEntries?: Prisma.LibraryEntryUncheckedUpdateManyWithoutUserNestedInput
   lists?: Prisma.ListUncheckedUpdateManyWithoutUserNestedInput
   customPlatforms?: Prisma.CustomPlatformUncheckedUpdateManyWithoutUserNestedInput
+  companions?: Prisma.CompanionUncheckedUpdateManyWithoutUserNestedInput
   stores?: Prisma.StoreUncheckedUpdateManyWithoutUserNestedInput
   plans?: Prisma.PlanUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutCompanionsInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  username: string
+  displayName?: string | null
+  avatarUrl?: string | null
+  bio?: string | null
+  theme?: $Enums.Theme
+  language?: $Enums.Language
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  followers?: Prisma.FollowCreateNestedManyWithoutFollowingInput
+  following?: Prisma.FollowCreateNestedManyWithoutFollowerInput
+  libraryEntries?: Prisma.LibraryEntryCreateNestedManyWithoutUserInput
+  lists?: Prisma.ListCreateNestedManyWithoutUserInput
+  customPlatforms?: Prisma.CustomPlatformCreateNestedManyWithoutUserInput
+  stores?: Prisma.StoreCreateNestedManyWithoutUserInput
+  plans?: Prisma.PlanCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutCompanionsInput = {
+  id?: string
+  email: string
+  passwordHash: string
+  username: string
+  displayName?: string | null
+  avatarUrl?: string | null
+  bio?: string | null
+  theme?: $Enums.Theme
+  language?: $Enums.Language
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  followers?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowingInput
+  following?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
+  libraryEntries?: Prisma.LibraryEntryUncheckedCreateNestedManyWithoutUserInput
+  lists?: Prisma.ListUncheckedCreateNestedManyWithoutUserInput
+  customPlatforms?: Prisma.CustomPlatformUncheckedCreateNestedManyWithoutUserInput
+  stores?: Prisma.StoreUncheckedCreateNestedManyWithoutUserInput
+  plans?: Prisma.PlanUncheckedCreateNestedManyWithoutUserInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutCompanionsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutCompanionsInput, Prisma.UserUncheckedCreateWithoutCompanionsInput>
+}
+
+export type UserUpsertWithoutCompanionsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutCompanionsInput, Prisma.UserUncheckedUpdateWithoutCompanionsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutCompanionsInput, Prisma.UserUncheckedCreateWithoutCompanionsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutCompanionsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutCompanionsInput, Prisma.UserUncheckedUpdateWithoutCompanionsInput>
+}
+
+export type UserUpdateWithoutCompanionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  username?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
+  language?: Prisma.EnumLanguageFieldUpdateOperationsInput | $Enums.Language
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  followers?: Prisma.FollowUpdateManyWithoutFollowingNestedInput
+  following?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
+  libraryEntries?: Prisma.LibraryEntryUpdateManyWithoutUserNestedInput
+  lists?: Prisma.ListUpdateManyWithoutUserNestedInput
+  customPlatforms?: Prisma.CustomPlatformUpdateManyWithoutUserNestedInput
+  stores?: Prisma.StoreUpdateManyWithoutUserNestedInput
+  plans?: Prisma.PlanUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutCompanionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
+  username?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
+  language?: Prisma.EnumLanguageFieldUpdateOperationsInput | $Enums.Language
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  followers?: Prisma.FollowUncheckedUpdateManyWithoutFollowingNestedInput
+  following?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
+  libraryEntries?: Prisma.LibraryEntryUncheckedUpdateManyWithoutUserNestedInput
+  lists?: Prisma.ListUncheckedUpdateManyWithoutUserNestedInput
+  customPlatforms?: Prisma.CustomPlatformUncheckedUpdateManyWithoutUserNestedInput
+  stores?: Prisma.StoreUncheckedUpdateManyWithoutUserNestedInput
+  plans?: Prisma.PlanUncheckedUpdateManyWithoutUserNestedInput
+  pushSubscriptions?: Prisma.PushSubscriptionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 
@@ -1450,6 +1607,7 @@ export type UserCountOutputType = {
   libraryEntries: number
   lists: number
   customPlatforms: number
+  companions: number
   stores: number
   plans: number
   pushSubscriptions: number
@@ -1461,6 +1619,7 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   libraryEntries?: boolean | UserCountOutputTypeCountLibraryEntriesArgs
   lists?: boolean | UserCountOutputTypeCountListsArgs
   customPlatforms?: boolean | UserCountOutputTypeCountCustomPlatformsArgs
+  companions?: boolean | UserCountOutputTypeCountCompanionsArgs
   stores?: boolean | UserCountOutputTypeCountStoresArgs
   plans?: boolean | UserCountOutputTypeCountPlansArgs
   pushSubscriptions?: boolean | UserCountOutputTypeCountPushSubscriptionsArgs
@@ -1514,6 +1673,13 @@ export type UserCountOutputTypeCountCustomPlatformsArgs<ExtArgs extends runtime.
 /**
  * UserCountOutputType without action
  */
+export type UserCountOutputTypeCountCompanionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.CompanionWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
 export type UserCountOutputTypeCountStoresArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.StoreWhereInput
 }
@@ -1550,6 +1716,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   libraryEntries?: boolean | Prisma.User$libraryEntriesArgs<ExtArgs>
   lists?: boolean | Prisma.User$listsArgs<ExtArgs>
   customPlatforms?: boolean | Prisma.User$customPlatformsArgs<ExtArgs>
+  companions?: boolean | Prisma.User$companionsArgs<ExtArgs>
   stores?: boolean | Prisma.User$storesArgs<ExtArgs>
   plans?: boolean | Prisma.User$plansArgs<ExtArgs>
   pushSubscriptions?: boolean | Prisma.User$pushSubscriptionsArgs<ExtArgs>
@@ -1605,6 +1772,7 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   libraryEntries?: boolean | Prisma.User$libraryEntriesArgs<ExtArgs>
   lists?: boolean | Prisma.User$listsArgs<ExtArgs>
   customPlatforms?: boolean | Prisma.User$customPlatformsArgs<ExtArgs>
+  companions?: boolean | Prisma.User$companionsArgs<ExtArgs>
   stores?: boolean | Prisma.User$storesArgs<ExtArgs>
   plans?: boolean | Prisma.User$plansArgs<ExtArgs>
   pushSubscriptions?: boolean | Prisma.User$pushSubscriptionsArgs<ExtArgs>
@@ -1621,6 +1789,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     libraryEntries: Prisma.$LibraryEntryPayload<ExtArgs>[]
     lists: Prisma.$ListPayload<ExtArgs>[]
     customPlatforms: Prisma.$CustomPlatformPayload<ExtArgs>[]
+    companions: Prisma.$CompanionPayload<ExtArgs>[]
     stores: Prisma.$StorePayload<ExtArgs>[]
     plans: Prisma.$PlanPayload<ExtArgs>[]
     pushSubscriptions: Prisma.$PushSubscriptionPayload<ExtArgs>[]
@@ -2036,6 +2205,7 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   libraryEntries<T extends Prisma.User$libraryEntriesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$libraryEntriesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$LibraryEntryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   lists<T extends Prisma.User$listsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$listsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ListPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   customPlatforms<T extends Prisma.User$customPlatformsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$customPlatformsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CustomPlatformPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  companions<T extends Prisma.User$companionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$companionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CompanionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   stores<T extends Prisma.User$storesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$storesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$StorePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   plans<T extends Prisma.User$plansArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$plansArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PlanPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   pushSubscriptions<T extends Prisma.User$pushSubscriptionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$pushSubscriptionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PushSubscriptionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -2589,6 +2759,30 @@ export type User$customPlatformsArgs<ExtArgs extends runtime.Types.Extensions.In
   take?: number
   skip?: number
   distinct?: Prisma.CustomPlatformScalarFieldEnum | Prisma.CustomPlatformScalarFieldEnum[]
+}
+
+/**
+ * User.companions
+ */
+export type User$companionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Companion
+   */
+  select?: Prisma.CompanionSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Companion
+   */
+  omit?: Prisma.CompanionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.CompanionInclude<ExtArgs> | null
+  where?: Prisma.CompanionWhereInput
+  orderBy?: Prisma.CompanionOrderByWithRelationInput | Prisma.CompanionOrderByWithRelationInput[]
+  cursor?: Prisma.CompanionWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.CompanionScalarFieldEnum | Prisma.CompanionScalarFieldEnum[]
 }
 
 /**

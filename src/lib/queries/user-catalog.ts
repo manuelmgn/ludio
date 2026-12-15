@@ -54,3 +54,12 @@ export const getUserCatalogOptions = cache((userId: string): Promise<UserCatalog
     tags: [userCatalogTag(userId)],
   })()
 )
+
+export const getUserCompanions = cache(async (userId: string): Promise<string[]> => {
+  const companions = await prisma.companion.findMany({
+    where: { userId },
+    select: { name: true },
+    orderBy: [{ playthroughs: { _count: "desc" } }, { name: "asc" }],
+  })
+  return companions.map((companion) => companion.name)
+})

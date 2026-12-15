@@ -5,7 +5,7 @@ import { requireAuthenticatedUser } from "@/lib/auth-user"
 import { getServerI18n } from "@/lib/i18n-server"
 import { syncGameMetadataIfMissing } from "@/lib/api/games"
 import { isGameMetadataStale } from "@/lib/igdb-format"
-import { getUserCatalogOptions } from "@/lib/queries/user-catalog"
+import { getUserCatalogOptions, getUserCompanions } from "@/lib/queries/user-catalog"
 import {
   computeAverageRating,
   getEffectiveStatus,
@@ -43,7 +43,7 @@ export default async function GamePage({ params, searchParams }: GamePageProps) 
     })
   }
 
-  const [synced, libraryEntry, catalog] = await Promise.all([
+  const [synced, libraryEntry, catalog, companionSuggestions] = await Promise.all([
     needsInitialSync ? syncGameMetadataIfMissing(id) : Promise.resolve(null),
     prisma.libraryEntry.findUnique({
       where: { userId_gameId: { userId: user.id, gameId: id } },
@@ -65,6 +65,10 @@ export default async function GamePage({ params, searchParams }: GamePageProps) 
             platform: true,
             startDate: true,
             endDate: true,
+            companions: {
+              select: { companion: { select: { name: true } } },
+              orderBy: { companion: { name: "asc" } },
+            },
             rating: true,
             review: true,
             purchasePrice: true,
@@ -95,6 +99,7 @@ export default async function GamePage({ params, searchParams }: GamePageProps) 
       },
     }),
     getUserCatalogOptions(user.id),
+    getUserCompanions(user.id),
   ])
 
   const game = synced ?? initialGame
@@ -128,6 +133,7 @@ export default async function GamePage({ params, searchParams }: GamePageProps) 
     platform: pt.platform,
     startDate: pt.startDate,
     endDate: pt.endDate,
+    companions: pt.companions.map(({ companion }) => companion.name),
     rating: pt.rating,
     review: pt.review,
     purchasePrice: pt.purchasePrice,
@@ -246,6 +252,7 @@ export default async function GamePage({ params, searchParams }: GamePageProps) 
         officialImages={officialImages}
         userImages={userImages}
         customPlatforms={catalog.customPlatformNames}
+        companionSuggestions={companionSuggestions}
         stores={catalog.stores}
         plans={catalog.plans}
         initialPlaythroughId={initialPlaythroughId}
