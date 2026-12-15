@@ -10,8 +10,13 @@ export function sortByNameAlphabetically<T extends { name: string }>(items: T[])
 
 export const STANDARD_PLATFORMS = sortAlphabetically([
   "Android",
+  "Game Boy Advance",
+  "Game Boy Color",
+  "Game Cube",
   "iOS",
   "Nintendo 3DS",
+  "Nintendo 64",
+  "Nintendo DS",
   "Nintendo Switch",
   "Nintendo Switch 2",
   "PC",
@@ -21,6 +26,7 @@ export const STANDARD_PLATFORMS = sortAlphabetically([
   "PlayStation 5",
   "Retro / Emulador",
   "Steam Deck",
+  "Wii",
   "Xbox One",
   "Xbox Series X/S",
 ])
@@ -212,6 +218,11 @@ export function getShortPlatformName(platform: string): string {
     "Nintendo Switch": "Switch",
     "Nintendo Switch 2": "Switch 2",
     "Nintendo 3DS": "3DS",
+    "Nintendo 64": "N64",
+    "Nintendo DS": "NDS",
+    "Game Boy Color": "GBC",
+    "Game Boy Advance": "GBA",
+    "Game Cube": "Cube",
     "Xbox Series X/S": "Xbox Series",
     "Xbox Series X|S": "Xbox Series",
     "Steam Deck": "Deck",

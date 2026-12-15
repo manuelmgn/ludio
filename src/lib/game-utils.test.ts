@@ -4,6 +4,7 @@ import {
   formatPlaythroughYearRange,
   getShortPlatformName,
   igdbImageSize,
+  STANDARD_PLATFORMS,
   sortAlphabetically,
   sortByNameAlphabetically,
 } from "./game-utils"
@@ -50,11 +51,32 @@ describe("formatPlaythroughDateLabel", () => {
   })
 })
 
+describe("standard platforms", () => {
+  it("includes the requested Nintendo platforms", () => {
+    expect(STANDARD_PLATFORMS).toEqual(
+      expect.arrayContaining([
+        "Nintendo 64",
+        "Game Boy Color",
+        "Game Boy Advance",
+        "Nintendo DS",
+        "Game Cube",
+        "Wii",
+      ])
+    )
+  })
+})
+
 describe("getShortPlatformName", () => {
   it("maps known platforms", () => {
     expect(getShortPlatformName("PlayStation 5")).toBe("PS5")
     expect(getShortPlatformName("Nintendo Switch 2")).toBe("Switch 2")
     expect(getShortPlatformName("Xbox Series X/S")).toBe("Xbox Series")
+    expect(getShortPlatformName("Nintendo 64")).toBe("N64")
+    expect(getShortPlatformName("Game Boy Color")).toBe("GBC")
+    expect(getShortPlatformName("Game Boy Advance")).toBe("GBA")
+    expect(getShortPlatformName("Nintendo DS")).toBe("NDS")
+    expect(getShortPlatformName("Game Cube")).toBe("Cube")
+    expect(getShortPlatformName("Wii")).toBe("Wii")
   })
 
   it("returns the original name for unknown platforms", () => {
