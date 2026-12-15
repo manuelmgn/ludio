@@ -15,7 +15,7 @@ import {
 } from "@/lib/game-utils"
 import { Modal } from "@/components/ui/Modal"
 import { Button } from "@/components/ui/Button"
-import { Input } from "@/components/ui/Input"
+import { DateInput } from "@/components/ui/DateInput"
 import { Select } from "@/components/ui/Select"
 import { FieldLabel } from "@/components/ui/FieldLabel"
 import { AlertBanner } from "@/components/ui/AlertBanner"
@@ -224,16 +224,16 @@ export function AddToLibraryModal({
             </Select>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Input
+              <DateInput
                 label={t("start_date_label")}
                 name="startDate"
-                placeholder="YYYY-MM-DD"
+                allowPartial
                 disabled={isPending}
               />
-              <Input
+              <DateInput
                 label={t("end_date_label")}
                 name="endDate"
-                placeholder="YYYY-MM-DD"
+                allowPartial
                 disabled={isPending}
               />
             </div>

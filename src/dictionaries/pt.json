@@ -496,5 +496,7 @@
   "ownership_borrowed": "Empréstimo",
   "ownership_gifted": "Oferecido",
   "ownership_sold": "Vendido",
-  "filter_all_ownership": "Todas as posses"
+  "filter_all_ownership": "Todas as posses",
+  "date_open_calendar": "Abrir calendário",
+  "date_invalid_format": "Usa o formato dd-mm-yyyy"
 }

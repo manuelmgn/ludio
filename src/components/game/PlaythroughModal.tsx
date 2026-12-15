@@ -28,7 +28,7 @@ import {
 } from "@/lib/actions/journal"
 import { Modal } from "@/components/ui/Modal"
 import { Button } from "@/components/ui/Button"
-import { Input } from "@/components/ui/Input"
+import { DateInput } from "@/components/ui/DateInput"
 import { Select } from "@/components/ui/Select"
 import { FileInput } from "@/components/ui/FileInput"
 import { AlertBanner } from "@/components/ui/AlertBanner"
@@ -459,18 +459,18 @@ export function PlaythroughModal({
         </Select>
 
         <div className="grid grid-cols-2 gap-2.5">
-          <Input
+          <DateInput
             label={t("start_date_label")}
             value={startDate}
-            onChange={(e) => setStartDate(e.target.value)}
-            placeholder="YYYY-MM-DD"
+            onChange={setStartDate}
+            allowPartial
             disabled={isPending}
           />
-          <Input
+          <DateInput
             label={t("end_date_label")}
             value={endDate}
-            onChange={(e) => setEndDate(e.target.value)}
-            placeholder="YYYY-MM-DD"
+            onChange={setEndDate}
+            allowPartial
             disabled={isPending}
           />
         </div>

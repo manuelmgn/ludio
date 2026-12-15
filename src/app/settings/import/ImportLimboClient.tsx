@@ -69,6 +69,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge"
 import { GameCover } from "@/components/ui/GameCover"
 import { Select } from "@/components/ui/Select"
 import { Input } from "@/components/ui/Input"
+import { DateInput } from "@/components/ui/DateInput"
 import { Modal } from "@/components/ui/Modal"
 import { cn } from "@/components/ui/GlassPanel"
 
@@ -1802,33 +1803,32 @@ export function ImportLimboClient({
                             </div>
 
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                              <Input
+                              <DateInput
                                 label={t("start_date_label")}
-                                placeholder="YYYY o YYYY-MM-DD"
+                                allowPartial
                                 value={pt.startDate ?? ""}
-                                onChange={(e) =>
+                                onChange={(val) =>
                                   updatePlaythrough(row.id, ptIdx, {
-                                    startDate: e.target.value || null,
+                                    startDate: val || null,
                                   })
                                 }
                               />
-                              <Input
+                              <DateInput
                                 label={t("end_date_label")}
-                                placeholder="YYYY o YYYY-MM-DD"
+                                allowPartial
                                 value={pt.endDate ?? ""}
-                                onChange={(e) =>
+                                onChange={(val) =>
                                   updatePlaythrough(row.id, ptIdx, {
-                                    endDate: e.target.value || null,
+                                    endDate: val || null,
                                   })
                                 }
                               />
-                              <Input
+                              <DateInput
                                 label="Data compra"
-                                placeholder="YYYY-MM-DD"
                                 value={pt.purchaseDate ?? ""}
-                                onChange={(e) =>
+                                onChange={(val) =>
                                   updatePlaythrough(row.id, ptIdx, {
-                                    purchaseDate: e.target.value || null,
+                                    purchaseDate: val || null,
                                   })
                                 }
                               />

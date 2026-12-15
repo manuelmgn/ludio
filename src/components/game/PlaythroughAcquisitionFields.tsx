@@ -6,6 +6,7 @@ import { useLanguage } from "@/contexts/LanguageContext"
 import { sortByNameAlphabetically } from "@/lib/game-utils"
 import { SegmentedControl } from "@/components/ui/SegmentedControl"
 import { FieldLabel } from "@/components/ui/FieldLabel"
+import { DateInput } from "@/components/ui/DateInput"
 
 export interface NamedOption {
   id: string
@@ -142,8 +143,7 @@ export function PlaythroughAcquisitionFields({
                   ))}
                 </select>
               </div>
-              <input
-                type="date"
+              <DateInput
                 name="purchaseDate"
                 aria-label={`${t("purchase_label")} ${t("date_label")}`}
                 defaultValue={defaults?.purchaseDate || ""}
@@ -189,8 +189,7 @@ export function PlaythroughAcquisitionFields({
                   ))}
                 </select>
               </div>
-              <input
-                type="date"
+              <DateInput
                 name="saleDate"
                 aria-label={`${t("sale_label")} ${t("date_label")}`}
                 defaultValue={defaults?.saleDate || ""}
