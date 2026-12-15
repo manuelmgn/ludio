@@ -8,7 +8,7 @@ export function isGameMetadataStale(detailsSyncedAt: Date | null | undefined): b
   return Date.now() - detailsSyncedAt.getTime() > GAME_METADATA_STALE_MS
 }
 
-export type IGDBTargetSize = "t_cover_big" | "t_screenshot_big" | "t_1080p"
+export type IGDBTargetSize = "t_cover_big" | "t_cover_big_2x" | "t_screenshot_big" | "t_1080p"
 
 export function formatIGDBImageUrl(
   url: string | undefined | null,
@@ -45,7 +45,7 @@ export function parseIGDBCoreFields(
     : null
   const rawRating = game.total_rating ?? game.rating
   const rating = rawRating ? Math.round(rawRating) : null
-  const coverUrl = formatIGDBImageUrl(game.cover?.url, "t_cover_big")
+  const coverUrl = formatIGDBImageUrl(game.cover?.url, "t_cover_big_2x")
 
   return { releaseDate, rating, coverUrl }
 }

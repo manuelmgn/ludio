@@ -39,7 +39,12 @@ export function GameCover({
   viewTransitionGameId,
   children,
 }: GameCoverProps) {
-  const resolvedSrc = src && igdbSize ? igdbImageSize(src, igdbSize) : src
+  const targetSize =
+    igdbSize === "cover_small" ? "cover_small_2x" : igdbSize ?? "cover_big_2x"
+  const resolvedSrc =
+    src && src.includes("images.igdb.com")
+      ? igdbImageSize(src, targetSize)
+      : src
   const [failedSrc, setFailedSrc] = useState<string | null>(null)
   const hasError = Boolean(resolvedSrc && failedSrc === resolvedSrc)
 
@@ -56,6 +61,7 @@ export function GameCover({
           alt={title}
           fill
           sizes={sizes}
+          quality={85}
           priority={priority}
           loading={priority ? undefined : loading}
           className={cn("object-cover", imageClassName)}

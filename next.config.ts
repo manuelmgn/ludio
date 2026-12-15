@@ -37,6 +37,7 @@ const nextConfig: NextConfig = {
   },
   images: {
     minimumCacheTTL: 86400,
+    qualities: [75, 85],
     remotePatterns: [
       {
         protocol: "https",

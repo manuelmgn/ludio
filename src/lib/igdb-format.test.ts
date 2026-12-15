@@ -67,6 +67,6 @@ describe("parseIGDBCoreFields", () => {
 
     expect(parsed.releaseDate?.toISOString()).toBe("2024-01-01T00:00:00.000Z")
     expect(parsed.rating).toBe(89)
-    expect(parsed.coverUrl).toBe("https://images.igdb.com/t_cover_big/abc.jpg")
+    expect(parsed.coverUrl).toBe("https://images.igdb.com/t_cover_big_2x/abc.jpg")
   })
 })
