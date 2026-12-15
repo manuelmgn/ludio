@@ -3,6 +3,7 @@ import {
   buildFolderMediaMap,
   findUnreferencedMediaByGame,
   getMediaKindFromPath,
+  resolveMediaFile,
 } from "./import-media"
 
 describe("getMediaKindFromPath", () => {
@@ -57,5 +58,30 @@ describe("findUnreferencedMediaByGame", () => {
     )
 
     expect(groups).toEqual([])
+  })
+
+  it("matches unreferenced media inside nested subfolders and skips already referenced suffixes", () => {
+    const groups = findUnreferencedMediaByGame(
+      ["Games/Zelda/cover.png", "Games/Zelda/clip.mp4"],
+      ["Zelda/cover.png"],
+      [{ id: "zelda", title: "Zelda", filename: "Zelda.md" }]
+    )
+
+    expect(groups).toEqual([{ gameId: "zelda", paths: ["Games/Zelda/clip.mp4"] }])
+  })
+})
+
+describe("resolveMediaFile", () => {
+  it("resolves nested, case-insensitive, and single-folder media references", () => {
+    const nested = new File(["img"], "shot.png")
+    Object.defineProperty(nested, "webkitRelativePath", { value: "Export/Games/Zelda/shot.png" })
+    const direct = new File(["vid"], "clip.mp4")
+    Object.defineProperty(direct, "webkitRelativePath", { value: "Zelda/clip.mp4" })
+
+    const map = buildFolderMediaMap([nested, direct])
+
+    expect(resolveMediaFile(map, "Zelda/shot.png")).toBe(nested)
+    expect(resolveMediaFile(map, "zelda/SHOT.PNG")).toBe(nested)
+    expect(resolveMediaFile(map, "Zelda/clip.mp4")).toBe(direct)
   })
 })

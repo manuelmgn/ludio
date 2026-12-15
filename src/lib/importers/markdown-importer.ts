@@ -243,12 +243,22 @@ export function normalizeImagePath(raw: string): string {
   return normalizeMediaPath(raw)
 }
 
+const MD_MEDIA_RE = /(!?)\[[^\]]*\]\((<[^>\n]+>|(?:[^()\n]|\([^()\n]*\))+)\)/g
+
+function isRemoteOrUploadedPath(path: string): boolean {
+  return /^(https?:\/\/|data:|\/uploads\/)/i.test(path)
+}
+
 function extractMediaPaths(text: string): string[] {
   const paths: string[] = []
   const seen = new Set<string>()
-  for (const match of text.matchAll(/!\[[^\]]*\]\(([^)]+)\)/g)) {
-    const path = normalizeMediaPath(match[1])
-    if (!path || seen.has(path)) continue
+  for (const match of text.matchAll(MD_MEDIA_RE)) {
+    const isEmbed = match[1] === "!"
+    const path = normalizeMediaPath(match[2])
+    if (!path || isRemoteOrUploadedPath(path) || seen.has(path)) continue
+    const kind = getMediaKindFromPath(path)
+    // Images require `![...]`; videos are accepted from both `![...](...)` and Bear's `[...](...)` links.
+    if (!isEmbed && kind !== "video") continue
     seen.add(path)
     paths.push(path)
   }
@@ -265,8 +275,10 @@ function extractVideoPaths(text: string): string[] {
 
 function stripVideoEmbeds(text: string): string {
   return text
-    .replace(/[ \t]*!\[[^\]]*\]\(([^)]+)\)[ \t]*/g, (full, rawPath: string) =>
-      getMediaKindFromPath(normalizeMediaPath(rawPath)) === "video" ? "" : full
+    .replace(
+      /[ \t]*!?\[[^\]]*\]\((<[^>\n]+>|(?:[^()\n]|\([^()\n]*\))+)\)[ \t]*/g,
+      (full, rawPath: string) =>
+        getMediaKindFromPath(normalizeMediaPath(rawPath)) === "video" ? "" : full
     )
     .replace(/[ \t]+\n/g, "\n")
     .replace(/\n{3,}/g, "\n\n")
@@ -285,7 +297,9 @@ function appendUniquePaths(target: string[], paths: string[]): void {
 
 function hasReviewProse(text: string): boolean {
   for (const rawLine of text.split("\n")) {
-    const withoutImages = rawLine.replace(/!\[[^\]]*\]\([^)]+\)/g, "").trim()
+    const withoutImages = rawLine
+      .replace(/!\[[^\]]*\]\((?:<[^>\n]+>|(?:[^()\n]|\([^()\n]*\))+)\)/g, "")
+      .trim()
     if (!withoutImages) continue
     if (/^#{1,6}\s+/.test(withoutImages)) continue
     if (/^<!--.*-->$/.test(withoutImages)) continue

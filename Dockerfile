@@ -22,7 +22,7 @@ COPY prisma/migrations ./prisma/migrations
 COPY prisma/seed.ts ./prisma/seed.ts
 COPY prisma/init.ts ./prisma/init.ts
 COPY src/lib/default-data.ts ./src/lib/default-data.ts
-CMD ["npm", "run", "db:init"]
+CMD ["sh", "-c", "mkdir -p /app/public/uploads && chown -R 1001:1001 /app/public/uploads && exec npm run db:init"]
 
 # 4. Build de Next.js (standalone) reutilizando node_modules sin copiarlos
 FROM prisma-gen AS builder

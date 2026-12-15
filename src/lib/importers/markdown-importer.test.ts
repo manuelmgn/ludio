@@ -362,6 +362,23 @@ Texto previo.
       "Video en texto/review.mp4",
     ])
   })
+  it("extracts Bear video links, paths with parentheses, and ignores remote URLs", () => {
+    const md = `# Super Mario World (SNES)
+- #Videojogos/Consola/PC
+- #Videojogos/Estado/Completado
+
+## Notas
+![](Super Mario World (SNES)/shot (1).png)
+[boss.mp4](Super Mario World (SNES)/boss (1).mp4)
+![](https://example.com/remote.png)
+[Guía](https://example.com/guide)`
+
+    const parsed = parseMarkdownGameFile("Super Mario World (SNES).md", md)
+    expect(parsed.noteImagePaths).toEqual(["Super Mario World (SNES)/shot (1).png"])
+    expect(parsed.galleryVideoPaths).toEqual(["Super Mario World (SNES)/boss (1).mp4"])
+    expect(parsed.quickNotes).not.toContain("boss (1).mp4")
+    expect(parsed.quickNotes).toContain("[Guía](https://example.com/guide)")
+  })
 })
 
 describe("helper parsers", () => {

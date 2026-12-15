@@ -48,7 +48,9 @@ const ALLOWED_IMAGE_TYPES: Record<string, AllowedMediaType> = {
   },
 }
 
-const MP4_BRAND_RE = /^(isom|iso[2-9]|mp4[12]|avc1|m4v |m4a |3g[2-9]|dash|msdh|msix)$/i
+const MP4_BRAND_RE =
+  /^(isom|iso[2-9]|mp4[12]|mp71|mmp4|avc1|hvc1|hev1|m4v |m4a |f4v |3g[2-9p][0-9a-z ]?|dash|msdh|msix|msnv|nvr1)$/i
+const QUICKTIME_ATOMS = new Set(["moov", "mdat", "wide", "free", "skip", "pnot"])
 
 const ALLOWED_VIDEO_TYPES: AllowedMediaType[] = [
   {
@@ -64,8 +66,8 @@ const ALLOWED_VIDEO_TYPES: AllowedMediaType[] = [
     ext: ".mov",
     sniff: (b) =>
       b.length >= 12 &&
-      b.toString("ascii", 4, 8) === "ftyp" &&
-      b.toString("ascii", 8, 12) === "qt  ",
+      ((b.toString("ascii", 4, 8) === "ftyp" && b.toString("ascii", 8, 12) === "qt  ") ||
+        (b.readUInt32BE(0) >= 8 && QUICKTIME_ATOMS.has(b.toString("ascii", 4, 8)))),
   },
   {
     kind: "video",
@@ -73,7 +75,7 @@ const ALLOWED_VIDEO_TYPES: AllowedMediaType[] = [
     sniff: (b) =>
       b.length >= 8 &&
       b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3 &&
-      b.toString("ascii", 0, Math.min(b.length, 64)).includes("webm"),
+      b.toString("ascii", 0, Math.min(b.length, 128)).includes("webm"),
   },
 ]
 

@@ -50,6 +50,7 @@ import {
   buildFolderMediaMap,
   findUnreferencedMediaByGame,
   getMediaKindFromPath,
+  resolveMediaFile,
 } from "@/lib/importers/import-media"
 import {
   importStagingGames,
@@ -113,7 +114,7 @@ function getRowMediaStats(row: StagingRow, mediaFiles: Map<string, File>) {
   const paths = collectRowMediaPaths(row)
   let available = 0
   for (const path of paths) {
-    if (mediaFiles.has(path)) available++
+    if (resolveMediaFile(mediaFiles, path)) available++
   }
   return { total: paths.length, available }
 }
@@ -134,19 +135,19 @@ function getDisplayGalleryPaths(row: StagingRow): string[] {
 
 function getRowUploadPaths(row: StagingRow, imageFiles: Map<string, File>): string[] {
   const needed = new Set<string>()
-  if (!row.igdbGame && row.coverImagePath && imageFiles.has(row.coverImagePath)) {
+  if (!row.igdbGame && row.coverImagePath && resolveMediaFile(imageFiles, row.coverImagePath)) {
     needed.add(row.coverImagePath)
   }
   const excluded = new Set(row.excludedImagePaths)
   for (const path of getDisplayGalleryPaths(row)) {
-    if (!excluded.has(path) && imageFiles.has(path)) needed.add(path)
+    if (!excluded.has(path) && resolveMediaFile(imageFiles, path)) needed.add(path)
   }
   for (const path of row.noteImagePaths) {
-    if (imageFiles.has(path)) needed.add(path)
+    if (resolveMediaFile(imageFiles, path)) needed.add(path)
   }
   if (row.reviewImageMode === "journal_review" || row.reviewImageMode === "journal_entry") {
     for (const path of row.reviewImagePaths) {
-      if (imageFiles.has(path)) needed.add(path)
+      if (resolveMediaFile(imageFiles, path)) needed.add(path)
     }
   }
   return Array.from(needed)
@@ -154,16 +155,19 @@ function getRowUploadPaths(row: StagingRow, imageFiles: Map<string, File>): stri
 
 function rewriteMarkdownImagePaths(text: string, uploadedByPath: Map<string, string>): string {
   if (!text || uploadedByPath.size === 0) return text
-  return text.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (full, alt: string, rawPath: string) => {
-    const uploadedUrl = uploadedByPath.get(normalizeImagePath(rawPath))
-    return uploadedUrl ? `![${alt}](${uploadedUrl})` : full
-  })
+  return text.replace(
+    /!\[([^\]]*)\]\((<[^>\n]+>|(?:[^()\n]|\([^()\n]*\))+)\)/g,
+    (full, alt: string, rawPath: string) => {
+      const uploadedUrl = uploadedByPath.get(normalizeImagePath(rawPath))
+      return uploadedUrl ? `![${alt}](${uploadedUrl})` : full
+    }
+  )
 }
 
 function stripMarkdownImages(text: string | null): string | null {
   if (!text) return null
   const cleaned = text
-    .replace(/[ \t]*!\[[^\]]*\]\([^)]+\)[ \t]*/g, "")
+    .replace(/[ \t]*!\[[^\]]*\]\((?:<[^>\n]+>|(?:[^()\n]|\([^()\n]*\))+)\)[ \t]*/g, "")
     .replace(/[ \t]+\n/g, "\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim()
@@ -255,7 +259,9 @@ function buildRowWarnings(row: StagingRow, imageFiles: Map<string, File>): Impor
       message: "Este xogo xa está na túa biblioteca (omitirase ao importar).",
     })
   }
-  const missingCount = collectRowMediaPaths(row).filter((path) => !imageFiles.has(path)).length
+  const missingCount = collectRowMediaPaths(row).filter(
+    (path) => !resolveMediaFile(imageFiles, path)
+  ).length
   if (missingCount > 0) {
     list.push({
       code: "gallery_images_skipped",
@@ -624,7 +630,7 @@ export function ImportLimboClient({
           const index = cursor++
           if (index >= uploadPaths.length) return
           const path = uploadPaths[index]
-          const file = imageFiles.get(path)
+          const file = resolveMediaFile(imageFiles, path)
           if (!file) {
             completed++
             setUploadProgress({ done: completed, total: uploadPaths.length })
@@ -819,7 +825,7 @@ export function ImportLimboClient({
       for (const path of collectRowMediaPaths(r)) {
         if (seenPaths.has(path)) continue
         seenPaths.add(path)
-        if (!imageFiles.has(path)) imagesMissing++
+        if (!resolveMediaFile(imageFiles, path)) imagesMissing++
       }
     }
     return { total: rows.length, withWarnings, ready, selected, imagesMissing, imagesDetected: seenPaths.size }
@@ -1132,9 +1138,7 @@ export function ImportLimboClient({
               const galleryPaths = getDisplayGalleryPaths(row)
               const excludedGalleryCount = galleryPaths.filter((p) => row.excludedImagePaths.includes(p)).length
               const localCoverFile =
-                row.coverImagePath && imageFiles.has(row.coverImagePath)
-                  ? imageFiles.get(row.coverImagePath)
-                  : undefined
+                row.coverImagePath ? resolveMediaFile(imageFiles, row.coverImagePath) : undefined
               const reviewMode =
                 row.reviewImageMode === "none" ? "journal_review" : row.reviewImageMode
 
@@ -1501,7 +1505,7 @@ export function ImportLimboClient({
                               <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
                                 {galleryPaths.map((path) => {
                                   const excluded = row.excludedImagePaths.includes(path)
-                                  const file = imageFiles.get(path)
+                                  const file = resolveMediaFile(imageFiles, path)
                                   return (
                                     <div
                                       key={path}
