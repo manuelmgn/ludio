@@ -145,7 +145,7 @@ export function SidebarSearch() {
           onKeyDown={(e) => e.key === "Escape" && (reset(), inputRef.current?.blur())}
           placeholder={t("header_search_placeholder")}
           aria-label={t("search")}
-          className="flex-1 min-w-0 bg-transparent text-[13px] text-foreground placeholder:text-label-tertiary outline-none [&::-webkit-search-cancel-button]:hidden"
+          className="flex-1 min-w-0 bg-transparent text-[13px] text-foreground placeholder:text-label-tertiary outline-none focus:outline-none focus-visible:outline-none [&::-webkit-search-cancel-button]:hidden"
         />
         {query ? (
           <button type="button" onClick={reset} aria-label={t("header_search_clear")} className="text-muted hover:text-foreground cursor-pointer">

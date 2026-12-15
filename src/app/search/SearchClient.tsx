@@ -95,6 +95,14 @@ export function SearchClient({
   const requestIdRef = useRef(0)
   const lastExecutedKeyRef = useRef("")
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => {
+      inputRef.current?.focus()
+    })
+    return () => cancelAnimationFrame(raf)
+  }, [])
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -293,6 +301,8 @@ export function SearchClient({
           <Search className="w-5 h-5 text-muted shrink-0" aria-hidden="true" />
         )}
         <input
+          id="dex-search-input"
+          ref={inputRef}
           type="search"
           value={query}
           onChange={(e) => {
@@ -303,7 +313,7 @@ export function SearchClient({
           placeholder={t("search_placeholder")}
           aria-label={t("search_placeholder")}
           autoFocus
-          className="flex-1 min-w-0 bg-transparent text-base text-foreground placeholder:text-label-tertiary outline-none min-h-[36px] [&::-webkit-search-cancel-button]:hidden"
+          className="flex-1 min-w-0 bg-transparent text-base text-foreground placeholder:text-label-tertiary outline-none focus:outline-none focus-visible:outline-none min-h-[36px] [&::-webkit-search-cancel-button]:hidden"
         />
         {query && (
           <button
@@ -315,9 +325,6 @@ export function SearchClient({
             <X className="w-4 h-4" aria-hidden="true" />
           </button>
         )}
-        <Button type="submit" size="sm" disabled={query.trim().length < 2}>
-          {t("search")}
-        </Button>
       </form>
 
       {/* Compact Filters (when results are visible) */}

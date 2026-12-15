@@ -225,7 +225,7 @@ export function LibraryFilter({
             onChange={(e) => setFilters((f) => ({ ...f, query: e.target.value }))}
             placeholder={t("library_search")}
             aria-label={t("library_search")}
-            className="flex-1 min-w-0 bg-transparent text-sm text-foreground placeholder:text-label-tertiary outline-none [&::-webkit-search-cancel-button]:hidden"
+            className="flex-1 min-w-0 bg-transparent text-sm text-foreground placeholder:text-label-tertiary outline-none focus:outline-none focus-visible:outline-none [&::-webkit-search-cancel-button]:hidden"
           />
           {filters.query && (
             <button
@@ -415,7 +415,7 @@ export function LibraryFilter({
               onChange={(e) => setFilters((f) => ({ ...f, query: e.target.value }))}
               placeholder={t("library_search")}
               aria-label={t("library_search")}
-              className="flex-1 min-w-0 bg-transparent text-[13px] text-foreground placeholder:text-label-tertiary outline-none [&::-webkit-search-cancel-button]:hidden"
+              className="flex-1 min-w-0 bg-transparent text-[13px] text-foreground placeholder:text-label-tertiary outline-none focus:outline-none focus-visible:outline-none [&::-webkit-search-cancel-button]:hidden"
             />
             {filters.query && (
               <button

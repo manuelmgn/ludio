@@ -88,6 +88,11 @@ export function BottomNav() {
           prefetch
           aria-label={t("search")}
           aria-current={searchActive ? "page" : undefined}
+          onClick={() => {
+            if (searchActive) {
+              document.getElementById("dex-search-input")?.focus()
+            }
+          }}
           className={cn(
             "liquid-glass-pill relative shrink-0 w-[58px] h-[58px] rounded-full flex items-center justify-center transition-transform duration-150 active:scale-95",
             searchActive ? "liquid-glass-accent text-white" : "text-white/90"
