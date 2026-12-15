@@ -507,3 +507,23 @@ dialog::backdrop {
   content-visibility: auto;
   contain-intrinsic-size: auto none auto 280px;
 }
+
+/* Native top-layer modal dialogs & lightbox: backdrop styling + scroll containment */
+dialog.dex-modal:modal,
+dialog.dex-lightbox:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.dex-modal::backdrop {
+  background-color: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(4px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+dialog.dex-lightbox::backdrop {
+  background-color: rgba(0, 0, 0, 0.85);
+  backdrop-filter: blur(24px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
