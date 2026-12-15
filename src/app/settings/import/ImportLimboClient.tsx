@@ -13,6 +13,7 @@ import {
   Heart,
   ImageOff,
   Loader2,
+  Monitor,
   Plus,
   RefreshCw,
   Search,
@@ -418,6 +419,29 @@ export function ImportLimboClient({
 
   return (
     <PageContainer innerClassName="max-w-5xl">
+      {/* Mobile-only notice: importer is desktop-only */}
+      <div className="md:hidden rounded-2xl bg-surface border border-separator p-8 text-center flex flex-col items-center gap-3">
+        <div className="w-12 h-12 rounded-2xl bg-primary-tint text-primary-text flex items-center justify-center">
+          <Monitor className="w-6 h-6" aria-hidden="true" />
+        </div>
+        <h1 className="font-display text-lg font-semibold text-foreground">
+          {t("settings_import_md")}
+        </h1>
+        <p className="text-sm text-muted max-w-xs">
+          O importador de arquivos Markdown só está dispoñible desde escritorio.
+        </p>
+        <Link
+          href="/settings"
+          transitionTypes={["nav-back"]}
+          className="mt-1 inline-flex items-center gap-1.5 text-sm font-semibold text-primary-text hover:underline"
+        >
+          <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+          <span>{t("settings")}</span>
+        </Link>
+      </div>
+
+      {/* Desktop importer */}
+      <div className="hidden md:flex flex-col gap-6">
       {/* Header */}
       <div className="flex flex-col gap-3">
         <Link
@@ -1221,6 +1245,7 @@ export function ImportLimboClient({
           <option key={p} value={p} />
         ))}
       </datalist>
+      </div>
     </PageContainer>
   )
 }

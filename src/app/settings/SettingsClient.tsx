@@ -42,6 +42,7 @@ import { FileInput } from "@/components/ui/FileInput"
 import { AlertBanner } from "@/components/ui/AlertBanner"
 import { Modal } from "@/components/ui/Modal"
 import { SegmentedControl } from "@/components/ui/SegmentedControl"
+import { MobileBackButton } from "@/components/ui/MobileNavBar"
 import { IosInstallSteps, getInstallOutcomeMessageKey } from "@/components/pwa/IosInstallSteps"
 import { SettingsAccountSection } from "./SettingsAccountSection"
 import { TagManagerSection, type TagManagerItem } from "./TagManagerSection"
@@ -269,7 +270,8 @@ export function SettingsClient({
 
   return (
     <PageContainer innerClassName="max-w-2xl">
-      <header>
+      <header className="flex items-center gap-2.5">
+        <MobileBackButton fallbackHref="/" />
         <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
           {t("settings")}
         </h1>
@@ -533,6 +535,7 @@ export function SettingsClient({
             value={<span className="text-left block font-medium">{t("settings_import_md")}</span>}
             href="/settings/import"
             transitionTypes={["nav-forward"]}
+            className="hidden md:flex"
           />
           <InsetRow
             icon={<Download className="w-4 h-4" aria-hidden="true" />}
