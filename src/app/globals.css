@@ -38,6 +38,10 @@
   --danger: #ff453a;
 
   --ease-fluid: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-route-exit: 110ms;
+  --duration-route-enter: 190ms;
+  --duration-route-move: 240ms;
+  --duration-cover-morph: 320ms;
 
   --scrollbar-thumb: #48484a;
   --scrollbar-track: #141417;
@@ -236,7 +240,7 @@ body {
 
 @keyframes vt-lift-in {
   from {
-    translate: 0 6px;
+    translate: 0 5px;
   }
   to {
     translate: 0 0;
@@ -248,13 +252,13 @@ body {
     translate: 0 0;
   }
   to {
-    translate: 0 -4px;
+    translate: 0 -3px;
   }
 }
 
 @keyframes vt-slide-x {
   from {
-    translate: var(--vt-slide-offset, 22px) 0;
+    translate: var(--vt-slide-offset, 20px) 0;
   }
   to {
     translate: 0 0;
@@ -273,7 +277,7 @@ body {
 @media (prefers-reduced-motion: no-preference) {
   /* Shared-element morphing for game covers (list/grid/home <-> detail) */
   ::view-transition-group(.game-cover-morph) {
-    animation-duration: 260ms;
+    animation-duration: var(--duration-cover-morph);
     animation-timing-function: var(--ease-fluid);
     z-index: 50;
   }
@@ -287,59 +291,59 @@ body {
     mix-blend-mode: normal;
   }
 
-  /* Default unified page transition (peer routes / lateral navigation — asymmetric to prevent text overlap) */
+  /* Peer navigation: old content leaves before the new content fades in */
   ::view-transition-old(.page-transition) {
     mix-blend-mode: normal;
     animation:
-      120ms ease-in both vt-fade reverse,
-      120ms ease-in both vt-drop-out;
+      var(--duration-route-exit) ease-in both vt-fade reverse,
+      var(--duration-route-exit) ease-in both vt-drop-out;
   }
 
   ::view-transition-new(.page-transition) {
     mix-blend-mode: normal;
     animation:
-      180ms var(--ease-fluid) 70ms both vt-fade,
-      220ms var(--ease-fluid) 40ms both vt-lift-in;
+      var(--duration-route-enter) var(--ease-fluid) var(--duration-route-exit) both vt-fade,
+      var(--duration-route-move) var(--ease-fluid) calc(var(--duration-route-exit) - 40ms) both vt-lift-in;
   }
 
   /* Directional forward navigation (drilling deeper: list -> detail) */
   ::view-transition-old(.nav-forward) {
     mix-blend-mode: normal;
-    --vt-slide-offset: -32px;
+    --vt-slide-offset: -24px;
     animation:
-      130ms ease-in both vt-fade reverse,
-      240ms var(--ease-fluid) both vt-slide-x reverse;
+      var(--duration-route-exit) ease-in both vt-fade reverse,
+      var(--duration-route-move) var(--ease-fluid) both vt-slide-x reverse;
   }
 
   ::view-transition-new(.nav-forward) {
     mix-blend-mode: normal;
-    --vt-slide-offset: 32px;
+    --vt-slide-offset: 24px;
     animation:
-      190ms var(--ease-fluid) 80ms both vt-fade,
-      260ms var(--ease-fluid) both vt-slide-x;
+      var(--duration-route-enter) var(--ease-fluid) var(--duration-route-exit) both vt-fade,
+      var(--duration-route-move) var(--ease-fluid) calc(var(--duration-route-exit) - 30ms) both vt-slide-x;
   }
 
   /* Directional back navigation (returning to parent view) */
   ::view-transition-old(.nav-back) {
     mix-blend-mode: normal;
-    --vt-slide-offset: 32px;
+    --vt-slide-offset: 24px;
     animation:
-      130ms ease-in both vt-fade reverse,
-      240ms var(--ease-fluid) both vt-slide-x reverse;
+      var(--duration-route-exit) ease-in both vt-fade reverse,
+      var(--duration-route-move) var(--ease-fluid) both vt-slide-x reverse;
   }
 
   ::view-transition-new(.nav-back) {
     mix-blend-mode: normal;
-    --vt-slide-offset: -32px;
+    --vt-slide-offset: -24px;
     animation:
-      190ms var(--ease-fluid) 80ms both vt-fade,
-      260ms var(--ease-fluid) both vt-slide-x;
+      var(--duration-route-enter) var(--ease-fluid) var(--duration-route-exit) both vt-fade,
+      var(--duration-route-move) var(--ease-fluid) calc(var(--duration-route-exit) - 30ms) both vt-slide-x;
   }
 
-  /* Suspense loading skeleton -> real content seamless crossfade */
+  /* Match the route exit so Suspense resolution does not introduce a second rhythm */
   ::view-transition-old(.skeleton-exit) {
     mix-blend-mode: normal;
-    animation: 140ms ease-out both vt-skeleton-out;
+    animation: var(--duration-route-exit) ease-in both vt-skeleton-out;
   }
 }
 
@@ -453,27 +457,40 @@ dialog::backdrop {
   overscroll-behavior: contain;
 }
 
-/* Shimmer loading skeleton */
+/* Shimmer loading skeleton: animate only the compositor-friendly highlight */
 @keyframes dex-shimmer {
-  0% {
-    background-position: -200% 0;
+  from {
+    transform: translate3d(-100%, 0, 0);
   }
-  100% {
-    background-position: 200% 0;
+  to {
+    transform: translate3d(100%, 0, 0);
   }
 }
 
 .skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
   background-color: rgba(255, 255, 255, 0.05);
-  @media (prefers-reduced-motion: no-preference) {
-    background: linear-gradient(
-      90deg,
-      rgba(255, 255, 255, 0.035) 25%,
-      rgba(255, 255, 255, 0.09) 50%,
-      rgba(255, 255, 255, 0.035) 75%
-    );
-    background-size: 200% 100%;
-    animation: dex-shimmer 1.6s ease-in-out infinite;
+}
+
+.skeleton-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.085),
+    transparent
+  );
+  transform: translate3d(-100%, 0, 0);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton-shimmer::after {
+    animation: dex-shimmer 1.8s ease-in-out infinite;
   }
 }
 

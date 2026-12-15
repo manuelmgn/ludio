@@ -27,7 +27,7 @@ Write clean, minimal, reusable code on the first pass — never duplicate logic 
 
 ## Shared Building Blocks (Reuse These First)
 
-- **UI primitives (`src/components/ui/`)**: `Button`, `Input`, `PasswordInput`, `Select` (supports `variant="compact"`), `FileInput`, `AlertBanner`, `BrandLogo`, `GameCover`, `GameCard`, `GlassPanel`, `ImageLightbox`, `Modal`, `PageShell` (`PageContainer`, `EmptyState`), `PageLoadingShell`, `StarRating`, `StatusBadge`, `Toast`.
+- **UI primitives (`src/components/ui/`)**: `Button`, `Input`, `PasswordInput`, `Select` (supports `variant="compact"`), `FileInput`, `AlertBanner`, `BrandLogo`, `GameCover`, `GameCard`, `GlassPanel`, `ImageLightbox`, `Modal`, `PageShell` (`PageContainer`, `EmptyState`), `PageLoadingShell`, `Skeleton`, `StarRating`, `StatusBadge`, `Toast`.
 - **Game & PWA composites (`src/components/game/`, `src/components/pwa/`)**: `GameSubpageHeader`, `NotInLibraryState`, `PlaythroughAcquisitionFields`, `IosInstallSteps`.
 - **Hooks (`src/hooks/`)**: `useTransientMessage` (auto-clearing status/error messages with timer cleanup).
 - **Server Action & revalidation helpers (`src/lib/`)**:
@@ -49,7 +49,7 @@ All existing and future pages automatically inherit unified transitions and load
 
 - **Automatic page transitions**: `src/app/layout.tsx` wraps all routes in `<PageTransitionShell>` (`src/components/layout/PageTransitionShell.tsx`), keyed by `pathname`, using React 19 `<ViewTransition>` with a CSS fallback for unsupported browsers and full `prefers-reduced-motion` support. Do **not** add per-page entrance animations or nested `template.tsx` transition wrappers.
 - **Directional navigation**: Use `<Link transitionTypes={["nav-forward"]}>` when drilling deeper into a detail/sub-view, and `<Link transitionTypes={["nav-back"]}>` on back/breadcrumb links. Peer navigation links (`Navbar`, `BottomNav`) should omit `transitionTypes` so they use the default cross-fade + subtle lift.
-- **Unified loading states**: Any new route automatically falls back to `src/app/loading.tsx` (`<PageLoadingShell variant="generic" />`). For a tailored skeleton on a new route, add a `loading.tsx` that renders `<PageLoadingShell variant="..." label="..." />` from `src/components/ui/PageLoadingShell.tsx` (or add a new variant there) so Suspense skeleton handoffs stay consistent across the entire app.
+- **Unified loading states**: Route `loading.tsx` files render `<PageLoadingShell variant="..." label="..." />` from `src/components/ui/PageLoadingShell.tsx`. The root fallback uses `variant="home"`; routes with a distinct layout use their matching variant (including `import`), and generic routes use `variant="generic"`. Build decorative geometry with the shared `Skeleton` primitive so shimmer, reduced-motion behavior, accessibility and Suspense handoffs stay consistent.
 
 <!-- BEGIN:nextjs-agent-upgrade -->
 
