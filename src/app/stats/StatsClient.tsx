@@ -17,6 +17,7 @@ import {
 import { SectionHeader } from "@/components/ui/SectionHeader"
 import { InsetList } from "@/components/ui/InsetList"
 import { SegmentedControl } from "@/components/ui/SegmentedControl"
+import { MobileNavBar } from "@/components/ui/MobileNavBar"
 import { cn } from "@/components/ui/GlassPanel"
 
 export interface StatsPlaythrough {
@@ -200,6 +201,7 @@ export function StatsClient({ entries }: { entries: StatsEntry[] }) {
 
   return (
     <div className="flex flex-col gap-7">
+      <MobileNavBar title={t("stats_title")} />
       <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
           {t("stats_title")}

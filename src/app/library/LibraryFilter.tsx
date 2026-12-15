@@ -40,6 +40,7 @@ import { FilterDropdown, type FilterOption } from "@/components/ui/FilterDropdow
 import { GameCard } from "@/components/ui/GameCard"
 import { EmptyState } from "@/components/ui/PageShell"
 import { SegmentedControl } from "@/components/ui/SegmentedControl"
+import { IosGlassGroup, MobileNavBar } from "@/components/ui/MobileNavBar"
 import { cn } from "@/components/ui/GlassPanel"
 
 interface LibraryFilterProps {
@@ -196,6 +197,34 @@ export function LibraryFilter({
 
   return (
     <div className="flex flex-col gap-5">
+      {/* Mobile iOS 26 Top Bar: collapsible title + grouped Filter | + capsule */}
+      <MobileNavBar
+        title={t("library")}
+        right={
+          <IosGlassGroup>
+            <button
+              type="button"
+              onClick={() => setMobileDrawerOpen((v) => !v)}
+              aria-label={t("filters")}
+              aria-expanded={mobileDrawerOpen}
+              className={cn(
+                "w-10 h-[38px] inline-flex items-center justify-center cursor-pointer transition-colors",
+                mobileActiveCount > 0 || mobileDrawerOpen ? "text-primary-text" : "text-foreground"
+              )}
+            >
+              <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
+            </button>
+            <Link
+              href="/search"
+              aria-label={t("add_game")}
+              className="w-10 h-[38px] inline-flex items-center justify-center text-foreground"
+            >
+              <Plus className="w-[18px] h-[18px]" aria-hidden="true" />
+            </Link>
+          </IosGlassGroup>
+        }
+      />
+
       {/* Header */}
       <header className="flex items-center justify-between gap-4">
         <div className="flex items-baseline gap-2.5">

@@ -17,6 +17,8 @@ import { GameCard } from "@/components/ui/GameCard"
 import { GameCover } from "@/components/ui/GameCover"
 import { StatusBadge } from "@/components/ui/StatusBadge"
 import { buttonVariants } from "@/components/ui/Button"
+import { BrandLogo } from "@/components/ui/BrandLogo"
+import { IosGlassButton, MobileNavBar } from "@/components/ui/MobileNavBar"
 import { ResumePlaythroughButton } from "@/components/game/ResumePlaythroughButton"
 
 export const dynamic = "force-dynamic"
@@ -134,6 +136,17 @@ export default async function HomePage() {
 
   return (
     <PageContainer innerClassName="gap-7">
+      {/* Mobile iOS 26 Top Bar: Logo 1.1 + DEX left, circular + right */}
+      <MobileNavBar
+        left={<BrandLogo size="sm" />}
+        title={t("home")}
+        right={
+          <IosGlassButton href="/search" ariaLabel={t("add_game")}>
+            <Plus className="w-[18px] h-[18px]" aria-hidden="true" />
+          </IosGlassButton>
+        }
+      />
+
       {/* Header: clean greeting + primary add button on desktop */}
       <header className="flex items-center justify-between gap-4">
         <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-foreground">

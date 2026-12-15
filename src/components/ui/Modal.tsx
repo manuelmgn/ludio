@@ -99,20 +99,51 @@ export function Modal({
         {variant === "sheet" && (
           <div className="md:hidden mx-auto mt-2 h-1 w-9 rounded-full bg-fill-primary shrink-0" aria-hidden="true" />
         )}
-        <div className="flex items-center gap-2 px-5 py-3 shrink-0">
-          <h2 id={titleId} className="flex-1 min-w-0 truncate font-display text-lg font-bold">
-            {title}
-          </h2>
-          {headerActions}
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t("close")}
-            className="p-1.5 rounded-full bg-fill-tertiary text-muted hover:text-foreground cursor-pointer"
-          >
-            <X className="w-4 h-4" aria-hidden="true" />
-          </button>
-        </div>
+        {variant === "sheet" ? (
+          <div className="flex items-center gap-2 px-4 md:px-5 py-3 shrink-0">
+            {/* Mobile iOS 26 sheet header: circular × left, centered title, actions right */}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={t("close")}
+              className="md:hidden w-9 h-9 rounded-full liquid-glass-pill text-foreground inline-flex items-center justify-center shrink-0 cursor-pointer active:scale-95 transition-transform"
+            >
+              <X className="w-4 h-4" aria-hidden="true" />
+            </button>
+            <h2
+              id={titleId}
+              className="flex-1 min-w-0 truncate font-display text-base md:text-lg font-bold text-center md:text-left"
+            >
+              {title}
+            </h2>
+            <div className="flex items-center gap-2 shrink-0 min-w-[36px] justify-end">
+              {headerActions}
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label={t("close")}
+                className="hidden md:inline-flex p-1.5 rounded-full bg-fill-tertiary text-muted hover:text-foreground cursor-pointer"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="flex items-center gap-2 px-5 py-3 shrink-0">
+            <h2 id={titleId} className="flex-1 min-w-0 truncate font-display text-lg font-bold">
+              {title}
+            </h2>
+            {headerActions}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={t("close")}
+              className="p-1.5 rounded-full bg-fill-tertiary text-muted hover:text-foreground cursor-pointer"
+            >
+              <X className="w-4 h-4" aria-hidden="true" />
+            </button>
+          </div>
+        )}
         <div className="flex-1 min-h-0 overflow-y-auto">{children}</div>
       </div>
     </div>,

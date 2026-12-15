@@ -1,9 +1,9 @@
 "use client"
 
-import { useState, useTransition } from "react"
+import { useEffect, useRef, useState, useTransition } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { ArrowLeft, ChevronRight, Heart, Plus, Star } from "lucide-react"
+import { ArrowLeft, ChevronLeft, ChevronRight, Heart, MoreHorizontal, Plus, Star } from "lucide-react"
 import { useLanguage } from "@/contexts/LanguageContext"
 import {
   formatDisplayDate,
@@ -18,6 +18,7 @@ import { SectionHeader } from "@/components/ui/SectionHeader"
 import { InsetList, InsetRow } from "@/components/ui/InsetList"
 import { StarRatingDisplay } from "@/components/ui/StarRatingDisplay"
 import { ConfirmDeleteInline } from "@/components/ui/ConfirmDeleteInline"
+import { IosGlassButton, IosGlassGroup, MobileNavBar } from "@/components/ui/MobileNavBar"
 import { cn } from "@/components/ui/GlassPanel"
 import { AddToLibraryModal, type PlanOption, type StoreOption } from "@/components/game/AddToLibraryModal"
 import { QuickNotesSection } from "@/components/game/QuickNotesSection"
@@ -79,9 +80,20 @@ export function GameDetailClient({
   const [isPending, startTransition] = useTransition()
   const [addModalOpen, setAddModalOpen] = useState(false)
   const [summaryExpanded, setSummaryExpanded] = useState(false)
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const mobileMenuRef = useRef<HTMLDivElement>(null)
   const [selectedPlaythroughId, setSelectedPlaythroughId] = useState<string | null>(
     initialPlaythroughId
   )
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return
+    const onPointer = (e: PointerEvent) => {
+      if (!mobileMenuRef.current?.contains(e.target as Node)) setMobileMenuOpen(false)
+    }
+    document.addEventListener("pointerdown", onPointer)
+    return () => document.removeEventListener("pointerdown", onPointer)
+  }, [mobileMenuOpen])
 
   const selectedPlaythrough =
     playthroughs.find((p) => p.id === selectedPlaythroughId) ?? null
@@ -126,11 +138,88 @@ export function GameDetailClient({
 
   return (
     <div className="flex flex-col gap-7">
-      {/* Back breadcrumb */}
+      {/* Mobile iOS 26 Top Bar: circular Back ‹ + grouped ♡ | ··· capsule */}
+      <MobileNavBar
+        left={
+          <IosGlassButton
+            href="/library"
+            transitionTypes={["nav-back"]}
+            ariaLabel={t("library")}
+          >
+            <ChevronLeft className="w-5 h-5 -ml-0.5" aria-hidden="true" />
+          </IosGlassButton>
+        }
+        title={game.title}
+        right={
+          inLibrary ? (
+            <div ref={mobileMenuRef} className="relative">
+              <IosGlassGroup>
+                <button
+                  type="button"
+                  disabled={isPending}
+                  onClick={handleToggleFavorite}
+                  aria-label={t("favorite")}
+                  aria-pressed={isFavorite}
+                  className="w-10 h-[38px] inline-flex items-center justify-center cursor-pointer"
+                >
+                  <Heart
+                    className={cn("w-[17px] h-[17px]", isFavorite && "fill-[#ff453a] text-[#ff453a]")}
+                    aria-hidden="true"
+                  />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMobileMenuOpen((v) => !v)}
+                  aria-label={t("more_filters")}
+                  aria-expanded={mobileMenuOpen}
+                  className="w-10 h-[38px] inline-flex items-center justify-center cursor-pointer"
+                >
+                  <MoreHorizontal className="w-[18px] h-[18px]" aria-hidden="true" />
+                </button>
+              </IosGlassGroup>
+
+              {mobileMenuOpen && (
+                <div className="absolute right-0 top-[calc(100%+8px)] w-52 rounded-2xl bg-surface-elevated/95 backdrop-blur-2xl border border-separator-strong shadow-2xl overflow-hidden divide-y divide-separator z-50">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false)
+                      setAddModalOpen(true)
+                    }}
+                    className="w-full flex items-center justify-between px-4 py-3 text-sm font-medium text-foreground hover:bg-fill-tertiary cursor-pointer"
+                  >
+                    <span>{t("playthrough_new")}</span>
+                    <Plus className="w-4 h-4 text-muted" aria-hidden="true" />
+                  </button>
+                  <div className="px-2 py-2 flex items-center justify-center">
+                    <ConfirmDeleteInline
+                      showLabel
+                      label={t("delete")}
+                      disabled={isPending}
+                      onConfirm={handleRemoveFromLibrary}
+                      className="w-full justify-center"
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : (
+            <IosGlassButton
+              variant="accent"
+              onClick={() => setAddModalOpen(true)}
+              ariaLabel={t("add_to_library")}
+            >
+              <Plus className="w-[18px] h-[18px]" aria-hidden="true" />
+            </IosGlassButton>
+          )
+        }
+      />
+
+      {/* Desktop Back breadcrumb */}
       <Link
         href="/library"
         transitionTypes={["nav-back"]}
-        className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-foreground transition-colors self-start"
+        className="hidden md:inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-foreground transition-colors self-start"
       >
         <ArrowLeft className="w-4 h-4" aria-hidden="true" />
         <span>{t("library")}</span>
