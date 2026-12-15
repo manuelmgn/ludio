@@ -40,7 +40,6 @@ import { FilterDropdown, type FilterOption } from "@/components/ui/FilterDropdow
 import { GameCard } from "@/components/ui/GameCard"
 import { EmptyState } from "@/components/ui/PageShell"
 import { SegmentedControl } from "@/components/ui/SegmentedControl"
-import { IosGlassGroup, MobileNavBar } from "@/components/ui/MobileNavBar"
 import { cn } from "@/components/ui/GlassPanel"
 
 interface LibraryFilterProps {
@@ -197,34 +196,6 @@ export function LibraryFilter({
 
   return (
     <div className="flex flex-col gap-5">
-      {/* Mobile iOS 26 Top Bar: collapsible title + grouped Filter | + capsule */}
-      <MobileNavBar
-        title={t("library")}
-        right={
-          <IosGlassGroup>
-            <button
-              type="button"
-              onClick={() => setMobileDrawerOpen((v) => !v)}
-              aria-label={t("filters")}
-              aria-expanded={mobileDrawerOpen}
-              className={cn(
-                "w-10 h-[38px] inline-flex items-center justify-center cursor-pointer transition-colors",
-                mobileActiveCount > 0 || mobileDrawerOpen ? "text-primary-text" : "text-foreground"
-              )}
-            >
-              <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
-            </button>
-            <Link
-              href="/search"
-              aria-label={t("add_game")}
-              className="w-10 h-[38px] inline-flex items-center justify-center text-foreground"
-            >
-              <Plus className="w-[18px] h-[18px]" aria-hidden="true" />
-            </Link>
-          </IosGlassGroup>
-        }
-      />
-
       {/* Header */}
       <header className="flex items-center justify-between gap-4">
         <div className="flex items-baseline gap-2.5">
@@ -244,7 +215,7 @@ export function LibraryFilter({
         </Link>
       </header>
 
-      {/* Mobile: 1 compact row (Search + Grid/List switch; Filters live in top iOS bar) */}
+      {/* Mobile: 1 compact row (Search + Filters button + Grid/List switch) */}
       <div className="flex md:hidden items-center gap-2">
         <div className="flex-1 min-w-0 flex items-center gap-2 h-9 px-3 rounded-[10px] bg-surface-grouped border border-separator focus-within:border-primary">
           <Search className="w-4 h-4 text-muted shrink-0" aria-hidden="true" />
@@ -267,6 +238,24 @@ export function LibraryFilter({
             </button>
           )}
         </div>
+
+        <button
+          type="button"
+          onClick={() => setMobileDrawerOpen((v) => !v)}
+          aria-expanded={mobileDrawerOpen}
+          className={cn(
+            "inline-flex items-center gap-1.5 h-9 px-3 rounded-[10px] text-[13px] font-semibold shrink-0 cursor-pointer transition-colors",
+            mobileActiveCount > 0 || mobileDrawerOpen
+              ? "bg-primary-tint text-primary-text"
+              : "bg-fill-tertiary text-foreground"
+          )}
+        >
+          <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
+          <span>{t("filters")}</span>
+          {mobileActiveCount > 0 && (
+            <span className="font-mono text-[11px] tabular-nums">({mobileActiveCount})</span>
+          )}
+        </button>
 
         <button
           type="button"

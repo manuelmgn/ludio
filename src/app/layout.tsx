@@ -83,7 +83,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     title: "Dex",
-    statusBarStyle: "black-translucent",
+    statusBarStyle: "black",
     startupImage: [
       {
         url: "/pwa/splash?w=1320&h=2868",
@@ -203,6 +203,11 @@ export default async function RootLayout({
         />
       </head>
       <body className="antialiased min-h-dvh bg-background text-foreground flex flex-col font-sans relative selection:bg-primary/35 selection:text-white">
+        {/* Solid safe-area cap for iOS standalone PWA (prevents translucent status-bar gradient artifacts) */}
+        <div
+          aria-hidden="true"
+          className="md:hidden fixed top-0 inset-x-0 h-[env(safe-area-inset-top,0px)] bg-background z-50 pointer-events-none"
+        />
         <LanguageProvider initialLanguage={language}>
           <PwaProvider playingCount={counts?.byStatus?.PLAYING ?? 0}>
             <a

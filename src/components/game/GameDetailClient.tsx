@@ -18,7 +18,7 @@ import { SectionHeader } from "@/components/ui/SectionHeader"
 import { InsetList, InsetRow } from "@/components/ui/InsetList"
 import { StarRatingDisplay } from "@/components/ui/StarRatingDisplay"
 import { ConfirmDeleteInline } from "@/components/ui/ConfirmDeleteInline"
-import { IosGlassButton, MobileNavBar } from "@/components/ui/MobileNavBar"
+import { IosGlassButton } from "@/components/ui/MobileNavBar"
 import { cn } from "@/components/ui/GlassPanel"
 import { AddToLibraryModal, type PlanOption, type StoreOption } from "@/components/game/AddToLibraryModal"
 import { QuickNotesSection } from "@/components/game/QuickNotesSection"
@@ -137,65 +137,61 @@ export function GameDetailClient({
   const isLongSummary = Boolean(game.summary && game.summary.length > 320)
 
   return (
-    <div className="flex flex-col gap-7">
-      {/* Mobile iOS 26 Top Bar: circular Back ‹ + grouped ♡ | ··· capsule */}
-      <MobileNavBar
-        left={
-          <IosGlassButton
-            href="/library"
-            transitionTypes={["nav-back"]}
-            ariaLabel={t("library")}
-          >
-            <ChevronLeft className="w-5 h-5 -ml-0.5" aria-hidden="true" />
-          </IosGlassButton>
-        }
-        title={game.title}
-        right={
-          inLibrary ? (
-            <div ref={mobileMenuRef} className="relative">
-              <IosGlassButton
-                onClick={() => setMobileMenuOpen((v) => !v)}
-                ariaLabel={t("more_options")}
-              >
-                <MoreHorizontal className="w-[18px] h-[18px]" aria-hidden="true" />
-              </IosGlassButton>
+    <div className="flex flex-col gap-6">
+      {/* Mobile iOS 26 top navigation row: circular Back ‹ + ··· menu (no fixed bar / no top gap) */}
+      <div className="flex md:hidden items-center justify-between -mt-1">
+        <IosGlassButton
+          href="/library"
+          transitionTypes={["nav-back"]}
+          ariaLabel={t("library")}
+        >
+          <ChevronLeft className="w-5 h-5 -ml-0.5" aria-hidden="true" />
+        </IosGlassButton>
 
-              {mobileMenuOpen && (
-                <div className="absolute right-0 top-[calc(100%+8px)] w-52 rounded-2xl bg-surface-elevated/95 backdrop-blur-2xl border border-separator-strong shadow-2xl overflow-hidden divide-y divide-separator z-50">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMobileMenuOpen(false)
-                      setAddModalOpen(true)
-                    }}
-                    className="w-full flex items-center justify-between px-4 py-3 text-sm font-medium text-foreground hover:bg-fill-tertiary cursor-pointer"
-                  >
-                    <span>{t("playthrough_new")}</span>
-                    <Plus className="w-4 h-4 text-muted" aria-hidden="true" />
-                  </button>
-                  <div className="px-2 py-2 flex items-center justify-center">
-                    <ConfirmDeleteInline
-                      showLabel
-                      label={t("delete")}
-                      disabled={isPending}
-                      onConfirm={handleRemoveFromLibrary}
-                      className="w-full justify-center"
-                    />
-                  </div>
-                </div>
-              )}
-            </div>
-          ) : (
+        {inLibrary ? (
+          <div ref={mobileMenuRef} className="relative">
             <IosGlassButton
-              variant="accent"
-              onClick={() => setAddModalOpen(true)}
-              ariaLabel={t("add_to_library")}
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              ariaLabel={t("more_options")}
             >
-              <Plus className="w-[18px] h-[18px]" aria-hidden="true" />
+              <MoreHorizontal className="w-[18px] h-[18px]" aria-hidden="true" />
             </IosGlassButton>
-          )
-        }
-      />
+
+            {mobileMenuOpen && (
+              <div className="absolute right-0 top-[calc(100%+8px)] w-52 rounded-2xl bg-surface-elevated/95 backdrop-blur-2xl border border-separator-strong shadow-2xl overflow-hidden divide-y divide-separator z-50">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false)
+                    setAddModalOpen(true)
+                  }}
+                  className="w-full flex items-center justify-between px-4 py-3 text-sm font-medium text-foreground hover:bg-fill-tertiary cursor-pointer"
+                >
+                  <span>{t("playthrough_new")}</span>
+                  <Plus className="w-4 h-4 text-muted" aria-hidden="true" />
+                </button>
+                <div className="px-2 py-2 flex items-center justify-center">
+                  <ConfirmDeleteInline
+                    showLabel
+                    label={t("delete")}
+                    disabled={isPending}
+                    onConfirm={handleRemoveFromLibrary}
+                    className="w-full justify-center"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+        ) : (
+          <IosGlassButton
+            variant="accent"
+            onClick={() => setAddModalOpen(true)}
+            ariaLabel={t("add_to_library")}
+          >
+            <Plus className="w-[18px] h-[18px]" aria-hidden="true" />
+          </IosGlassButton>
+        )}
+      </div>
 
       {/* Desktop Back breadcrumb */}
       <Link

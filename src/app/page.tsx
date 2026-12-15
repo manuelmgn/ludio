@@ -18,7 +18,6 @@ import { GameCover } from "@/components/ui/GameCover"
 import { StatusBadge } from "@/components/ui/StatusBadge"
 import { buttonVariants } from "@/components/ui/Button"
 import { BrandLogo } from "@/components/ui/BrandLogo"
-import { IosGlassButton, MobileNavBar } from "@/components/ui/MobileNavBar"
 import { ResumePlaythroughButton } from "@/components/game/ResumePlaythroughButton"
 
 export const dynamic = "force-dynamic"
@@ -136,22 +135,16 @@ export default async function HomePage() {
 
   return (
     <PageContainer innerClassName="gap-7">
-      {/* Mobile iOS 26 Top Bar: Logo 1.1 + DEX left, circular + right */}
-      <MobileNavBar
-        left={<BrandLogo size="sm" />}
-        title={t("home")}
-        right={
-          <IosGlassButton href="/search" ariaLabel={t("add_game")}>
-            <Plus className="w-[18px] h-[18px]" aria-hidden="true" />
-          </IosGlassButton>
-        }
-      />
-
-      {/* Header: clean greeting + primary add button on desktop */}
-      <header className="flex items-center justify-between gap-4">
-        <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-          {t("home_greeting")}, {displayName}
-        </h1>
+      {/* Header: mobile app logo right above greeting + desktop add button */}
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+        <div className="flex flex-col gap-2.5">
+          <div className="md:hidden">
+            <BrandLogo size="sm" />
+          </div>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+            {t("home_greeting")}, {displayName}
+          </h1>
+        </div>
         <Link
           href="/search"
           className={buttonVariants({ variant: "primary", size: "sm", className: "hidden sm:inline-flex" })}
