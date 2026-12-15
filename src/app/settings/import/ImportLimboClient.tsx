@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  FolderOpen,
   Heart,
   ImageOff,
   Loader2,
@@ -132,6 +133,14 @@ export function ImportLimboClient({
   const [feedback, setFeedback] = useState<{ tone: "success" | "error" | "info"; text: string } | null>(null)
 
   const cancelMatchRef = useRef(false)
+  const folderInputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (folderInputRef.current) {
+      folderInputRef.current.setAttribute("webkitdirectory", "")
+      folderInputRef.current.setAttribute("directory", "")
+    }
+  }, [])
 
   const allPlatforms = useMemo(
     () => sortAlphabetically(Array.from(new Set([...STANDARD_PLATFORMS, "Emulador", ...customPlatforms]))),
@@ -225,9 +234,16 @@ export function ImportLimboClient({
     if (!fileList || fileList.length === 0) return
     setFeedback(null)
 
-    const files = Array.from(fileList).filter((f) => f.name.toLowerCase().endsWith(".md"))
+    const allFiles = Array.from(fileList)
+    const files = allFiles.filter(
+      (f) => f.name.toLowerCase().endsWith(".md") && !f.name.startsWith(".")
+    )
+    const imageFilesCount = allFiles.filter((f) =>
+      /\.(png|jpe?g|webp|gif)$/i.test(f.name) && !f.name.startsWith(".")
+    ).length
+
     if (files.length === 0) {
-      setFeedback({ tone: "error", text: "Selecciona polo menos un arquivo .md." })
+      setFeedback({ tone: "error", text: "Non se atopou ningún arquivo .md na selección." })
       return
     }
 
@@ -247,7 +263,17 @@ export function ImportLimboClient({
 
     const existingNames = new Set(rows.map((r) => r.filename))
     const deduped = newRows.filter((r) => !existingNames.has(r.filename))
-    if (deduped.length === 0) return
+    if (deduped.length === 0) {
+      setFeedback({ tone: "info", text: "Todos os arquivos .md seleccionados xa estaban no limbo." })
+      return
+    }
+
+    if (imageFilesCount > 0) {
+      setFeedback({
+        tone: "info",
+        text: `Cargados ${deduped.length} arquivos .md da carpeta (detectáronse ${imageFilesCount} imaxes; a importación de imaxes activarase nunha próxima versión).`,
+      })
+    }
 
     setRows((prev) => [...prev, ...deduped])
     await runIGDBMatching(deduped)
@@ -464,10 +490,31 @@ export function ImportLimboClient({
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
+            <input
+              ref={folderInputRef}
+              type="file"
+              multiple
+              className="hidden"
+              disabled={isBusy}
+              onChange={(e) => {
+                handleFilesSelected(e.target.files)
+                e.target.value = ""
+              }}
+            />
+            <Button
+              type="button"
+              size="sm"
+              variant="tinted"
+              disabled={isBusy}
+              onClick={() => folderInputRef.current?.click()}
+            >
+              <FolderOpen className="w-4 h-4" aria-hidden="true" />
+              <span>Seleccionar carpeta</span>
+            </Button>
             <FileInput
               multiple
               accept=".md,text/markdown,text/plain"
-              buttonLabel={rows.length > 0 ? "Engadir máis .md" : t("settings_import_select_files")}
+              buttonLabel={rows.length > 0 ? "Engadir .md" : "Arquivos .md"}
               disabled={isBusy}
               onChange={(e) => {
                 handleFilesSelected(e.target.files)
