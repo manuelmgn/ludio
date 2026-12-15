@@ -31,6 +31,7 @@ const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
   experimental: {
+    proxyClientMaxBodySize: "105mb",
     staleTimes: {
       dynamic: 120,
       static: 300,

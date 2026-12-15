@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma"
 import { rateLimitError, requireActionUser } from "@/lib/action-helpers"
 import { rateLimit } from "@/lib/rate-limit"
 import { revalidateSettingsPaths } from "@/lib/revalidate"
+import { deleteLocalUpload } from "@/lib/storage"
 import { searchGames, type SearchGameItem } from "@/lib/api/games"
 import { STANDARD_PLATFORMS } from "@/lib/game-utils"
 import { normalizeText } from "@/lib/search-scoring"
@@ -256,6 +257,8 @@ export async function importStagingGames(items: StagingImportGame[]): Promise<
         skippedGames: number
         importedPlaythroughs: number
         importedMedia: number
+        createdEntryIds: string[]
+        createdLocalGameIds: string[]
       }
     }
   | { success: false; error: string }
@@ -279,6 +282,8 @@ export async function importStagingGames(items: StagingImportGame[]): Promise<
     let skippedGames = 0
     let importedPlaythroughs = 0
     let importedMedia = 0
+    const createdEntryIds: string[] = []
+    const createdLocalGameIds = new Set<string>()
 
     await prisma.$transaction(async (tx) => {
       const storeCache = new Map<string, string>()
@@ -376,6 +381,7 @@ export async function importStagingGames(items: StagingImportGame[]): Promise<
               create: { id: gameId, title: rawTitle, coverUrl: localCoverUrl },
               update: {},
             })
+            createdLocalGameIds.add(gameId)
             appliedLocalCover = Boolean(localCoverUrl)
           } else if (localCoverUrl) {
             const updated = await tx.game.updateMany({
@@ -429,6 +435,7 @@ export async function importStagingGames(items: StagingImportGame[]): Promise<
           })
           entryId = createdEntry.id
           batchEntryIds.set(gameId, entryId)
+          createdEntryIds.push(entryId)
           importedGames++
         }
 
@@ -502,10 +509,118 @@ export async function importStagingGames(items: StagingImportGame[]): Promise<
 
     return {
       success: true,
-      summary: { importedGames, mergedGames, skippedGames, importedPlaythroughs, importedMedia },
+      summary: {
+        importedGames,
+        mergedGames,
+        skippedGames,
+        importedPlaythroughs,
+        importedMedia,
+        createdEntryIds,
+        createdLocalGameIds: Array.from(createdLocalGameIds),
+      },
     }
   } catch (error) {
     console.error("[importStagingGames] Error:", error)
     return { success: false, error: "Erro ao importar os xogos seleccionados." }
+  }
+}
+
+/**
+ * Reverts a cancelled or failed import run: removes all LibraryEntry records created
+ * during the run (cascading to playthroughs, journal entries, and gallery rows),
+ * prunes orphan local `md-*` games, and deletes unreferenced uploaded files from disk.
+ */
+export async function rollbackImportRun(input: {
+  entryIds?: string[]
+  localGameIds?: string[]
+  uploadedUrls?: string[]
+}): Promise<{ success: boolean; deletedEntries: number; deletedFiles: number; error?: string }> {
+  try {
+    const authResult = await requireActionUser()
+    if (!authResult.ok) {
+      return { success: false, deletedEntries: 0, deletedFiles: 0, error: authResult.error }
+    }
+    const userId = authResult.user.id
+
+    const entryIds = Array.isArray(input.entryIds)
+      ? Array.from(new Set(input.entryIds.filter((id): id is string => typeof id === "string" && id.length > 0))).slice(0, 500)
+      : []
+    const localGameIds = Array.isArray(input.localGameIds)
+      ? Array.from(
+          new Set(
+            input.localGameIds.filter(
+              (id): id is string => typeof id === "string" && id.startsWith("md-") && id.length <= 80
+            )
+          )
+        ).slice(0, 500)
+      : []
+    const uploadedUrls = sanitizeLocalUploadUrls(input.uploadedUrls)
+
+    let deletedEntries = 0
+    await prisma.$transaction(async (tx) => {
+      if (entryIds.length > 0) {
+        const res = await tx.libraryEntry.deleteMany({
+          where: { id: { in: entryIds }, userId },
+        })
+        deletedEntries = res.count
+      }
+
+      if (localGameIds.length > 0) {
+        await tx.game.deleteMany({
+          where: {
+            id: { in: localGameIds },
+            libraryEntries: { none: {} },
+          },
+        })
+      }
+    })
+
+    let deletedFiles = 0
+    if (uploadedUrls.length > 0) {
+      const [usedImages, usedCovers, usedJournalImages, usedAvatars] = await Promise.all([
+        prisma.libraryImage.findMany({
+          where: { url: { in: uploadedUrls } },
+          select: { url: true },
+        }),
+        prisma.game.findMany({
+          where: { coverUrl: { in: uploadedUrls } },
+          select: { coverUrl: true },
+        }),
+        prisma.playthroughJournalEntry.findMany({
+          where: { imageUrl: { in: uploadedUrls } },
+          select: { imageUrl: true },
+        }),
+        prisma.user.findMany({
+          where: { avatarUrl: { in: uploadedUrls } },
+          select: { avatarUrl: true },
+        }),
+      ])
+
+      const stillReferenced = new Set<string>()
+      for (const r of usedImages) stillReferenced.add(r.url)
+      for (const r of usedCovers) if (r.coverUrl) stillReferenced.add(r.coverUrl)
+      for (const r of usedJournalImages) if (r.imageUrl) stillReferenced.add(r.imageUrl)
+      for (const r of usedAvatars) if (r.avatarUrl) stillReferenced.add(r.avatarUrl)
+
+      const removable = uploadedUrls.filter((url) => !stillReferenced.has(url))
+      await Promise.allSettled(removable.map((url) => deleteLocalUpload(url)))
+      deletedFiles = removable.length
+    }
+
+    if (deletedEntries > 0) {
+      revalidateSettingsPaths(userId, { includeLibrary: true })
+      revalidatePath("/")
+      revalidatePath("/stats")
+    }
+
+    return { success: true, deletedEntries, deletedFiles }
+  } catch (error) {
+    console.error("[rollbackImportRun] Error:", error)
+    return {
+      success: false,
+      deletedEntries: 0,
+      deletedFiles: 0,
+      error: "Erro ao reverter a importación.",
+    }
   }
 }

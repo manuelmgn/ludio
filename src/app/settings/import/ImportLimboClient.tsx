@@ -55,6 +55,7 @@ import {
 import {
   importStagingGames,
   matchMarkdownGamesWithIGDB,
+  rollbackImportRun,
   searchIGDBForImport,
   type IGDBMatchConfidence,
   type ImportIGDBCandidate,
@@ -308,9 +309,12 @@ export function ImportLimboClient({
   // Import execution state
   const [uploadProgress, setUploadProgress] = useState<{ done: number; total: number } | null>(null)
   const [importingProgress, setImportingProgress] = useState<{ done: number; total: number } | null>(null)
+  const [isRollingBack, setIsRollingBack] = useState(false)
   const [feedback, setFeedback] = useState<{ tone: "success" | "error" | "info"; text: string } | null>(null)
 
   const cancelMatchRef = useRef(false)
+  const cancelImportRef = useRef(false)
+  const uploadAbortRef = useRef<AbortController | null>(null)
   const folderInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -597,11 +601,49 @@ export function ImportLimboClient({
     setManualError(null)
   }
 
+  const handleCancelImport = () => {
+    cancelImportRef.current = true
+    uploadAbortRef.current?.abort()
+  }
+
   const handleImportSelected = async () => {
     const selectedRows = rows.filter((r) => r.selected)
     if (selectedRows.length === 0) return
 
+    cancelImportRef.current = false
     setFeedback(null)
+
+    const uploadedUrls: string[] = []
+    const createdEntryIds: string[] = []
+    const createdLocalGameIds: string[] = []
+
+    const performRollback = async (reason: string, tone: "info" | "error") => {
+      if (uploadedUrls.length === 0 && createdEntryIds.length === 0 && createdLocalGameIds.length === 0) {
+        setFeedback({ tone, text: reason })
+        return
+      }
+      setIsRollingBack(true)
+      const rollbackRes = await rollbackImportRun({
+        entryIds: createdEntryIds,
+        localGameIds: createdLocalGameIds,
+        uploadedUrls,
+      })
+      setIsRollingBack(false)
+      if (rollbackRes.success) {
+        router.refresh()
+        const cleanedParts = [
+          rollbackRes.deletedEntries > 0 ? `${rollbackRes.deletedEntries} xogos revertidos` : null,
+          rollbackRes.deletedFiles > 0 ? `${rollbackRes.deletedFiles} arquivos eliminados` : null,
+        ].filter(Boolean)
+        const suffix = cleanedParts.length > 0 ? ` (${cleanedParts.join(", ")}).` : "."
+        setFeedback({ tone, text: `${reason} Non quedaron datos nin arquivos no servidor${suffix}` })
+      } else {
+        setFeedback({
+          tone: "error",
+          text: `${reason} ${rollbackRes.error ?? "Erro ao reverter os cambios."}`,
+        })
+      }
+    }
 
     // 1. Collect every unique image needed by the selected rows and upload them (concurrency 4)
     const uploadPaths: string[] = []
@@ -621,12 +663,14 @@ export function ImportLimboClient({
     const uploadedByPath = new Map<string, string>()
     if (uploadPaths.length > 0) {
       setUploadProgress({ done: 0, total: uploadPaths.length })
+      const controller = new AbortController()
+      uploadAbortRef.current = controller
       let completed = 0
       let cursor = 0
       let uploadError: string | null = null
 
       const uploadWorker = async () => {
-        while (!uploadError) {
+        while (!uploadError && !cancelImportRef.current) {
           const index = cursor++
           if (index >= uploadPaths.length) return
           const path = uploadPaths[index]
@@ -640,11 +684,13 @@ export function ImportLimboClient({
             const prepared = getMediaKindFromPath(file.name) === "video"
               ? file
               : await prepareImageForUpload(file)
+            if (cancelImportRef.current) return
             const formData = new FormData()
             formData.append("file", prepared)
             const response = await fetch("/api/import/upload-media", {
               method: "POST",
               body: formData,
+              signal: controller.signal,
             })
             const data = (await response.json().catch(() => null)) as
               | { url?: string; error?: string }
@@ -653,10 +699,15 @@ export function ImportLimboClient({
               throw new Error(data?.error || `HTTP ${response.status}`)
             }
             uploadedByPath.set(path, data.url)
+            uploadedUrls.push(data.url)
           } catch (error) {
+            if (cancelImportRef.current || (error instanceof DOMException && error.name === "AbortError")) {
+              return
+            }
             uploadError = `Non se puido subir "${path}": ${
               error instanceof Error ? error.message : "erro descoñecido"
             }.`
+            controller.abort()
             return
           }
           completed++
@@ -670,9 +721,14 @@ export function ImportLimboClient({
           () => uploadWorker()
         )
       )
+      uploadAbortRef.current = null
       setUploadProgress(null)
+      if (cancelImportRef.current) {
+        await performRollback("Importación cancelada.", "info")
+        return
+      }
       if (uploadError) {
-        setFeedback({ tone: "error", text: uploadError })
+        await performRollback(uploadError, "error")
         return
       }
     }
@@ -769,6 +825,7 @@ export function ImportLimboClient({
 
     let processed = 0
     for (const slice of batches) {
+      if (cancelImportRef.current) break
       const payload = slice.map(buildPayload)
 
       const res = await importStagingGames(payload)
@@ -782,6 +839,8 @@ export function ImportLimboClient({
       totalSkippedGames += res.summary.skippedGames
       totalPlaythroughs += res.summary.importedPlaythroughs
       totalMedia += res.summary.importedMedia
+      createdEntryIds.push(...res.summary.createdEntryIds)
+      createdLocalGameIds.push(...res.summary.createdLocalGameIds)
       for (const r of slice) importedIds.add(r.id)
 
       processed += slice.length
@@ -790,26 +849,29 @@ export function ImportLimboClient({
 
     setImportingProgress(null)
 
+    if (cancelImportRef.current) {
+      await performRollback("Importación cancelada.", "info")
+      return
+    }
+
+    if (failedError) {
+      await performRollback(failedError, "error")
+      return
+    }
+
     if (importedIds.size > 0) {
       setRows((prev) => prev.filter((r) => !importedIds.has(r.id)))
       router.refresh()
     }
 
-    if (failedError) {
-      setFeedback({
-        tone: "error",
-        text: `${failedError} (${totalImportedGames} xogos importados antes do erro).`,
-      })
-    } else {
-      const parts = [
-        `${totalImportedGames} xogos importados`,
-        `${totalPlaythroughs} partidas`,
-        totalMedia > 0 ? `${totalMedia} arquivos multimedia` : null,
-        totalMergedGames > 0 ? `${totalMergedGames} fusionados` : null,
-        totalSkippedGames > 0 ? `${totalSkippedGames} omitidos (xa na biblioteca)` : null,
-      ].filter(Boolean)
-      setFeedback({ tone: "success", text: parts.join(" · ") + "." })
-    }
+    const parts = [
+      `${totalImportedGames} xogos importados`,
+      `${totalPlaythroughs} partidas`,
+      totalMedia > 0 ? `${totalMedia} arquivos multimedia` : null,
+      totalMergedGames > 0 ? `${totalMergedGames} fusionados` : null,
+      totalSkippedGames > 0 ? `${totalSkippedGames} omitidos (xa na biblioteca)` : null,
+    ].filter(Boolean)
+    setFeedback({ tone: "success", text: parts.join(" · ") + "." })
   }
 
   const stats = useMemo(() => {
@@ -844,7 +906,7 @@ export function ImportLimboClient({
     })
   }, [rows, filterTab, searchText, imageFiles])
 
-  const isBusy = Boolean(matchingProgress || uploadProgress || importingProgress)
+  const isBusy = Boolean(matchingProgress || uploadProgress || importingProgress || isRollingBack)
   const activeUnreferencedMediaPrompt = unreferencedMediaPrompts[0] ?? null
 
   return (
@@ -954,22 +1016,49 @@ export function ImportLimboClient({
 
       {uploadProgress && (
         <AlertBanner tone="info">
-          <span className="inline-flex items-center gap-2">
-            <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
-            <span>
-              Subindo multimedia ({uploadProgress.done}/{uploadProgress.total})...
+          <div className="flex items-center justify-between gap-3 w-full">
+            <span className="inline-flex items-center gap-2">
+              <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+              <span>
+                Subindo multimedia ({uploadProgress.done}/{uploadProgress.total})...
+              </span>
             </span>
-          </span>
+            <button
+              type="button"
+              onClick={handleCancelImport}
+              className="text-xs font-semibold underline cursor-pointer shrink-0"
+            >
+              Cancelar
+            </button>
+          </div>
         </AlertBanner>
       )}
 
       {importingProgress && (
         <AlertBanner tone="info">
+          <div className="flex items-center justify-between gap-3 w-full">
+            <span className="inline-flex items-center gap-2">
+              <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+              <span>
+                Importando á biblioteca ({importingProgress.done}/{importingProgress.total})...
+              </span>
+            </span>
+            <button
+              type="button"
+              onClick={handleCancelImport}
+              className="text-xs font-semibold underline cursor-pointer shrink-0"
+            >
+              Cancelar
+            </button>
+          </div>
+        </AlertBanner>
+      )}
+
+      {isRollingBack && (
+        <AlertBanner tone="info">
           <span className="inline-flex items-center gap-2">
             <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
-            <span>
-              Importando á biblioteca ({importingProgress.done}/{importingProgress.total})...
-            </span>
+            <span>Revertendo cambios e eliminando arquivos subidos...</span>
           </span>
         </AlertBanner>
       )}
