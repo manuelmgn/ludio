@@ -59,6 +59,7 @@ export function Sidebar({ user, counts }: SidebarProps) {
 
   const onLibrary = pathname.startsWith("/library")
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href))
+  const visibleStatuses = STATUS_ORDER.filter((status) => (counts.byStatus[status] ?? 0) > 0)
 
   return (
     <aside
@@ -78,31 +79,33 @@ export function Sidebar({ user, counts }: SidebarProps) {
           <NavItem href="/stats" label={t("nav_stats")} icon={BarChart3} active={isActive("/stats")} />
         </div>
 
-        <div className="flex flex-col gap-0.5">
-          <p className="px-2.5 pb-1 font-status text-[10px] font-medium uppercase tracking-[0.08em] text-muted/70">
-            {t("nav_states")}
-          </p>
-          {STATUS_ORDER.map((status) => {
-            const meta = LIBRARY_STATUS_META[status]
-            const active = onLibrary && activeStatus === status
-            return (
-              <Link
-                key={status}
-                href={`/library?status=${status}`}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  ITEM,
-                  meta.parent && "pl-6 text-[12px]",
-                  active ? "bg-fill-secondary text-foreground" : "text-muted hover:text-foreground hover:bg-fill-tertiary"
-                )}
-              >
-                <span className={cn("w-2 h-2 rounded-full shrink-0", meta.dot)} aria-hidden="true" />
-                <span className="flex-1 truncate">{t(meta.i18nKey)}</span>
-                <span className="font-mono text-[11px] text-label-tertiary tabular-nums">{counts.byStatus[status] ?? 0}</span>
-              </Link>
-            )
-          })}
-        </div>
+        {visibleStatuses.length > 0 && (
+          <div className="flex flex-col gap-0.5">
+            <p className="px-2.5 pb-1 font-status text-[10px] font-medium uppercase tracking-[0.08em] text-muted/70">
+              {t("nav_states")}
+            </p>
+            {visibleStatuses.map((status) => {
+              const meta = LIBRARY_STATUS_META[status]
+              const active = onLibrary && activeStatus === status
+              return (
+                <Link
+                  key={status}
+                  href={`/library?status=${status}`}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    ITEM,
+                    meta.parent && (counts.byStatus[meta.parent] ?? 0) > 0 && "pl-6 text-[12px]",
+                    active ? "bg-fill-secondary text-foreground" : "text-muted hover:text-foreground hover:bg-fill-tertiary"
+                  )}
+                >
+                  <span className={cn("w-2 h-2 rounded-full shrink-0", meta.dot)} aria-hidden="true" />
+                  <span className="flex-1 truncate">{t(meta.i18nKey)}</span>
+                  <span className="font-mono text-[11px] text-label-tertiary tabular-nums">{counts.byStatus[status]}</span>
+                </Link>
+              )
+            })}
+          </div>
+        )}
       </nav>
 
       <div className="flex flex-col gap-1 border-t border-separator pt-3">
