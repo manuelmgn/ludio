@@ -97,3 +97,8 @@ export type Plan = Prisma.PlanModel
  * 
  */
 export type PushSubscription = Prisma.PushSubscriptionModel
+/**
+ * Model LibraryImage
+ * 
+ */
+export type LibraryImage = Prisma.LibraryImageModel

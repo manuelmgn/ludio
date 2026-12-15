@@ -52,6 +52,10 @@ export default async function GamePage({ params, searchParams }: GamePageProps) 
         isFavorite: true,
         ownership: true,
         quickNotes: true,
+        images: {
+          orderBy: { createdAt: "asc" },
+          select: { id: true, url: true, caption: true },
+        },
         playthroughs: {
           orderBy: { createdAt: "asc" }, // Chronological: #1 oldest -> #N newest
           select: {
@@ -196,6 +200,9 @@ export default async function GamePage({ params, searchParams }: GamePageProps) 
     for (const m of libraryEntry.quickNotes.matchAll(INLINE_IMAGE_RE)) {
       pushUserImg(`qn-${m[1]}`, m[1], t("game_quick_notes"))
     }
+  }
+  for (const image of libraryEntry?.images ?? []) {
+    pushUserImg(`lib-${image.id}`, image.url, t("gallery_title"))
   }
 
   const initialPlaythroughId =

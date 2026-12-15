@@ -412,7 +412,8 @@ export const ModelName = {
   CanvasImage: 'CanvasImage',
   Store: 'Store',
   Plan: 'Plan',
-  PushSubscription: 'PushSubscription'
+  PushSubscription: 'PushSubscription',
+  LibraryImage: 'LibraryImage'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -428,7 +429,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "follow" | "game" | "libraryEntry" | "playthrough" | "playthroughJournalEntry" | "journalEntry" | "journalImage" | "list" | "listItem" | "customPlatform" | "gameCanvas" | "canvasImage" | "store" | "plan" | "pushSubscription"
+    modelProps: "user" | "follow" | "game" | "libraryEntry" | "playthrough" | "playthroughJournalEntry" | "journalEntry" | "journalImage" | "list" | "listItem" | "customPlatform" | "gameCanvas" | "canvasImage" | "store" | "plan" | "pushSubscription" | "libraryImage"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1616,6 +1617,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    LibraryImage: {
+      payload: Prisma.$LibraryImagePayload<ExtArgs>
+      fields: Prisma.LibraryImageFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.LibraryImageFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LibraryImagePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.LibraryImageFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LibraryImagePayload>
+        }
+        findFirst: {
+          args: Prisma.LibraryImageFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LibraryImagePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.LibraryImageFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LibraryImagePayload>
+        }
+        findMany: {
+          args: Prisma.LibraryImageFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LibraryImagePayload>[]
+        }
+        create: {
+          args: Prisma.LibraryImageCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LibraryImagePayload>
+        }
+        createMany: {
+          args: Prisma.LibraryImageCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.LibraryImageCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LibraryImagePayload>[]
+        }
+        delete: {
+          args: Prisma.LibraryImageDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LibraryImagePayload>
+        }
+        update: {
+          args: Prisma.LibraryImageUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LibraryImagePayload>
+        }
+        deleteMany: {
+          args: Prisma.LibraryImageDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.LibraryImageUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.LibraryImageUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LibraryImagePayload>[]
+        }
+        upsert: {
+          args: Prisma.LibraryImageUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LibraryImagePayload>
+        }
+        aggregate: {
+          args: Prisma.LibraryImageAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateLibraryImage>
+        }
+        groupBy: {
+          args: Prisma.LibraryImageGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.LibraryImageGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.LibraryImageCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.LibraryImageCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -1882,6 +1957,18 @@ export const PushSubscriptionScalarFieldEnum = {
 } as const
 
 export type PushSubscriptionScalarFieldEnum = (typeof PushSubscriptionScalarFieldEnum)[keyof typeof PushSubscriptionScalarFieldEnum]
+
+
+export const LibraryImageScalarFieldEnum = {
+  id: 'id',
+  libraryEntryId: 'libraryEntryId',
+  url: 'url',
+  caption: 'caption',
+  privacyLevel: 'privacyLevel',
+  createdAt: 'createdAt'
+} as const
+
+export type LibraryImageScalarFieldEnum = (typeof LibraryImageScalarFieldEnum)[keyof typeof LibraryImageScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -2227,6 +2314,7 @@ export type GlobalOmitConfig = {
   store?: Prisma.StoreOmit
   plan?: Prisma.PlanOmit
   pushSubscription?: Prisma.PushSubscriptionOmit
+  libraryImage?: Prisma.LibraryImageOmit
 }
 
 /* Types for Logging */

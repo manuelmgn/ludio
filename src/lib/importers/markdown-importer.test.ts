@@ -84,7 +84,12 @@ Levo MUITOS anos jogando a isto.
     expect(parsed.ownership).toBe("DOWNLOADED")
     expect(parsed.quickNotes).toBe("Mapa favorito: espiral.")
     expect(parsed.galleryImageCount).toBe(2)
-    expect(parsed.warnings.some((w) => w.code === "gallery_images_skipped")).toBe(true)
+    expect(parsed.coverImagePath).toBe("image.png")
+    expect(parsed.galleryImagePaths).toEqual(["image 2.png", "image 3.png"])
+    expect(parsed.noteImagePaths).toEqual([])
+    expect(parsed.reviewImagePaths).toEqual([])
+    expect(parsed.reviewImageMode).toBe("none")
+    expect(parsed.warnings.some((w) => w.code === "gallery_images_skipped")).toBe(false)
     expect(parsed.playthroughs).toHaveLength(1)
     expect(parsed.playthroughs[0]).toMatchObject({
       status: "INFINITE",
@@ -230,6 +235,84 @@ Levo MUITOS anos jogando a isto.
     expect(parsed.warnings.some((w) => w.code === "invalid_price" && w.rawValue === "11.9f")).toBe(true)
     expect(parsed.quickNotes).toContain("# Ordes")
     expect(parsed.quickNotes).toContain("## Season 2")
+  })
+
+  it("extracts and URL-decodes cover, gallery, notes and cover-heading image paths", () => {
+    const md = `# Juego con espacios
+## ![](Juego%20con%20espacios/cover%201.jpeg)
+
+- #Videojogos/Consola/PC
+- #Videojogos/Estado/Completado
+
+## Anotações
+
+Texto con imaxe ![](Juego%20con%20espacios/nota%201.png) e repetida ![](Juego%20con%20espacios/nota%201.png).
+
+## Galeria
+
+![](Juego%20con%20espacios/galeria%201.png)
+![](Juego%20con%20espacios/galeria%202.webp)
+![](Juego%20con%20espacios/galeria%201.png)`
+
+    const parsed = parseMarkdownGameFile("Juego con espacios.md", md)
+    expect(parsed.coverImagePath).toBe("Juego con espacios/cover 1.jpeg")
+    expect(parsed.galleryImagePaths).toEqual([
+      "Juego con espacios/galeria 1.png",
+      "Juego con espacios/galeria 2.webp",
+    ])
+    expect(parsed.noteImagePaths).toEqual(["Juego con espacios/nota 1.png"])
+    expect(parsed.reviewImagePaths).toEqual([])
+    expect(parsed.reviewImageMode).toBe("none")
+  })
+
+  it("moves review images without prose to the gallery", () => {
+    const md = `# Solo capturas
+- #Videojogos/Consola/PC
+- #Videojogos/Estado/Completado
+
+## Críticas e comentários
+
+### Capturas
+
+![](Solo%20capturas/una.png)
+![](Solo%20capturas/dos.png)`
+
+    const parsed = parseMarkdownGameFile("Solo capturas.md", md)
+    expect(parsed.reviewImageMode).toBe("none")
+    expect(parsed.reviewImagePaths).toEqual([])
+    expect(parsed.galleryImagePaths).toEqual(["Solo capturas/una.png", "Solo capturas/dos.png"])
+    expect(parsed.galleryImageCount).toBe(2)
+    expect(parsed.playthroughs[0].review).toBeNull()
+    expect(parsed.warnings.some((w) => w.code === "review_has_images")).toBe(false)
+  })
+
+  it("flags mixed prose and images in review as journal_review with review_has_images warning", () => {
+    const md = `# Reseña ilustrada
+- #Videojogos/Consola/PS5
+- #Videojogos/Estado/Completado
+
+## Críticas e comentários
+
+![](Rese%C3%B1a%20ilustrada/uno.png)
+*Primeiro pé de foto*
+
+Un párrafo longo contando a miña experiencia co xogo.
+
+![](Rese%C3%B1a%20ilustrada/dos.png)
+*Derradeiro pé de foto*`
+
+    const parsed = parseMarkdownGameFile("Reseña ilustrada.md", md)
+    expect(parsed.reviewImageMode).toBe("journal_review")
+    expect(parsed.reviewImagePaths).toEqual([
+      "Reseña ilustrada/uno.png",
+      "Reseña ilustrada/dos.png",
+    ])
+    expect(parsed.galleryImagePaths).toEqual([])
+    expect(parsed.warnings.some((w) => w.code === "review_has_images" && w.rawValue === "2")).toBe(
+      true
+    )
+    expect(parsed.playthroughs[0].review).toContain("Un párrafo longo")
+    expect(parsed.playthroughs[0].review).toContain("![](Rese%C3%B1a%20ilustrada/uno.png)")
   })
 })
 

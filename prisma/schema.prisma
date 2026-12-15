@@ -134,6 +134,7 @@ model LibraryEntry {
   playthroughs Playthrough[]
   journalEntry JournalEntry?
   gameCanvas   GameCanvas?
+  images       LibraryImage[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -335,4 +336,18 @@ model PushSubscription {
   updatedAt DateTime @updatedAt
 
   @@index([userId])
+}
+
+model LibraryImage {
+  id             String       @id @default(uuid())
+  libraryEntryId String
+  libraryEntry   LibraryEntry @relation(fields: [libraryEntryId], references: [id], onDelete: Cascade)
+
+  url          String
+  caption      String?
+  privacyLevel PrivacyLevel @default(PRIVATE)
+
+  createdAt DateTime @default(now())
+
+  @@index([libraryEntryId])
 }

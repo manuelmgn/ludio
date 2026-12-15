@@ -269,6 +269,7 @@ export type LibraryEntryWhereInput = {
   playthroughs?: Prisma.PlaythroughListRelationFilter
   journalEntry?: Prisma.XOR<Prisma.JournalEntryNullableScalarRelationFilter, Prisma.JournalEntryWhereInput> | null
   gameCanvas?: Prisma.XOR<Prisma.GameCanvasNullableScalarRelationFilter, Prisma.GameCanvasWhereInput> | null
+  images?: Prisma.LibraryImageListRelationFilter
 }
 
 export type LibraryEntryOrderByWithRelationInput = {
@@ -288,6 +289,7 @@ export type LibraryEntryOrderByWithRelationInput = {
   playthroughs?: Prisma.PlaythroughOrderByRelationAggregateInput
   journalEntry?: Prisma.JournalEntryOrderByWithRelationInput
   gameCanvas?: Prisma.GameCanvasOrderByWithRelationInput
+  images?: Prisma.LibraryImageOrderByRelationAggregateInput
 }
 
 export type LibraryEntryWhereUniqueInput = Prisma.AtLeast<{
@@ -311,6 +313,7 @@ export type LibraryEntryWhereUniqueInput = Prisma.AtLeast<{
   playthroughs?: Prisma.PlaythroughListRelationFilter
   journalEntry?: Prisma.XOR<Prisma.JournalEntryNullableScalarRelationFilter, Prisma.JournalEntryWhereInput> | null
   gameCanvas?: Prisma.XOR<Prisma.GameCanvasNullableScalarRelationFilter, Prisma.GameCanvasWhereInput> | null
+  images?: Prisma.LibraryImageListRelationFilter
 }, "id" | "userId_gameId">
 
 export type LibraryEntryOrderByWithAggregationInput = {
@@ -364,6 +367,7 @@ export type LibraryEntryCreateInput = {
   playthroughs?: Prisma.PlaythroughCreateNestedManyWithoutLibraryEntryInput
   journalEntry?: Prisma.JournalEntryCreateNestedOneWithoutLibraryEntryInput
   gameCanvas?: Prisma.GameCanvasCreateNestedOneWithoutLibraryEntryInput
+  images?: Prisma.LibraryImageCreateNestedManyWithoutLibraryEntryInput
 }
 
 export type LibraryEntryUncheckedCreateInput = {
@@ -381,6 +385,7 @@ export type LibraryEntryUncheckedCreateInput = {
   playthroughs?: Prisma.PlaythroughUncheckedCreateNestedManyWithoutLibraryEntryInput
   journalEntry?: Prisma.JournalEntryUncheckedCreateNestedOneWithoutLibraryEntryInput
   gameCanvas?: Prisma.GameCanvasUncheckedCreateNestedOneWithoutLibraryEntryInput
+  images?: Prisma.LibraryImageUncheckedCreateNestedManyWithoutLibraryEntryInput
 }
 
 export type LibraryEntryUpdateInput = {
@@ -398,6 +403,7 @@ export type LibraryEntryUpdateInput = {
   playthroughs?: Prisma.PlaythroughUpdateManyWithoutLibraryEntryNestedInput
   journalEntry?: Prisma.JournalEntryUpdateOneWithoutLibraryEntryNestedInput
   gameCanvas?: Prisma.GameCanvasUpdateOneWithoutLibraryEntryNestedInput
+  images?: Prisma.LibraryImageUpdateManyWithoutLibraryEntryNestedInput
 }
 
 export type LibraryEntryUncheckedUpdateInput = {
@@ -415,6 +421,7 @@ export type LibraryEntryUncheckedUpdateInput = {
   playthroughs?: Prisma.PlaythroughUncheckedUpdateManyWithoutLibraryEntryNestedInput
   journalEntry?: Prisma.JournalEntryUncheckedUpdateOneWithoutLibraryEntryNestedInput
   gameCanvas?: Prisma.GameCanvasUncheckedUpdateOneWithoutLibraryEntryNestedInput
+  images?: Prisma.LibraryImageUncheckedUpdateManyWithoutLibraryEntryNestedInput
 }
 
 export type LibraryEntryCreateManyInput = {
@@ -661,6 +668,20 @@ export type LibraryEntryUpdateOneRequiredWithoutGameCanvasNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.LibraryEntryUpdateToOneWithWhereWithoutGameCanvasInput, Prisma.LibraryEntryUpdateWithoutGameCanvasInput>, Prisma.LibraryEntryUncheckedUpdateWithoutGameCanvasInput>
 }
 
+export type LibraryEntryCreateNestedOneWithoutImagesInput = {
+  create?: Prisma.XOR<Prisma.LibraryEntryCreateWithoutImagesInput, Prisma.LibraryEntryUncheckedCreateWithoutImagesInput>
+  connectOrCreate?: Prisma.LibraryEntryCreateOrConnectWithoutImagesInput
+  connect?: Prisma.LibraryEntryWhereUniqueInput
+}
+
+export type LibraryEntryUpdateOneRequiredWithoutImagesNestedInput = {
+  create?: Prisma.XOR<Prisma.LibraryEntryCreateWithoutImagesInput, Prisma.LibraryEntryUncheckedCreateWithoutImagesInput>
+  connectOrCreate?: Prisma.LibraryEntryCreateOrConnectWithoutImagesInput
+  upsert?: Prisma.LibraryEntryUpsertWithoutImagesInput
+  connect?: Prisma.LibraryEntryWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.LibraryEntryUpdateToOneWithWhereWithoutImagesInput, Prisma.LibraryEntryUpdateWithoutImagesInput>, Prisma.LibraryEntryUncheckedUpdateWithoutImagesInput>
+}
+
 export type LibraryEntryCreateWithoutUserInput = {
   id?: string
   rating?: number | null
@@ -675,6 +696,7 @@ export type LibraryEntryCreateWithoutUserInput = {
   playthroughs?: Prisma.PlaythroughCreateNestedManyWithoutLibraryEntryInput
   journalEntry?: Prisma.JournalEntryCreateNestedOneWithoutLibraryEntryInput
   gameCanvas?: Prisma.GameCanvasCreateNestedOneWithoutLibraryEntryInput
+  images?: Prisma.LibraryImageCreateNestedManyWithoutLibraryEntryInput
 }
 
 export type LibraryEntryUncheckedCreateWithoutUserInput = {
@@ -691,6 +713,7 @@ export type LibraryEntryUncheckedCreateWithoutUserInput = {
   playthroughs?: Prisma.PlaythroughUncheckedCreateNestedManyWithoutLibraryEntryInput
   journalEntry?: Prisma.JournalEntryUncheckedCreateNestedOneWithoutLibraryEntryInput
   gameCanvas?: Prisma.GameCanvasUncheckedCreateNestedOneWithoutLibraryEntryInput
+  images?: Prisma.LibraryImageUncheckedCreateNestedManyWithoutLibraryEntryInput
 }
 
 export type LibraryEntryCreateOrConnectWithoutUserInput = {
@@ -750,6 +773,7 @@ export type LibraryEntryCreateWithoutGameInput = {
   playthroughs?: Prisma.PlaythroughCreateNestedManyWithoutLibraryEntryInput
   journalEntry?: Prisma.JournalEntryCreateNestedOneWithoutLibraryEntryInput
   gameCanvas?: Prisma.GameCanvasCreateNestedOneWithoutLibraryEntryInput
+  images?: Prisma.LibraryImageCreateNestedManyWithoutLibraryEntryInput
 }
 
 export type LibraryEntryUncheckedCreateWithoutGameInput = {
@@ -766,6 +790,7 @@ export type LibraryEntryUncheckedCreateWithoutGameInput = {
   playthroughs?: Prisma.PlaythroughUncheckedCreateNestedManyWithoutLibraryEntryInput
   journalEntry?: Prisma.JournalEntryUncheckedCreateNestedOneWithoutLibraryEntryInput
   gameCanvas?: Prisma.GameCanvasUncheckedCreateNestedOneWithoutLibraryEntryInput
+  images?: Prisma.LibraryImageUncheckedCreateNestedManyWithoutLibraryEntryInput
 }
 
 export type LibraryEntryCreateOrConnectWithoutGameInput = {
@@ -808,6 +833,7 @@ export type LibraryEntryCreateWithoutPlaythroughsInput = {
   game: Prisma.GameCreateNestedOneWithoutLibraryEntriesInput
   journalEntry?: Prisma.JournalEntryCreateNestedOneWithoutLibraryEntryInput
   gameCanvas?: Prisma.GameCanvasCreateNestedOneWithoutLibraryEntryInput
+  images?: Prisma.LibraryImageCreateNestedManyWithoutLibraryEntryInput
 }
 
 export type LibraryEntryUncheckedCreateWithoutPlaythroughsInput = {
@@ -824,6 +850,7 @@ export type LibraryEntryUncheckedCreateWithoutPlaythroughsInput = {
   updatedAt?: Date | string
   journalEntry?: Prisma.JournalEntryUncheckedCreateNestedOneWithoutLibraryEntryInput
   gameCanvas?: Prisma.GameCanvasUncheckedCreateNestedOneWithoutLibraryEntryInput
+  images?: Prisma.LibraryImageUncheckedCreateNestedManyWithoutLibraryEntryInput
 }
 
 export type LibraryEntryCreateOrConnectWithoutPlaythroughsInput = {
@@ -856,6 +883,7 @@ export type LibraryEntryUpdateWithoutPlaythroughsInput = {
   game?: Prisma.GameUpdateOneRequiredWithoutLibraryEntriesNestedInput
   journalEntry?: Prisma.JournalEntryUpdateOneWithoutLibraryEntryNestedInput
   gameCanvas?: Prisma.GameCanvasUpdateOneWithoutLibraryEntryNestedInput
+  images?: Prisma.LibraryImageUpdateManyWithoutLibraryEntryNestedInput
 }
 
 export type LibraryEntryUncheckedUpdateWithoutPlaythroughsInput = {
@@ -872,6 +900,7 @@ export type LibraryEntryUncheckedUpdateWithoutPlaythroughsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   journalEntry?: Prisma.JournalEntryUncheckedUpdateOneWithoutLibraryEntryNestedInput
   gameCanvas?: Prisma.GameCanvasUncheckedUpdateOneWithoutLibraryEntryNestedInput
+  images?: Prisma.LibraryImageUncheckedUpdateManyWithoutLibraryEntryNestedInput
 }
 
 export type LibraryEntryCreateWithoutJournalEntryInput = {
@@ -888,6 +917,7 @@ export type LibraryEntryCreateWithoutJournalEntryInput = {
   game: Prisma.GameCreateNestedOneWithoutLibraryEntriesInput
   playthroughs?: Prisma.PlaythroughCreateNestedManyWithoutLibraryEntryInput
   gameCanvas?: Prisma.GameCanvasCreateNestedOneWithoutLibraryEntryInput
+  images?: Prisma.LibraryImageCreateNestedManyWithoutLibraryEntryInput
 }
 
 export type LibraryEntryUncheckedCreateWithoutJournalEntryInput = {
@@ -904,6 +934,7 @@ export type LibraryEntryUncheckedCreateWithoutJournalEntryInput = {
   updatedAt?: Date | string
   playthroughs?: Prisma.PlaythroughUncheckedCreateNestedManyWithoutLibraryEntryInput
   gameCanvas?: Prisma.GameCanvasUncheckedCreateNestedOneWithoutLibraryEntryInput
+  images?: Prisma.LibraryImageUncheckedCreateNestedManyWithoutLibraryEntryInput
 }
 
 export type LibraryEntryCreateOrConnectWithoutJournalEntryInput = {
@@ -936,6 +967,7 @@ export type LibraryEntryUpdateWithoutJournalEntryInput = {
   game?: Prisma.GameUpdateOneRequiredWithoutLibraryEntriesNestedInput
   playthroughs?: Prisma.PlaythroughUpdateManyWithoutLibraryEntryNestedInput
   gameCanvas?: Prisma.GameCanvasUpdateOneWithoutLibraryEntryNestedInput
+  images?: Prisma.LibraryImageUpdateManyWithoutLibraryEntryNestedInput
 }
 
 export type LibraryEntryUncheckedUpdateWithoutJournalEntryInput = {
@@ -952,6 +984,7 @@ export type LibraryEntryUncheckedUpdateWithoutJournalEntryInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   playthroughs?: Prisma.PlaythroughUncheckedUpdateManyWithoutLibraryEntryNestedInput
   gameCanvas?: Prisma.GameCanvasUncheckedUpdateOneWithoutLibraryEntryNestedInput
+  images?: Prisma.LibraryImageUncheckedUpdateManyWithoutLibraryEntryNestedInput
 }
 
 export type LibraryEntryCreateWithoutGameCanvasInput = {
@@ -968,6 +1001,7 @@ export type LibraryEntryCreateWithoutGameCanvasInput = {
   game: Prisma.GameCreateNestedOneWithoutLibraryEntriesInput
   playthroughs?: Prisma.PlaythroughCreateNestedManyWithoutLibraryEntryInput
   journalEntry?: Prisma.JournalEntryCreateNestedOneWithoutLibraryEntryInput
+  images?: Prisma.LibraryImageCreateNestedManyWithoutLibraryEntryInput
 }
 
 export type LibraryEntryUncheckedCreateWithoutGameCanvasInput = {
@@ -984,6 +1018,7 @@ export type LibraryEntryUncheckedCreateWithoutGameCanvasInput = {
   updatedAt?: Date | string
   playthroughs?: Prisma.PlaythroughUncheckedCreateNestedManyWithoutLibraryEntryInput
   journalEntry?: Prisma.JournalEntryUncheckedCreateNestedOneWithoutLibraryEntryInput
+  images?: Prisma.LibraryImageUncheckedCreateNestedManyWithoutLibraryEntryInput
 }
 
 export type LibraryEntryCreateOrConnectWithoutGameCanvasInput = {
@@ -1016,6 +1051,7 @@ export type LibraryEntryUpdateWithoutGameCanvasInput = {
   game?: Prisma.GameUpdateOneRequiredWithoutLibraryEntriesNestedInput
   playthroughs?: Prisma.PlaythroughUpdateManyWithoutLibraryEntryNestedInput
   journalEntry?: Prisma.JournalEntryUpdateOneWithoutLibraryEntryNestedInput
+  images?: Prisma.LibraryImageUpdateManyWithoutLibraryEntryNestedInput
 }
 
 export type LibraryEntryUncheckedUpdateWithoutGameCanvasInput = {
@@ -1032,6 +1068,91 @@ export type LibraryEntryUncheckedUpdateWithoutGameCanvasInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   playthroughs?: Prisma.PlaythroughUncheckedUpdateManyWithoutLibraryEntryNestedInput
   journalEntry?: Prisma.JournalEntryUncheckedUpdateOneWithoutLibraryEntryNestedInput
+  images?: Prisma.LibraryImageUncheckedUpdateManyWithoutLibraryEntryNestedInput
+}
+
+export type LibraryEntryCreateWithoutImagesInput = {
+  id?: string
+  rating?: number | null
+  publicReview?: string | null
+  reviewPlatform?: string | null
+  isFavorite?: boolean
+  ownership?: $Enums.OwnershipStatus | null
+  quickNotes?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  user: Prisma.UserCreateNestedOneWithoutLibraryEntriesInput
+  game: Prisma.GameCreateNestedOneWithoutLibraryEntriesInput
+  playthroughs?: Prisma.PlaythroughCreateNestedManyWithoutLibraryEntryInput
+  journalEntry?: Prisma.JournalEntryCreateNestedOneWithoutLibraryEntryInput
+  gameCanvas?: Prisma.GameCanvasCreateNestedOneWithoutLibraryEntryInput
+}
+
+export type LibraryEntryUncheckedCreateWithoutImagesInput = {
+  id?: string
+  userId: string
+  gameId: string
+  rating?: number | null
+  publicReview?: string | null
+  reviewPlatform?: string | null
+  isFavorite?: boolean
+  ownership?: $Enums.OwnershipStatus | null
+  quickNotes?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  playthroughs?: Prisma.PlaythroughUncheckedCreateNestedManyWithoutLibraryEntryInput
+  journalEntry?: Prisma.JournalEntryUncheckedCreateNestedOneWithoutLibraryEntryInput
+  gameCanvas?: Prisma.GameCanvasUncheckedCreateNestedOneWithoutLibraryEntryInput
+}
+
+export type LibraryEntryCreateOrConnectWithoutImagesInput = {
+  where: Prisma.LibraryEntryWhereUniqueInput
+  create: Prisma.XOR<Prisma.LibraryEntryCreateWithoutImagesInput, Prisma.LibraryEntryUncheckedCreateWithoutImagesInput>
+}
+
+export type LibraryEntryUpsertWithoutImagesInput = {
+  update: Prisma.XOR<Prisma.LibraryEntryUpdateWithoutImagesInput, Prisma.LibraryEntryUncheckedUpdateWithoutImagesInput>
+  create: Prisma.XOR<Prisma.LibraryEntryCreateWithoutImagesInput, Prisma.LibraryEntryUncheckedCreateWithoutImagesInput>
+  where?: Prisma.LibraryEntryWhereInput
+}
+
+export type LibraryEntryUpdateToOneWithWhereWithoutImagesInput = {
+  where?: Prisma.LibraryEntryWhereInput
+  data: Prisma.XOR<Prisma.LibraryEntryUpdateWithoutImagesInput, Prisma.LibraryEntryUncheckedUpdateWithoutImagesInput>
+}
+
+export type LibraryEntryUpdateWithoutImagesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  publicReview?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reviewPlatform?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFavorite?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  ownership?: Prisma.NullableEnumOwnershipStatusFieldUpdateOperationsInput | $Enums.OwnershipStatus | null
+  quickNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneRequiredWithoutLibraryEntriesNestedInput
+  game?: Prisma.GameUpdateOneRequiredWithoutLibraryEntriesNestedInput
+  playthroughs?: Prisma.PlaythroughUpdateManyWithoutLibraryEntryNestedInput
+  journalEntry?: Prisma.JournalEntryUpdateOneWithoutLibraryEntryNestedInput
+  gameCanvas?: Prisma.GameCanvasUpdateOneWithoutLibraryEntryNestedInput
+}
+
+export type LibraryEntryUncheckedUpdateWithoutImagesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  gameId?: Prisma.StringFieldUpdateOperationsInput | string
+  rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  publicReview?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  reviewPlatform?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFavorite?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  ownership?: Prisma.NullableEnumOwnershipStatusFieldUpdateOperationsInput | $Enums.OwnershipStatus | null
+  quickNotes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  playthroughs?: Prisma.PlaythroughUncheckedUpdateManyWithoutLibraryEntryNestedInput
+  journalEntry?: Prisma.JournalEntryUncheckedUpdateOneWithoutLibraryEntryNestedInput
+  gameCanvas?: Prisma.GameCanvasUncheckedUpdateOneWithoutLibraryEntryNestedInput
 }
 
 export type LibraryEntryCreateManyUserInput = {
@@ -1061,6 +1182,7 @@ export type LibraryEntryUpdateWithoutUserInput = {
   playthroughs?: Prisma.PlaythroughUpdateManyWithoutLibraryEntryNestedInput
   journalEntry?: Prisma.JournalEntryUpdateOneWithoutLibraryEntryNestedInput
   gameCanvas?: Prisma.GameCanvasUpdateOneWithoutLibraryEntryNestedInput
+  images?: Prisma.LibraryImageUpdateManyWithoutLibraryEntryNestedInput
 }
 
 export type LibraryEntryUncheckedUpdateWithoutUserInput = {
@@ -1077,6 +1199,7 @@ export type LibraryEntryUncheckedUpdateWithoutUserInput = {
   playthroughs?: Prisma.PlaythroughUncheckedUpdateManyWithoutLibraryEntryNestedInput
   journalEntry?: Prisma.JournalEntryUncheckedUpdateOneWithoutLibraryEntryNestedInput
   gameCanvas?: Prisma.GameCanvasUncheckedUpdateOneWithoutLibraryEntryNestedInput
+  images?: Prisma.LibraryImageUncheckedUpdateManyWithoutLibraryEntryNestedInput
 }
 
 export type LibraryEntryUncheckedUpdateManyWithoutUserInput = {
@@ -1119,6 +1242,7 @@ export type LibraryEntryUpdateWithoutGameInput = {
   playthroughs?: Prisma.PlaythroughUpdateManyWithoutLibraryEntryNestedInput
   journalEntry?: Prisma.JournalEntryUpdateOneWithoutLibraryEntryNestedInput
   gameCanvas?: Prisma.GameCanvasUpdateOneWithoutLibraryEntryNestedInput
+  images?: Prisma.LibraryImageUpdateManyWithoutLibraryEntryNestedInput
 }
 
 export type LibraryEntryUncheckedUpdateWithoutGameInput = {
@@ -1135,6 +1259,7 @@ export type LibraryEntryUncheckedUpdateWithoutGameInput = {
   playthroughs?: Prisma.PlaythroughUncheckedUpdateManyWithoutLibraryEntryNestedInput
   journalEntry?: Prisma.JournalEntryUncheckedUpdateOneWithoutLibraryEntryNestedInput
   gameCanvas?: Prisma.GameCanvasUncheckedUpdateOneWithoutLibraryEntryNestedInput
+  images?: Prisma.LibraryImageUncheckedUpdateManyWithoutLibraryEntryNestedInput
 }
 
 export type LibraryEntryUncheckedUpdateManyWithoutGameInput = {
@@ -1157,10 +1282,12 @@ export type LibraryEntryUncheckedUpdateManyWithoutGameInput = {
 
 export type LibraryEntryCountOutputType = {
   playthroughs: number
+  images: number
 }
 
 export type LibraryEntryCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   playthroughs?: boolean | LibraryEntryCountOutputTypeCountPlaythroughsArgs
+  images?: boolean | LibraryEntryCountOutputTypeCountImagesArgs
 }
 
 /**
@@ -1178,6 +1305,13 @@ export type LibraryEntryCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types
  */
 export type LibraryEntryCountOutputTypeCountPlaythroughsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   where?: Prisma.PlaythroughWhereInput
+}
+
+/**
+ * LibraryEntryCountOutputType without action
+ */
+export type LibraryEntryCountOutputTypeCountImagesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.LibraryImageWhereInput
 }
 
 
@@ -1198,6 +1332,7 @@ export type LibraryEntrySelect<ExtArgs extends runtime.Types.Extensions.Internal
   playthroughs?: boolean | Prisma.LibraryEntry$playthroughsArgs<ExtArgs>
   journalEntry?: boolean | Prisma.LibraryEntry$journalEntryArgs<ExtArgs>
   gameCanvas?: boolean | Prisma.LibraryEntry$gameCanvasArgs<ExtArgs>
+  images?: boolean | Prisma.LibraryEntry$imagesArgs<ExtArgs>
   _count?: boolean | Prisma.LibraryEntryCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["libraryEntry"]>
 
@@ -1254,6 +1389,7 @@ export type LibraryEntryInclude<ExtArgs extends runtime.Types.Extensions.Interna
   playthroughs?: boolean | Prisma.LibraryEntry$playthroughsArgs<ExtArgs>
   journalEntry?: boolean | Prisma.LibraryEntry$journalEntryArgs<ExtArgs>
   gameCanvas?: boolean | Prisma.LibraryEntry$gameCanvasArgs<ExtArgs>
+  images?: boolean | Prisma.LibraryEntry$imagesArgs<ExtArgs>
   _count?: boolean | Prisma.LibraryEntryCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type LibraryEntryIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1273,6 +1409,7 @@ export type $LibraryEntryPayload<ExtArgs extends runtime.Types.Extensions.Intern
     playthroughs: Prisma.$PlaythroughPayload<ExtArgs>[]
     journalEntry: Prisma.$JournalEntryPayload<ExtArgs> | null
     gameCanvas: Prisma.$GameCanvasPayload<ExtArgs> | null
+    images: Prisma.$LibraryImagePayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1685,6 +1822,7 @@ export interface Prisma__LibraryEntryClient<T, Null = never, ExtArgs extends run
   playthroughs<T extends Prisma.LibraryEntry$playthroughsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.LibraryEntry$playthroughsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$PlaythroughPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   journalEntry<T extends Prisma.LibraryEntry$journalEntryArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.LibraryEntry$journalEntryArgs<ExtArgs>>): Prisma.Prisma__JournalEntryClient<runtime.Types.Result.GetResult<Prisma.$JournalEntryPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   gameCanvas<T extends Prisma.LibraryEntry$gameCanvasArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.LibraryEntry$gameCanvasArgs<ExtArgs>>): Prisma.Prisma__GameCanvasClient<runtime.Types.Result.GetResult<Prisma.$GameCanvasPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  images<T extends Prisma.LibraryEntry$imagesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.LibraryEntry$imagesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$LibraryImagePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2185,6 +2323,30 @@ export type LibraryEntry$gameCanvasArgs<ExtArgs extends runtime.Types.Extensions
    */
   include?: Prisma.GameCanvasInclude<ExtArgs> | null
   where?: Prisma.GameCanvasWhereInput
+}
+
+/**
+ * LibraryEntry.images
+ */
+export type LibraryEntry$imagesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the LibraryImage
+   */
+  select?: Prisma.LibraryImageSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the LibraryImage
+   */
+  omit?: Prisma.LibraryImageOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.LibraryImageInclude<ExtArgs> | null
+  where?: Prisma.LibraryImageWhereInput
+  orderBy?: Prisma.LibraryImageOrderByWithRelationInput | Prisma.LibraryImageOrderByWithRelationInput[]
+  cursor?: Prisma.LibraryImageWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.LibraryImageScalarFieldEnum | Prisma.LibraryImageScalarFieldEnum[]
 }
 
 /**

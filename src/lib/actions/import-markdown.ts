@@ -47,9 +47,39 @@ export interface StagingImportGame {
   isFavorite: boolean
   quickNotes: string
   playthroughs: ParsedPlaythrough[]
+  uploadedCoverUrl?: string | null
+  uploadedGalleryUrls?: string[]
+  journalReviewEntry?: { content: string; isReview: boolean } | null
 }
 
 const STANDARD_PLATFORM_SET = new Set(STANDARD_PLATFORMS.map((p) => p.toLowerCase()))
+const LOCAL_UPLOAD_URL_RE = /^\/uploads\/[A-Za-z0-9][A-Za-z0-9._-]*$/
+const LOCAL_UPLOAD_MD_RE = /!\[[^\]]*\]\((\/uploads\/[A-Za-z0-9][A-Za-z0-9._-]*)\)/g
+
+function sanitizeLocalUploadUrl(url: unknown): string | null {
+  if (typeof url !== "string") return null
+  const trimmed = url.trim()
+  if (!trimmed || trimmed.length > 200 || trimmed.includes("..")) return null
+  return LOCAL_UPLOAD_URL_RE.test(trimmed) ? trimmed : null
+}
+
+function sanitizeLocalUploadUrls(urls: unknown): string[] {
+  if (!Array.isArray(urls)) return []
+  const clean: string[] = []
+  const seen = new Set<string>()
+  for (const raw of urls.slice(0, 1000)) {
+    const url = sanitizeLocalUploadUrl(raw)
+    if (url && !seen.has(url)) {
+      seen.add(url)
+      clean.push(url)
+    }
+  }
+  return clean
+}
+
+function countLocalUploadsInMarkdown(text: string): number {
+  return Array.from(text.matchAll(LOCAL_UPLOAD_MD_RE)).length
+}
 
 function slugId(prefix: string, title: string): string {
   const slug = title
@@ -225,6 +255,7 @@ export async function importStagingGames(items: StagingImportGame[]): Promise<
         mergedGames: number
         skippedGames: number
         importedPlaythroughs: number
+        importedImages: number
       }
     }
   | { success: false; error: string }
@@ -247,6 +278,7 @@ export async function importStagingGames(items: StagingImportGame[]): Promise<
     let mergedGames = 0
     let skippedGames = 0
     let importedPlaythroughs = 0
+    let importedImages = 0
 
     await prisma.$transaction(async (tx) => {
       const storeCache = new Map<string, string>()
@@ -312,6 +344,7 @@ export async function importStagingGames(items: StagingImportGame[]): Promise<
         if (!rawTitle) continue
 
         let gameId: string
+        let appliedLocalCover = false
         const cleanIgdbId = normalizeTextInput(item.igdbGame?.id, 64)
         if (cleanIgdbId && item.igdbGame) {
           gameId = cleanIgdbId
@@ -336,14 +369,23 @@ export async function importStagingGames(items: StagingImportGame[]): Promise<
             select: { id: true },
           })
           gameId = matchedGame?.id ?? slugId("md", rawTitle)
+          const localCoverUrl = sanitizeLocalUploadUrl(item.uploadedCoverUrl)
           if (!matchedGame) {
             await tx.game.upsert({
               where: { id: gameId },
-              create: { id: gameId, title: rawTitle },
+              create: { id: gameId, title: rawTitle, coverUrl: localCoverUrl },
               update: {},
             })
+            appliedLocalCover = Boolean(localCoverUrl)
+          } else if (localCoverUrl) {
+            const updated = await tx.game.updateMany({
+              where: { id: gameId, coverUrl: null },
+              data: { coverUrl: localCoverUrl },
+            })
+            appliedLocalCover = updated.count > 0
           }
         }
+        if (appliedLocalCover) importedImages++
 
         const quickNotes = normalizeTextInput(item.quickNotes, 40_000)
         const ownership: OwnershipStatus | null = isOwnershipStatus(item.ownership) ? item.ownership : null
@@ -390,6 +432,22 @@ export async function importStagingGames(items: StagingImportGame[]): Promise<
           importedGames++
         }
 
+        if (quickNotes) importedImages += countLocalUploadsInMarkdown(quickNotes)
+
+        const galleryUrls = sanitizeLocalUploadUrls(item.uploadedGalleryUrls)
+        if (galleryUrls.length > 0) {
+          await tx.libraryImage.createMany({
+            data: galleryUrls.map((url) => ({ libraryEntryId: entryId, url })),
+          })
+          importedImages += galleryUrls.length
+        }
+
+        const journalContent = item.journalReviewEntry
+          ? normalizeTextInput(item.journalReviewEntry.content, 40_000)
+          : null
+        const journalIsReview = Boolean(item.journalReviewEntry?.isReview)
+        let journalCreated = false
+
         for (const pt of item.playthroughs ?? []) {
           if (pt.status === "WISH") continue
           const status: PlaythroughStatus = isPlaythroughStatus(pt.status) ? pt.status : "NOT_STARTED"
@@ -401,7 +459,7 @@ export async function importStagingGames(items: StagingImportGame[]): Promise<
           const saleStoreId = includedInPlan ? null : await resolveStoreId(pt.saleStoreName)
           const planId = includedInPlan ? await resolvePlanId(pt.planName) : null
 
-          await tx.playthrough.create({
+          const createdPlaythrough = await tx.playthrough.create({
             data: {
               libraryEntryId: entryId,
               status,
@@ -418,8 +476,22 @@ export async function importStagingGames(items: StagingImportGame[]): Promise<
               includedInPlan,
               planId,
             },
+            select: { id: true },
           })
           importedPlaythroughs++
+
+          if (journalContent && !journalCreated) {
+            await tx.playthroughJournalEntry.create({
+              data: {
+                playthroughId: createdPlaythrough.id,
+                content: journalContent,
+                isReview: journalIsReview,
+                privacyLevel: "PRIVATE",
+              },
+            })
+            importedImages += countLocalUploadsInMarkdown(journalContent)
+            journalCreated = true
+          }
         }
       }
     })
@@ -430,7 +502,7 @@ export async function importStagingGames(items: StagingImportGame[]): Promise<
 
     return {
       success: true,
-      summary: { importedGames, mergedGames, skippedGames, importedPlaythroughs },
+      summary: { importedGames, mergedGames, skippedGames, importedPlaythroughs, importedImages },
     }
   } catch (error) {
     console.error("[importStagingGames] Error:", error)

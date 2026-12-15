@@ -9,6 +9,7 @@ export type ImportWarningCode =
   | "invalid_start_date"
   | "invalid_end_date"
   | "gallery_images_skipped"
+  | "review_has_images"
   | "multiple_stores"
   | "multiple_playthroughs"
   | "igdb_uncertain"
@@ -37,6 +38,8 @@ export interface ParsedPlaythrough {
   review: string | null
 }
 
+export type ReviewImageMode = "none" | "journal_review" | "journal_entry" | "gallery_split"
+
 export interface ParsedMarkdownGame {
   filename: string
   format: "bear" | "yaml" | "plain"
@@ -47,6 +50,11 @@ export interface ParsedMarkdownGame {
   quickNotes: string
   playthroughs: ParsedPlaythrough[]
   galleryImageCount: number
+  coverImagePath: string | null
+  galleryImagePaths: string[]
+  noteImagePaths: string[]
+  reviewImagePaths: string[]
+  reviewImageMode: ReviewImageMode
   warnings: ImportWarning[]
 }
 
@@ -226,8 +234,52 @@ const ENGLISH_MONTHS: Record<string, string> = {
   december: "12",
 }
 
-const IMAGE_MD_RE = /!\[[^\]]*\]\([^)]+\)/g
 const TRAILING_PLATFORM_PARENS_RE = /\s*\((PC|PS5|PS4|PS3|PS2|Switch|Switch 2|Android|iOS|GBA|NDS|N3DS|N64|Xbox|Emulador)\)\s*$/i
+
+/** Decodes and normalizes a relative image path from Markdown for lookup in the selected folder map. */
+export function normalizeImagePath(raw: string): string {
+  let value = raw.trim()
+  if (value.startsWith("<") && value.endsWith(">")) value = value.slice(1, -1)
+  try {
+    value = decodeURIComponent(value)
+  } catch {
+    // Keep malformed percent-encoding untouched
+  }
+  return value.replace(/\\/g, "/").replace(/^\.\//, "").normalize("NFC")
+}
+
+function extractImagePaths(text: string): string[] {
+  const paths: string[] = []
+  const seen = new Set<string>()
+  for (const match of text.matchAll(/!\[[^\]]*\]\(([^)]+)\)/g)) {
+    const path = normalizeImagePath(match[1])
+    if (!path || seen.has(path)) continue
+    seen.add(path)
+    paths.push(path)
+  }
+  return paths
+}
+
+function appendUniquePaths(target: string[], paths: string[]): void {
+  const seen = new Set(target)
+  for (const path of paths) {
+    if (!seen.has(path)) {
+      seen.add(path)
+      target.push(path)
+    }
+  }
+}
+
+function hasReviewProse(text: string): boolean {
+  for (const rawLine of text.split("\n")) {
+    const withoutImages = rawLine.replace(/!\[[^\]]*\]\([^)]+\)/g, "").trim()
+    if (!withoutImages) continue
+    if (/^#{1,6}\s+/.test(withoutImages)) continue
+    if (/^<!--.*-->$/.test(withoutImages)) continue
+    return true
+  }
+  return false
+}
 
 export function normalizePlatformName(raw: string): { name: string; unknown: boolean } {
   const cleaned = raw.trim().replace(/,+$/, "")
@@ -453,6 +505,7 @@ function parseBearFile(filename: string, normalized: string): ParsedMarkdownGame
       const heading = h2[1].trim().toLowerCase()
       if (heading === "dados" || heading.startsWith("![")) {
         currentSection = "meta"
+        if (heading.startsWith("![")) buckets.meta.push(line)
         continue
       }
       if (heading.startsWith("anota")) {
@@ -689,21 +742,36 @@ function parseBearFile(filename: string, normalized: string): ParsedMarkdownGame
   // Text sections
   const notesParts = [buckets.notes.join("\n").trim(), buckets.extra.join("\n").trim()].filter(Boolean)
   const quickNotes = notesParts.join("\n\n")
-  const review = buckets.review.join("\n").trim() || null
 
-  // Gallery images notice
-  const galleryText = buckets.gallery.join("\n")
-  const galleryImageCount = (galleryText.match(IMAGE_MD_RE) ?? []).length
-  if (galleryImageCount > 0) {
-    warnings.push({
-      code: "gallery_images_skipped",
-      message:
-        galleryImageCount === 1
-          ? "Contén 1 imaxe na galería (as imaxes non se importan aínda)."
-          : `Contén ${galleryImageCount} imaxes na galería (as imaxes non se importan aínda).`,
-      rawValue: String(galleryImageCount),
-    })
+  // Image references (decoded + deduplicated relative paths)
+  const coverImagePath = extractImagePaths(buckets.meta.join("\n"))[0] ?? null
+  const galleryImagePaths = extractImagePaths(buckets.gallery.join("\n"))
+  const noteImagePaths = extractImagePaths(quickNotes)
+  const reviewRaw = buckets.review.join("\n").trim()
+  const reviewImages = extractImagePaths(reviewRaw)
+  let review: string | null = reviewRaw || null
+  let reviewImagePaths: string[] = []
+  let reviewImageMode: ReviewImageMode = "none"
+
+  if (reviewImages.length > 0) {
+    if (hasReviewProse(reviewRaw)) {
+      reviewImageMode = "journal_review"
+      reviewImagePaths = reviewImages
+      warnings.push({
+        code: "review_has_images",
+        message:
+          reviewImages.length === 1
+            ? "A crítica contén 1 imaxe ademais de texto. Confirma se é unha reseña ilustrada ou sepáraa na galería."
+            : `A crítica contén ${reviewImages.length} imaxes ademais de texto. Confirma se é unha reseña ilustrada ou sepáraas na galería.`,
+        rawValue: String(reviewImages.length),
+      })
+    } else {
+      appendUniquePaths(galleryImagePaths, reviewImages)
+      review = null
+    }
   }
+
+  const galleryImageCount = galleryImagePaths.length
 
   // Playthroughs: 2+ real consoles or 2+ ratings -> multiple playthroughs
   const playthroughCount = Math.max(effectivePlatforms.length, ratings.length, 1)
@@ -740,6 +808,11 @@ function parseBearFile(filename: string, normalized: string): ParsedMarkdownGame
     quickNotes,
     playthroughs,
     galleryImageCount,
+    coverImagePath,
+    galleryImagePaths,
+    noteImagePaths,
+    reviewImagePaths,
+    reviewImageMode,
     warnings,
   }
 }
@@ -816,6 +889,11 @@ export function parseMarkdownGameFile(filename: string, content: string): Parsed
       },
     ],
     galleryImageCount: 0,
+    coverImagePath: null,
+    galleryImagePaths: [],
+    noteImagePaths: [],
+    reviewImagePaths: [],
+    reviewImageMode: "none",
     warnings,
   }
 }

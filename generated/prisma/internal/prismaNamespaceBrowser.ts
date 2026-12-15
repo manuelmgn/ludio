@@ -66,7 +66,8 @@ export const ModelName = {
   CanvasImage: 'CanvasImage',
   Store: 'Store',
   Plan: 'Plan',
-  PushSubscription: 'PushSubscription'
+  PushSubscription: 'PushSubscription',
+  LibraryImage: 'LibraryImage'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -312,6 +313,18 @@ export const PushSubscriptionScalarFieldEnum = {
 } as const
 
 export type PushSubscriptionScalarFieldEnum = (typeof PushSubscriptionScalarFieldEnum)[keyof typeof PushSubscriptionScalarFieldEnum]
+
+
+export const LibraryImageScalarFieldEnum = {
+  id: 'id',
+  libraryEntryId: 'libraryEntryId',
+  url: 'url',
+  caption: 'caption',
+  privacyLevel: 'privacyLevel',
+  createdAt: 'createdAt'
+} as const
+
+export type LibraryImageScalarFieldEnum = (typeof LibraryImageScalarFieldEnum)[keyof typeof LibraryImageScalarFieldEnum]
 
 
 export const SortOrder = {

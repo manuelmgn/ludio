@@ -10,13 +10,16 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  EyeOff,
   FolderOpen,
   Heart,
   ImageOff,
+  Images,
   Loader2,
   Monitor,
   Plus,
   RefreshCw,
+  RotateCcw,
   Search,
   Sparkles,
   Trash2,
@@ -35,11 +38,14 @@ import {
   type LibraryStatusKey,
 } from "@/lib/game-utils"
 import {
+  normalizeImagePath,
   parseMarkdownGameFile,
   type ImportWarning,
   type ParsedMarkdownGame,
   type ParsedPlaythrough,
+  type ReviewImageMode,
 } from "@/lib/importers/markdown-importer"
+import { prepareImageForUpload } from "@/lib/importers/image-compress"
 import {
   importStagingGames,
   matchMarkdownGamesWithIGDB,
@@ -71,6 +77,7 @@ interface StagingRow extends ParsedMarkdownGame {
   igdbGame: ImportIGDBCandidate | null
   igdbCandidates: ImportIGDBCandidate[]
   alreadyInLibrary: boolean
+  excludedImagePaths: string[]
 }
 
 type FilterTab = "all" | "warnings" | "ready"
@@ -78,8 +85,138 @@ type FilterTab = "all" | "warnings" | "ready"
 const DRAFT_STORAGE_KEY = "ludio_md_import_limbo_v1"
 const IGDB_BATCH_SIZE = 8
 const IMPORT_BATCH_SIZE = 20
+const IMAGE_UPLOAD_CONCURRENCY = 4
+const IMAGE_FILE_RE = /\.(png|jpe?g|webp|gif|avif)$/i
 
-function buildRowWarnings(row: StagingRow): ImportWarning[] {
+function collectRowImagePaths(row: StagingRow): string[] {
+  const paths = new Set<string>()
+  if (row.coverImagePath) paths.add(row.coverImagePath)
+  for (const path of row.galleryImagePaths) paths.add(path)
+  for (const path of row.noteImagePaths) paths.add(path)
+  for (const path of row.reviewImagePaths) paths.add(path)
+  return Array.from(paths)
+}
+
+function getRowImageStats(row: StagingRow, imageFiles: Map<string, File>) {
+  const paths = collectRowImagePaths(row)
+  let available = 0
+  for (const path of paths) {
+    if (imageFiles.has(path)) available++
+  }
+  return { total: paths.length, available }
+}
+
+function getDisplayGalleryPaths(row: StagingRow): string[] {
+  const paths = [...row.galleryImagePaths]
+  if (row.reviewImageMode === "gallery_split") {
+    const seen = new Set(paths)
+    for (const path of row.reviewImagePaths) {
+      if (!seen.has(path)) {
+        seen.add(path)
+        paths.push(path)
+      }
+    }
+  }
+  return paths
+}
+
+function getRowUploadPaths(row: StagingRow, imageFiles: Map<string, File>): string[] {
+  const needed = new Set<string>()
+  if (!row.igdbGame && row.coverImagePath && imageFiles.has(row.coverImagePath)) {
+    needed.add(row.coverImagePath)
+  }
+  const excluded = new Set(row.excludedImagePaths)
+  for (const path of getDisplayGalleryPaths(row)) {
+    if (!excluded.has(path) && imageFiles.has(path)) needed.add(path)
+  }
+  for (const path of row.noteImagePaths) {
+    if (imageFiles.has(path)) needed.add(path)
+  }
+  if (row.reviewImageMode === "journal_review" || row.reviewImageMode === "journal_entry") {
+    for (const path of row.reviewImagePaths) {
+      if (imageFiles.has(path)) needed.add(path)
+    }
+  }
+  return Array.from(needed)
+}
+
+function buildFolderImageMap(allFiles: File[]): Map<string, File> {
+  const map = new Map<string, File>()
+  for (const file of allFiles) {
+    if (file.name.startsWith(".") || !IMAGE_FILE_RE.test(file.name)) continue
+    const relativePath = file.webkitRelativePath || file.name
+    const segments = relativePath.split("/")
+    const relative = segments.length > 1 ? segments.slice(1).join("/") : relativePath
+    map.set(normalizeImagePath(relative), file)
+  }
+  return map
+}
+
+function rewriteMarkdownImagePaths(text: string, uploadedByPath: Map<string, string>): string {
+  if (!text || uploadedByPath.size === 0) return text
+  return text.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (full, alt: string, rawPath: string) => {
+    const uploadedUrl = uploadedByPath.get(normalizeImagePath(rawPath))
+    return uploadedUrl ? `![${alt}](${uploadedUrl})` : full
+  })
+}
+
+function stripMarkdownImages(text: string | null): string | null {
+  if (!text) return null
+  const cleaned = text
+    .replace(/[ \t]*!\[[^\]]*\]\([^)]+\)[ \t]*/g, "")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim()
+  return cleaned || null
+}
+
+function hydrateStoredRow(raw: unknown): StagingRow | null {
+  if (!raw || typeof raw !== "object") return null
+  const candidate = raw as Partial<StagingRow>
+  if (typeof candidate.id !== "string" || typeof candidate.filename !== "string") return null
+  const reviewImagePaths = Array.isArray(candidate.reviewImagePaths) ? candidate.reviewImagePaths : []
+  const storedMode = candidate.reviewImageMode
+  const validMode: ReviewImageMode =
+    storedMode === "none" || storedMode === "journal_review" || storedMode === "journal_entry" || storedMode === "gallery_split"
+      ? storedMode
+      : "none"
+  const reviewImageMode: ReviewImageMode =
+    reviewImagePaths.length > 0 && validMode === "none" ? "journal_review" : validMode
+  return {
+    ...(candidate as StagingRow),
+    coverImagePath: typeof candidate.coverImagePath === "string" ? candidate.coverImagePath : null,
+    galleryImagePaths: Array.isArray(candidate.galleryImagePaths) ? candidate.galleryImagePaths : [],
+    noteImagePaths: Array.isArray(candidate.noteImagePaths) ? candidate.noteImagePaths : [],
+    reviewImagePaths,
+    reviewImageMode,
+    excludedImagePaths: Array.isArray(candidate.excludedImagePaths) ? candidate.excludedImagePaths : [],
+  }
+}
+
+function LocalThumb({
+  file,
+  alt,
+  className,
+}: {
+  file: File | undefined
+  alt: string
+  className?: string
+}) {
+  const objectUrl = useMemo(() => (file ? URL.createObjectURL(file) : null), [file])
+
+  useEffect(() => {
+    if (!objectUrl) return
+    return () => URL.revokeObjectURL(objectUrl)
+  }, [objectUrl])
+
+  if (!objectUrl) return null
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={objectUrl} alt={alt} className={className} />
+  )
+}
+
+function buildRowWarnings(row: StagingRow, imageFiles: Map<string, File>): ImportWarning[] {
   const list = [...row.warnings]
   if (row.igdbStatus === "uncertain") {
     list.unshift({
@@ -98,11 +235,22 @@ function buildRowWarnings(row: StagingRow): ImportWarning[] {
       message: "Este xogo xa está na túa biblioteca (omitirase ao importar).",
     })
   }
+  const missingCount = collectRowImagePaths(row).filter((path) => !imageFiles.has(path)).length
+  if (missingCount > 0) {
+    list.push({
+      code: "gallery_images_skipped",
+      message:
+        missingCount === 1
+          ? "1 imaxe referenciada non se atopou na selección (non se importará)."
+          : `${missingCount} imaxes referenciadas non se atoparon na selección (non se importarán).`,
+      rawValue: String(missingCount),
+    })
+  }
   return list
 }
 
-function hasBlockingOrReviewWarnings(row: StagingRow): boolean {
-  return buildRowWarnings(row).some((w) => w.code !== "gallery_images_skipped")
+function hasBlockingOrReviewWarnings(row: StagingRow, imageFiles: Map<string, File>): boolean {
+  return buildRowWarnings(row, imageFiles).some((w) => w.code !== "gallery_images_skipped")
 }
 
 export function ImportLimboClient({
@@ -118,6 +266,8 @@ export function ImportLimboClient({
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [filterTab, setFilterTab] = useState<FilterTab>("all")
   const [searchText, setSearchText] = useState("")
+  const [imageFiles, setImageFiles] = useState<Map<string, File>>(() => new Map())
+  const [importImages, setImportImages] = useState(true)
 
   // IGDB matching state
   const [matchingProgress, setMatchingProgress] = useState<{ done: number; total: number } | null>(null)
@@ -129,6 +279,7 @@ export function ImportLimboClient({
   const [manualError, setManualError] = useState<string | null>(null)
 
   // Import execution state
+  const [uploadProgress, setUploadProgress] = useState<{ done: number; total: number } | null>(null)
   const [importingProgress, setImportingProgress] = useState<{ done: number; total: number } | null>(null)
   const [feedback, setFeedback] = useState<{ tone: "success" | "error" | "info"; text: string } | null>(null)
 
@@ -159,7 +310,11 @@ export function ImportLimboClient({
         if (saved) {
           const parsed = JSON.parse(saved)
           if (Array.isArray(parsed)) {
-            setRows(parsed)
+            setRows(
+              parsed
+                .map(hydrateStoredRow)
+                .filter((row): row is StagingRow => row !== null)
+            )
           }
         }
       } catch {
@@ -235,15 +390,28 @@ export function ImportLimboClient({
     setFeedback(null)
 
     const allFiles = Array.from(fileList)
+    const incomingImages = buildFolderImageMap(allFiles)
+    if (incomingImages.size > 0) {
+      setImageFiles((prev) => {
+        const next = new Map(prev)
+        for (const [path, file] of incomingImages) next.set(path, file)
+        return next
+      })
+      setImportImages(true)
+    }
+
     const files = allFiles.filter(
       (f) => f.name.toLowerCase().endsWith(".md") && !f.name.startsWith(".")
     )
-    const imageFilesCount = allFiles.filter((f) =>
-      /\.(png|jpe?g|webp|gif)$/i.test(f.name) && !f.name.startsWith(".")
-    ).length
 
     if (files.length === 0) {
-      setFeedback({ tone: "error", text: "Non se atopou ningún arquivo .md na selección." })
+      setFeedback({
+        tone: incomingImages.size > 0 ? "info" : "error",
+        text:
+          incomingImages.size > 0
+            ? `Actualizáronse ${incomingImages.size} imaxes dispoñibles para o limbo.`
+            : "Non se atopou ningún arquivo .md na selección.",
+      })
       return
     }
 
@@ -259,19 +427,26 @@ export function ImportLimboClient({
       igdbGame: null,
       igdbCandidates: [],
       alreadyInLibrary: false,
+      excludedImagePaths: [],
     }))
 
     const existingNames = new Set(rows.map((r) => r.filename))
     const deduped = newRows.filter((r) => !existingNames.has(r.filename))
     if (deduped.length === 0) {
-      setFeedback({ tone: "info", text: "Todos os arquivos .md seleccionados xa estaban no limbo." })
+      setFeedback({
+        tone: "info",
+        text:
+          incomingImages.size > 0
+            ? `Todos os arquivos .md xa estaban no limbo. Actualizáronse ${incomingImages.size} imaxes dispoñibles.`
+            : "Todos os arquivos .md seleccionados xa estaban no limbo.",
+      })
       return
     }
 
-    if (imageFilesCount > 0) {
+    if (incomingImages.size > 0) {
       setFeedback({
         tone: "info",
-        text: `Cargados ${deduped.length} arquivos .md da carpeta (detectáronse ${imageFilesCount} imaxes; a importación de imaxes activarase nunha próxima versión).`,
+        text: `Cargados ${deduped.length} arquivos .md · ${incomingImages.size} imaxes detectadas na carpeta.`,
       })
     }
 
@@ -281,6 +456,27 @@ export function ImportLimboClient({
 
   const updateRow = (id: string, updater: (row: StagingRow) => StagingRow) => {
     setRows((prev) => prev.map((r) => (r.id === id ? updater(r) : r)))
+  }
+
+  const handleReviewModeChange = (rowId: string, mode: ReviewImageMode) => {
+    updateRow(rowId, (row) => ({
+      ...row,
+      reviewImageMode: mode,
+      warnings: row.warnings.filter((w) => w.code !== "review_has_images"),
+    }))
+  }
+
+  const toggleExcludedImage = (rowId: string, path: string) => {
+    updateRow(rowId, (row) => ({
+      ...row,
+      excludedImagePaths: row.excludedImagePaths.includes(path)
+        ? row.excludedImagePaths.filter((p) => p !== path)
+        : [...row.excludedImagePaths, path],
+    }))
+  }
+
+  const restoreExcludedImages = (rowId: string) => {
+    updateRow(rowId, (row) => ({ ...row, excludedImagePaths: [] }))
   }
 
   const updatePlaythrough = (
@@ -331,12 +527,85 @@ export function ImportLimboClient({
     if (selectedRows.length === 0) return
 
     setFeedback(null)
+
+    // 1. Collect every unique image needed by the selected rows and upload them (concurrency 4)
+    const uploadPaths: string[] = []
+    if (importImages) {
+      const seenPaths = new Set<string>()
+      for (const row of selectedRows) {
+        for (const path of getRowUploadPaths(row, imageFiles)) {
+          if (!seenPaths.has(path)) {
+            seenPaths.add(path)
+            uploadPaths.push(path)
+          }
+        }
+      }
+    }
+
+    const uploadedByPath = new Map<string, string>()
+    if (uploadPaths.length > 0) {
+      setUploadProgress({ done: 0, total: uploadPaths.length })
+      let completed = 0
+      let cursor = 0
+      let uploadError: string | null = null
+
+      const uploadWorker = async () => {
+        while (!uploadError) {
+          const index = cursor++
+          if (index >= uploadPaths.length) return
+          const path = uploadPaths[index]
+          const file = imageFiles.get(path)
+          if (!file) {
+            completed++
+            setUploadProgress({ done: completed, total: uploadPaths.length })
+            continue
+          }
+          try {
+            const prepared = await prepareImageForUpload(file)
+            const formData = new FormData()
+            formData.append("file", prepared)
+            const response = await fetch("/api/import/upload-image", {
+              method: "POST",
+              body: formData,
+            })
+            const data = (await response.json().catch(() => null)) as
+              | { url?: string; error?: string }
+              | null
+            if (!response.ok || !data?.url) {
+              throw new Error(data?.error || `HTTP ${response.status}`)
+            }
+            uploadedByPath.set(path, data.url)
+          } catch (error) {
+            uploadError = `Non se puido subir "${path}": ${
+              error instanceof Error ? error.message : "erro descoñecido"
+            }.`
+            return
+          }
+          completed++
+          setUploadProgress({ done: completed, total: uploadPaths.length })
+        }
+      }
+
+      await Promise.all(
+        Array.from(
+          { length: Math.min(IMAGE_UPLOAD_CONCURRENCY, uploadPaths.length) },
+          () => uploadWorker()
+        )
+      )
+      setUploadProgress(null)
+      if (uploadError) {
+        setFeedback({ tone: "error", text: uploadError })
+        return
+      }
+    }
+
     setImportingProgress({ done: 0, total: selectedRows.length })
 
     let totalImportedGames = 0
     let totalMergedGames = 0
     let totalSkippedGames = 0
     let totalPlaythroughs = 0
+    let totalImages = 0
     const importedIds = new Set<string>()
     let failedError: string | null = null
 
@@ -359,17 +628,70 @@ export function ImportLimboClient({
     }
     if (currentBatch.length > 0) batches.push(currentBatch)
 
+    const buildPayload = (row: StagingRow): StagingImportGame => {
+      const excluded = new Set(row.excludedImagePaths)
+      const galleryUrls = importImages
+        ? Array.from(
+            new Set(
+              getDisplayGalleryPaths(row)
+                .filter((path) => !excluded.has(path))
+                .map((path) => uploadedByPath.get(path))
+                .filter((url): url is string => Boolean(url))
+            )
+          )
+        : []
+      const uploadedCoverUrl =
+        importImages && !row.igdbGame && row.coverImagePath
+          ? uploadedByPath.get(row.coverImagePath) ?? null
+          : null
+
+      const quickNotes = importImages
+        ? rewriteMarkdownImagePaths(row.quickNotes, uploadedByPath)
+        : row.quickNotes
+
+      const hasMixedReview = row.reviewImagePaths.length > 0
+      let journalReviewEntry: { content: string; isReview: boolean } | null = null
+      let playthroughs = row.playthroughs
+
+      if (
+        hasMixedReview &&
+        importImages &&
+        (row.reviewImageMode === "journal_review" || row.reviewImageMode === "journal_entry")
+      ) {
+        const rawReview = row.playthroughs[0]?.review ?? ""
+        const content = rewriteMarkdownImagePaths(rawReview, uploadedByPath)
+        if (content.trim()) {
+          journalReviewEntry = {
+            content,
+            isReview: row.reviewImageMode === "journal_review",
+          }
+          playthroughs = row.playthroughs.map((pt, idx) =>
+            idx === 0 ? { ...pt, review: null } : pt
+          )
+        }
+      } else if (hasMixedReview && row.reviewImageMode === "gallery_split") {
+        playthroughs = row.playthroughs.map((pt, idx) =>
+          idx === 0 ? { ...pt, review: stripMarkdownImages(pt.review) } : pt
+        )
+      }
+
+      return {
+        filename: row.filename,
+        title: row.title,
+        igdbGame: row.igdbGame,
+        ownership: row.ownership,
+        isFavorite: row.isFavorite,
+        quickNotes,
+        playthroughs,
+        uploadedCoverUrl,
+        uploadedGalleryUrls: galleryUrls,
+        journalReviewEntry,
+      }
+    }
+
     let processed = 0
     for (const slice of batches) {
-      const payload: StagingImportGame[] = slice.map((r) => ({
-        filename: r.filename,
-        title: r.title,
-        igdbGame: r.igdbGame,
-        ownership: r.ownership,
-        isFavorite: r.isFavorite,
-        quickNotes: r.quickNotes,
-        playthroughs: r.playthroughs,
-      }))
+      const payload = slice.map(buildPayload)
 
       const res = await importStagingGames(payload)
       if (!res.success) {
@@ -381,6 +703,7 @@ export function ImportLimboClient({
       totalMergedGames += res.summary.mergedGames
       totalSkippedGames += res.summary.skippedGames
       totalPlaythroughs += res.summary.importedPlaythroughs
+      totalImages += res.summary.importedImages
       for (const r of slice) importedIds.add(r.id)
 
       processed += slice.length
@@ -403,6 +726,7 @@ export function ImportLimboClient({
       const parts = [
         `${totalImportedGames} xogos importados`,
         `${totalPlaythroughs} partidas`,
+        totalImages > 0 ? `${totalImages} imaxes` : null,
         totalMergedGames > 0 ? `${totalMergedGames} fusionados` : null,
         totalSkippedGames > 0 ? `${totalSkippedGames} omitidos (xa na biblioteca)` : null,
       ].filter(Boolean)
@@ -414,34 +738,35 @@ export function ImportLimboClient({
     let withWarnings = 0
     let ready = 0
     let selected = 0
-    let galleryFiles = 0
-    let galleryImagesTotal = 0
+    let imagesMissing = 0
+    const seenPaths = new Set<string>()
     for (const r of rows) {
-      if (hasBlockingOrReviewWarnings(r)) withWarnings++
+      if (hasBlockingOrReviewWarnings(r, imageFiles)) withWarnings++
       else ready++
       if (r.selected) selected++
-      if (r.galleryImageCount > 0) {
-        galleryFiles++
-        galleryImagesTotal += r.galleryImageCount
+      for (const path of collectRowImagePaths(r)) {
+        if (seenPaths.has(path)) continue
+        seenPaths.add(path)
+        if (!imageFiles.has(path)) imagesMissing++
       }
     }
-    return { total: rows.length, withWarnings, ready, selected, galleryFiles, galleryImagesTotal }
-  }, [rows])
+    return { total: rows.length, withWarnings, ready, selected, imagesMissing, imagesDetected: seenPaths.size }
+  }, [rows, imageFiles])
 
   const filteredRows = useMemo(() => {
     const q = searchText.trim().toLowerCase()
     return rows.filter((r) => {
-      if (filterTab === "warnings" && !hasBlockingOrReviewWarnings(r)) return false
-      if (filterTab === "ready" && hasBlockingOrReviewWarnings(r)) return false
+      if (filterTab === "warnings" && !hasBlockingOrReviewWarnings(r, imageFiles)) return false
+      if (filterTab === "ready" && hasBlockingOrReviewWarnings(r, imageFiles)) return false
       if (q) {
         const hay = `${r.title} ${r.igdbGame?.title ?? ""} ${r.filename}`.toLowerCase()
         if (!hay.includes(q)) return false
       }
       return true
     })
-  }, [rows, filterTab, searchText])
+  }, [rows, filterTab, searchText, imageFiles])
 
-  const isBusy = Boolean(matchingProgress || importingProgress)
+  const isBusy = Boolean(matchingProgress || uploadProgress || importingProgress)
 
   return (
     <PageContainer innerClassName="max-w-5xl">
@@ -485,8 +810,8 @@ export function ImportLimboClient({
               {t("settings_import_md")}
             </h1>
             <p className="text-sm text-muted mt-1">
-              Sube arquivos <code className="font-mono text-xs">.md</code> (Bear ou YAML). Revísaos no limbo,
-              resolve dúbidas e confirma a importación.
+              Sube arquivos <code className="font-mono text-xs">.md</code> ou unha carpeta exportada de
+              Bear (con imaxes). Revísaos no limbo, resolve dúbidas e confirma a importación.
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
@@ -548,6 +873,17 @@ export function ImportLimboClient({
         </AlertBanner>
       )}
 
+      {uploadProgress && (
+        <AlertBanner tone="info">
+          <span className="inline-flex items-center gap-2">
+            <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
+            <span>
+              Subindo imaxes ({uploadProgress.done}/{uploadProgress.total})...
+            </span>
+          </span>
+        </AlertBanner>
+      )}
+
       {importingProgress && (
         <AlertBanner tone="info">
           <span className="inline-flex items-center gap-2">
@@ -563,15 +899,14 @@ export function ImportLimboClient({
         <AlertBanner tone={feedback.tone}>{feedback.text}</AlertBanner>
       )}
 
-      {stats.galleryFiles > 0 && (
+      {stats.imagesMissing > 0 && (
         <AlertBanner tone="warning">
           <span className="inline-flex items-center gap-2">
             <ImageOff className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>
-              Aviso: {stats.galleryFiles}{" "}
-              {stats.galleryFiles === 1 ? "arquivo contén" : "arquivos conteñen"}{" "}
-              {stats.galleryImagesTotal} imaxes na galería que non se importarán nesta versión (as
-              portadas obteñense de IGDB).
+              {imageFiles.size === 0
+                ? `Hai ${stats.imagesMissing} imaxes detectadas nos ficheiros que aínda non están cargadas. Volve seleccionar a carpeta para recuperalas.`
+                : `Faltan ${stats.imagesMissing} imaxes referenciadas que non se atoparon na selección (non se importarán).`}
             </span>
           </span>
         </AlertBanner>
@@ -621,6 +956,23 @@ export function ImportLimboClient({
               </div>
 
               <div className="flex items-center gap-2 flex-wrap">
+                <label
+                  className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-surface-grouped border border-separator text-xs font-semibold text-foreground cursor-pointer select-none"
+                  title="Subir e gardar as imaxes locais dos xogos importados"
+                >
+                  <input
+                    type="checkbox"
+                    checked={importImages}
+                    disabled={isBusy}
+                    onChange={(e) => setImportImages(e.target.checked)}
+                    className="w-3.5 h-3.5 accent-primary rounded cursor-pointer"
+                  />
+                  <Images className="w-3.5 h-3.5 text-muted" aria-hidden="true" />
+                  <span>Importar imaxes</span>
+                  {imageFiles.size > 0 && (
+                    <span className="font-mono text-[11px] text-muted">({imageFiles.size})</span>
+                  )}
+                </label>
                 <div className="flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-surface-grouped border border-separator">
                   <Search className="w-3.5 h-3.5 text-muted shrink-0" aria-hidden="true" />
                   <input
@@ -640,7 +992,7 @@ export function ImportLimboClient({
                     setRows((prev) =>
                       prev.map((r) => ({
                         ...r,
-                        selected: !hasBlockingOrReviewWarnings(r) && !r.alreadyInLibrary,
+                        selected: !hasBlockingOrReviewWarnings(r, imageFiles) && !r.alreadyInLibrary,
                       }))
                     )
                   }
@@ -697,10 +1049,19 @@ export function ImportLimboClient({
               </div>
             ) : (
             filteredRows.map((row) => {
-              const allWarnings = buildRowWarnings(row)
+              const allWarnings = buildRowWarnings(row, imageFiles)
               const reviewWarnings = allWarnings.filter((w) => w.code !== "gallery_images_skipped")
               const isExpanded = expandedId === row.id
               const firstPt = row.playthroughs[0]
+              const rowImageStats = getRowImageStats(row, imageFiles)
+              const galleryPaths = getDisplayGalleryPaths(row)
+              const excludedGalleryCount = galleryPaths.filter((p) => row.excludedImagePaths.includes(p)).length
+              const localCoverFile =
+                row.coverImagePath && imageFiles.has(row.coverImagePath)
+                  ? imageFiles.get(row.coverImagePath)
+                  : undefined
+              const reviewMode =
+                row.reviewImageMode === "none" ? "journal_review" : row.reviewImageMode
 
               return (
                 <div key={row.id} className="flex flex-col">
@@ -730,6 +1091,12 @@ export function ImportLimboClient({
                           title={row.igdbGame.title}
                           sizes="36px"
                           className="w-full h-full"
+                        />
+                      ) : localCoverFile ? (
+                        <LocalThumb
+                          file={localCoverFile}
+                          alt={row.title}
+                          className="w-full h-full object-cover"
                         />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center text-[10px] font-mono text-label-tertiary">
@@ -792,13 +1159,30 @@ export function ImportLimboClient({
                             {row.playthroughs.length} partidas
                           </span>
                         )}
-                        {row.galleryImageCount > 0 && (
+                        {rowImageStats.total > 0 && (
                           <span
-                            className="inline-flex items-center gap-1 text-[11px] text-muted"
-                            title="Imaxes na galería non importadas"
+                            className={cn(
+                              "inline-flex items-center gap-1 text-[11px]",
+                              rowImageStats.available === rowImageStats.total
+                                ? "text-muted"
+                                : "text-[#FFBE4D]"
+                            )}
+                            title={
+                              rowImageStats.available === rowImageStats.total
+                                ? "Imaxes detectadas e dispoñibles para importar"
+                                : "Faltan ficheiros: volve seleccionar a carpeta para recuperar as imaxes"
+                            }
                           >
-                            <ImageOff className="w-3 h-3" aria-hidden="true" />
-                            {row.galleryImageCount}
+                            {rowImageStats.available === rowImageStats.total ? (
+                              <Images className="w-3 h-3" aria-hidden="true" />
+                            ) : (
+                              <ImageOff className="w-3 h-3" aria-hidden="true" />
+                            )}
+                            {rowImageStats.available === rowImageStats.total
+                              ? `${rowImageStats.total} ${rowImageStats.total === 1 ? "imaxe" : "imaxes"}`
+                              : rowImageStats.available === 0
+                                ? `${rowImageStats.total} ${rowImageStats.total === 1 ? "imaxe" : "imaxes"} · sen ficheiros`
+                                : `${rowImageStats.available}/${rowImageStats.total} imaxes`}
                           </span>
                         )}
                       </div>
@@ -980,6 +1364,115 @@ export function ImportLimboClient({
                           </div>
                         )}
                       </div>
+
+                      {/* Images panel: local cover / mixed review mode / gallery thumbnails */}
+                      {(rowImageStats.total > 0 || row.reviewImagePaths.length > 0) && (
+                        <div className="rounded-xl bg-surface border border-separator p-3.5 flex flex-col gap-3">
+                          <div className="flex items-center justify-between gap-2 flex-wrap">
+                            <span className="text-xs font-semibold uppercase tracking-wider text-muted flex items-center gap-1.5">
+                              <Images className="w-3.5 h-3.5 text-primary-text" aria-hidden="true" />
+                              Imaxes ({rowImageStats.available}/{rowImageStats.total} dispoñibles)
+                            </span>
+                            {localCoverFile && (
+                              <span className="text-[11px] text-muted">
+                                Portada local{row.igdbGame ? " (só se queda como local)" : ""}
+                              </span>
+                            )}
+                          </div>
+
+                          {row.reviewImagePaths.length > 0 && (
+                            <div className="flex flex-col gap-1.5">
+                              <Select
+                                label={`Críticas e comentarios con imaxes (${row.reviewImagePaths.length})`}
+                                size="sm"
+                                value={reviewMode}
+                                onChange={(e) =>
+                                  handleReviewModeChange(row.id, e.target.value as ReviewImageMode)
+                                }
+                              >
+                                <option value="journal_review">Reseña ilustrada no diario</option>
+                                <option value="journal_entry">Nota de diario con imaxes</option>
+                                <option value="gallery_split">
+                                  Separar: texto limpo + imaxes á galería
+                                </option>
+                              </Select>
+                              <p className="text-[11px] text-muted">
+                                {reviewMode === "journal_review"
+                                  ? "Todo o texto e as imaxes da crítica gardaranse como unha reseña ilustrada no diario da partida."
+                                  : reviewMode === "journal_entry"
+                                    ? "Todo o texto e as imaxes da crítica gardaranse como unha nota do diario da partida."
+                                    : "O texto limpo vai á reseña da partida e as imaxes á galería do xogo."}
+                              </p>
+                            </div>
+                          )}
+
+                          {galleryPaths.length > 0 && (
+                            <div className="flex flex-col gap-1.5">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[11px] font-mono uppercase tracking-wider text-muted">
+                                  Galería ({galleryPaths.length - excludedGalleryCount}/{galleryPaths.length})
+                                </span>
+                                {excludedGalleryCount > 0 && (
+                                  <button
+                                    type="button"
+                                    onClick={() => restoreExcludedImages(row.id)}
+                                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary-text hover:underline cursor-pointer"
+                                  >
+                                    <RotateCcw className="w-3 h-3" aria-hidden="true" />
+                                    <span>Restablecer</span>
+                                  </button>
+                                )}
+                              </div>
+                              <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+                                {galleryPaths.map((path) => {
+                                  const excluded = row.excludedImagePaths.includes(path)
+                                  const file = imageFiles.get(path)
+                                  return (
+                                    <div
+                                      key={path}
+                                      className={cn(
+                                        "relative aspect-video rounded-lg overflow-hidden border bg-surface-grouped",
+                                        excluded ? "border-separator opacity-45" : "border-separator"
+                                      )}
+                                      title={path}
+                                    >
+                                      {file ? (
+                                        <LocalThumb
+                                          file={file}
+                                          alt={path}
+                                          className="w-full h-full object-cover"
+                                        />
+                                      ) : (
+                                        <div className="w-full h-full flex items-center justify-center text-label-tertiary">
+                                          <ImageOff className="w-4 h-4" aria-hidden="true" />
+                                        </div>
+                                      )}
+                                      <button
+                                        type="button"
+                                        onClick={() => toggleExcludedImage(row.id, path)}
+                                        aria-label={excluded ? `Incluír ${path}` : `Excluír ${path}`}
+                                        title={excluded ? "Incluír imaxe" : "Excluír imaxe"}
+                                        className="absolute top-1 right-1 p-1 rounded-md bg-black/70 text-white hover:bg-black/90 cursor-pointer"
+                                      >
+                                        {excluded ? (
+                                          <RotateCcw className="w-3 h-3" aria-hidden="true" />
+                                        ) : (
+                                          <EyeOff className="w-3 h-3" aria-hidden="true" />
+                                        )}
+                                      </button>
+                                      {excluded && (
+                                        <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-black/70 text-[9px] font-semibold text-white">
+                                          Excluída
+                                        </span>
+                                      )}
+                                    </div>
+                                  )
+                                })}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
 
                       {/* Game-level fields: Title (if local), Ownership, Favorite */}
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

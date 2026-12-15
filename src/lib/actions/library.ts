@@ -215,6 +215,7 @@ export async function removeGameFromLibrary(gameId: string): Promise<ActionRespo
       select: {
         id: true,
         quickNotes: true,
+        images: { select: { url: true } },
         gameCanvas: { select: { images: { select: { url: true } } } },
         journalEntry: { select: { images: { select: { localUrl: true } } } },
         playthroughs: {
@@ -231,6 +232,7 @@ export async function removeGameFromLibrary(gameId: string): Promise<ActionRespo
 
     const uploadUrlsToDelete: (string | null)[] = [
       ...extractLocalUploads(libraryEntry.quickNotes),
+      ...libraryEntry.images.map((img) => img.url),
       ...(libraryEntry.gameCanvas?.images.map((img) => img.url) ?? []),
       ...(libraryEntry.journalEntry?.images.map((img) => img.localUrl) ?? []),
       ...libraryEntry.playthroughs.flatMap((pt) =>
