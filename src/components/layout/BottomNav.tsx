@@ -39,6 +39,7 @@ export function BottomNav() {
               <li key={href} className="min-w-0">
                 <Link
                   href={href}
+                  prefetch
                   aria-current={active ? "page" : undefined}
                   className={cn(
                     "relative h-full flex flex-col items-center justify-center gap-0.5 rounded-full text-[10px] font-semibold transition-colors",
@@ -55,6 +56,7 @@ export function BottomNav() {
         </ul>
         <Link
           href="/search"
+          prefetch
           aria-label={t("search")}
           aria-current={searchActive ? "page" : undefined}
           className={cn(

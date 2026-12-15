@@ -36,7 +36,7 @@ vi.mock("@/auth", () => ({
 vi.mock("bcryptjs", () => ({
   default: bcryptMock,
 }))
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }))
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), updateTag: vi.fn() }))
 
 import { getAuthenticatedUser } from "@/lib/auth-user"
 import { getCurrentAccount, updatePassword, updateUsername } from "./account"

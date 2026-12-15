@@ -28,7 +28,7 @@ export async function saveQuickNotes(libraryEntryId: string, content: string) {
       data: { quickNotes: normalized },
     })
 
-    revalidateLibraryGame(ownership.entry.gameId, { includeHome: false })
+    revalidateLibraryGame(ownership.entry.gameId, { userId: authResult.user.id, includeHome: false })
     return { success: true }
   } catch (error) {
     console.error("[saveQuickNotes] Error:", error)

@@ -70,7 +70,7 @@ export async function addPlaythroughJournalEntry(
       },
     })
 
-    revalidateGameSubpage(verifiedGameId, { playthroughId })
+    revalidateGameSubpage(verifiedGameId, { playthroughId, userId: authResult.user.id })
     return { success: true, data: { ...created, createdAt: created.createdAt.toISOString() } }
   } catch (error) {
     console.error("[addPlaythroughJournalEntry] Error:", error)
@@ -115,7 +115,7 @@ export async function deletePlaythroughJournalEntry(
     await prisma.playthroughJournalEntry.delete({ where: { id: entryId } })
     await deleteLocalUpload(entry.imageUrl)
 
-    revalidateGameSubpage(verifiedGameId, { playthroughId })
+    revalidateGameSubpage(verifiedGameId, { playthroughId, userId: authResult.user.id })
     return { success: true }
   } catch (error) {
     console.error("[deletePlaythroughJournalEntry] Error:", error)
@@ -161,7 +161,7 @@ export async function updatePlaythroughJournalEntry(
       select: { id: true, title: true, content: true, isReview: true, imageUrl: true, createdAt: true },
     })
 
-    revalidateGameSubpage(entry.playthrough.libraryEntry.gameId, { playthroughId })
+    revalidateGameSubpage(entry.playthrough.libraryEntry.gameId, { playthroughId, userId: authResult.user.id })
     return { success: true, data: { ...updated, createdAt: updated.createdAt.toISOString() } }
   } catch (error) {
     console.error("[updatePlaythroughJournalEntry] Error:", error)

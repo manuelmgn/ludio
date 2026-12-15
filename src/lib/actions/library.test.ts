@@ -22,7 +22,7 @@ vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }))
 vi.mock("@/lib/auth-user", () => ({
   getAuthenticatedUser: vi.fn(),
 }))
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }))
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), updateTag: vi.fn() }))
 
 import { getAuthenticatedUser } from "@/lib/auth-user"
 import { addGameToLibrary, updatePlaythrough, updateLibraryReview } from "./library"

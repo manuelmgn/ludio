@@ -55,7 +55,7 @@ export async function addCustomPlatform(name: string) {
       data: { name: trimmed, userId: authResult.user.id },
     })
 
-    revalidateSettingsPaths()
+    revalidateSettingsPaths(authResult.user.id)
     return { success: true, data: platform }
   } catch (error) {
     if (isPrismaUniqueConstraintError(error)) {
@@ -79,7 +79,7 @@ export async function deleteCustomPlatform(platformId: string) {
       return { success: false, error: "Plataforma non atopada." }
     }
 
-    revalidateSettingsPaths()
+    revalidateSettingsPaths(authResult.user.id)
     return { success: true }
   } catch (error) {
     console.error("Error deleting custom platform:", error)
@@ -155,7 +155,7 @@ function createNamedEntityActions(delegate: NamedEntityDelegate, messages: Named
         },
       })
 
-      revalidateSettingsPaths()
+      revalidateSettingsPaths(authResult.user.id)
       return { success: true, data: item }
     } catch (error) {
       if (isPrismaUniqueConstraintError(error)) {
@@ -184,7 +184,7 @@ function createNamedEntityActions(delegate: NamedEntityDelegate, messages: Named
         return { success: false, error: messages.deleteDefaultError }
       }
 
-      revalidateSettingsPaths()
+      revalidateSettingsPaths(authResult.user.id)
       return { success: true }
     } catch (error) {
       console.error(`${messages.logPrefix} delete error:`, error)
@@ -640,7 +640,7 @@ export async function importUserBackup(jsonString: string) {
       }
     })
 
-    revalidateSettingsPaths()
+    revalidateSettingsPaths(userId, { includeLibrary: true })
     revalidatePath("/")
     revalidatePath("/stats")
     return {
@@ -743,7 +743,7 @@ export async function importMarkdownGames(items: ParsedMarkdownGame[]) {
       }
     })
 
-    revalidateSettingsPaths()
+    revalidateSettingsPaths(userId, { includeLibrary: true })
     revalidatePath("/")
     revalidatePath("/stats")
     return { success: true, summary: { importedGames, skippedGames } }

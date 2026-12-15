@@ -290,6 +290,7 @@ export function StatsClient({ entries }: { entries: StatsEntry[] }) {
                   <Link
                     key={label}
                     href={`/games/${item.gameId}`}
+                    transitionTypes={["nav-forward"]}
                     className="rounded-2xl bg-surface border border-separator p-4 hover:bg-surface-elevated transition-colors flex items-center justify-between gap-3"
                   >
                     <div className="min-w-0">
@@ -317,6 +318,7 @@ export function StatsClient({ entries }: { entries: StatsEntry[] }) {
                 <Link
                   key={`${d.gameId}-${d.startDate}-${d.endDate}`}
                   href={`/games/${d.gameId}`}
+                  transitionTypes={["nav-forward"]}
                   className="flex flex-col gap-1.5 px-4 py-3 hover:bg-fill-tertiary transition-colors"
                 >
                   <div className="flex items-center justify-between gap-3">

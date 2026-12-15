@@ -23,11 +23,12 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   experimental: {
     staleTimes: {
-      dynamic: 30,
-      static: 180,
+      dynamic: 120,
+      static: 300,
     },
   },
   images: {
+    minimumCacheTTL: 86400,
     remotePatterns: [
       {
         protocol: "https",
@@ -77,6 +78,10 @@ const nextConfig: NextConfig = {
       {
         source: "/uploads/(.*)",
         headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
           {
             key: "X-Content-Type-Options",
             value: "nosniff",

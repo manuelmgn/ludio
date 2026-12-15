@@ -187,7 +187,7 @@ export async function addGameToLibrary(gameId: string, data: AddGameData): Promi
       createdPlaythroughId = created.id
     }
 
-    revalidateLibraryGame(gameId)
+    revalidateLibraryGame(gameId, { userId: user.id })
 
     return { success: true, playthroughId: createdPlaythroughId }
   } catch (error) {
@@ -243,7 +243,7 @@ export async function removeGameFromLibrary(gameId: string): Promise<ActionRespo
 
     await Promise.all(uploadUrlsToDelete.map((url) => deleteLocalUpload(url)))
 
-    revalidateLibraryGame(gameId)
+    revalidateLibraryGame(gameId, { userId: user.id })
 
     return { success: true }
   } catch (error) {
@@ -285,7 +285,7 @@ export async function updateLibraryReview(
       },
     })
 
-    revalidateLibraryGame(gameId, { includeHome: false })
+    revalidateLibraryGame(gameId, { userId: user.id, includeHome: false })
 
     return { success: true }
   } catch (error) {
@@ -429,7 +429,7 @@ export async function updatePlaythrough(
       },
     })
 
-    revalidateLibraryGame(verifiedGameId, { playthroughId })
+    revalidateLibraryGame(verifiedGameId, { userId: user.id, playthroughId })
 
     return { success: true }
   } catch (error) {
@@ -485,7 +485,7 @@ export async function updatePlaythroughRating(
       })
     }
 
-    revalidateLibraryGame(verifiedGameId, { playthroughId, includeHome: false })
+    revalidateLibraryGame(verifiedGameId, { userId: user.id, playthroughId, includeHome: false })
 
     return { success: true }
   } catch (error) {
@@ -534,7 +534,7 @@ export async function deletePlaythrough(
 
     await Promise.all(uploadUrlsToDelete.map((url) => deleteLocalUpload(url)))
 
-    revalidateLibraryGame(verifiedGameId)
+    revalidateLibraryGame(verifiedGameId, { userId: user.id })
 
     return { success: true }
   } catch (error) {
@@ -568,7 +568,7 @@ export async function toggleFavoriteGame(
       select: { isFavorite: true },
     })
 
-    revalidateLibraryGame(gameId)
+    revalidateLibraryGame(gameId, { userId: user.id })
     return { success: true, isFavorite: updated.isFavorite }
   } catch (error) {
     console.error("[toggleFavoriteGame] Error:", error)
@@ -602,7 +602,7 @@ export async function resumePlaythrough(playthroughId: string): Promise<ActionRe
       data: { status: "PLAYING" },
     })
 
-    revalidateLibraryGame(playthrough.libraryEntry.gameId, { playthroughId })
+    revalidateLibraryGame(playthrough.libraryEntry.gameId, { userId: user.id, playthroughId })
     return { success: true }
   } catch (error) {
     console.error("[resumePlaythrough] Error:", error)

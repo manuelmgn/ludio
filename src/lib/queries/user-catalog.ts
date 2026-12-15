@@ -1,5 +1,8 @@
+import { cache } from "react"
+import { unstable_cache } from "next/cache"
 import { prisma } from "@/lib/prisma"
 import { sortAlphabetically, sortByNameAlphabetically } from "@/lib/game-utils"
+import { userCatalogTag } from "@/lib/revalidate"
 
 export interface UserCatalogOption {
   id: string
@@ -14,11 +17,7 @@ export interface UserCatalogData {
   plans: UserCatalogOption[]
 }
 
-/**
- * Fetches a user's custom platforms plus accessible stores and subscription plans
- * (global defaults + user-owned) in a single parallel batch with minimal columns.
- */
-export async function getUserCatalogOptions(userId: string): Promise<UserCatalogData> {
+async function fetchUserCatalogOptions(userId: string): Promise<UserCatalogData> {
   const [customPlatforms, stores, plans] = await Promise.all([
     prisma.customPlatform.findMany({
       where: { userId },
@@ -37,12 +36,21 @@ export async function getUserCatalogOptions(userId: string): Promise<UserCatalog
     }),
   ])
 
-  const sortedPlatforms = sortByNameAlphabetically(customPlatforms)
-
   return {
-    customPlatforms: sortedPlatforms,
-    customPlatformNames: sortAlphabetically(sortedPlatforms.map((p) => p.name)),
+    customPlatforms,
+    customPlatformNames: sortAlphabetically(customPlatforms.map((p) => p.name)),
     stores: sortByNameAlphabetically(stores),
     plans: sortByNameAlphabetically(plans),
   }
 }
+
+/**
+ * Fetches a user's custom platforms, stores, and subscription plans with Next.js Data Cache
+ * (tag-invalidated on settings mutations) + per-request React `cache()` deduplication.
+ */
+export const getUserCatalogOptions = cache((userId: string): Promise<UserCatalogData> =>
+  unstable_cache(() => fetchUserCatalogOptions(userId), ["user-catalog", userId], {
+    revalidate: 300,
+    tags: [userCatalogTag(userId)],
+  })()
+)

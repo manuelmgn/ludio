@@ -36,6 +36,7 @@ function NavItem({
   return (
     <Link
       href={href}
+      prefetch
       aria-current={active ? "page" : undefined}
       className={cn(ITEM, active ? "bg-primary-tint text-primary-text" : "text-muted hover:text-foreground hover:bg-fill-tertiary")}
     >

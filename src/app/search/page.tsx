@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma"
 import { requireAuthenticatedUser } from "@/lib/auth-user"
-import { GAME_CARD_SELECT } from "@/lib/prisma-selects"
 import { getUserCatalogOptions } from "@/lib/queries/user-catalog"
+import { getCachedExploreGames } from "@/lib/queries/explore-games"
 import { PageContainer } from "@/components/ui/PageShell"
 import { SearchClient } from "./SearchClient"
 
@@ -15,12 +15,7 @@ export default async function SearchPage() {
       where: { userId: user.id },
       select: { gameId: true },
     }),
-    prisma.game.findMany({
-      where: { igdbRating: { not: null } },
-      orderBy: [{ igdbRating: "desc" }, { createdAt: "desc" }],
-      take: 12,
-      select: GAME_CARD_SELECT,
-    }),
+    getCachedExploreGames(),
     getUserCatalogOptions(user.id),
   ])
 

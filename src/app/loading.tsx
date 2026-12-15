@@ -1,5 +1,5 @@
 import { PageLoadingShell } from "@/components/ui/PageLoadingShell"
 
 export default function RootLoading() {
-  return <PageLoadingShell variant="generic" />
+  return <PageLoadingShell variant="home" label="Cargando inicio..." />
 }
