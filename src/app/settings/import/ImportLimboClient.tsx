@@ -47,6 +47,11 @@ import {
 } from "@/lib/importers/markdown-importer"
 import { prepareImageForUpload } from "@/lib/importers/image-compress"
 import {
+  buildFolderMediaMap,
+  findUnreferencedMediaByGame,
+  getMediaKindFromPath,
+} from "@/lib/importers/import-media"
+import {
   importStagingGames,
   matchMarkdownGamesWithIGDB,
   searchIGDBForImport,
@@ -62,6 +67,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge"
 import { GameCover } from "@/components/ui/GameCover"
 import { Select } from "@/components/ui/Select"
 import { Input } from "@/components/ui/Input"
+import { Modal } from "@/components/ui/Modal"
 import { cn } from "@/components/ui/GlassPanel"
 
 interface ImportLimboClientProps {
@@ -80,34 +86,40 @@ interface StagingRow extends ParsedMarkdownGame {
   excludedImagePaths: string[]
 }
 
+interface UnreferencedMediaPrompt {
+  gameId: string
+  title: string
+  paths: string[]
+}
+
 type FilterTab = "all" | "warnings" | "ready"
 
 const DRAFT_STORAGE_KEY = "ludio_md_import_limbo_v1"
 const IGDB_BATCH_SIZE = 8
 const IMPORT_BATCH_SIZE = 20
-const IMAGE_UPLOAD_CONCURRENCY = 4
-const IMAGE_FILE_RE = /\.(png|jpe?g|webp|gif|avif)$/i
+const MEDIA_UPLOAD_CONCURRENCY = 4
 
-function collectRowImagePaths(row: StagingRow): string[] {
+function collectRowMediaPaths(row: StagingRow): string[] {
   const paths = new Set<string>()
   if (!row.igdbGame && row.coverImagePath) paths.add(row.coverImagePath)
   for (const path of row.galleryImagePaths) paths.add(path)
+  for (const path of row.galleryVideoPaths) paths.add(path)
   for (const path of row.noteImagePaths) paths.add(path)
   for (const path of row.reviewImagePaths) paths.add(path)
   return Array.from(paths)
 }
 
-function getRowImageStats(row: StagingRow, imageFiles: Map<string, File>) {
-  const paths = collectRowImagePaths(row)
+function getRowMediaStats(row: StagingRow, mediaFiles: Map<string, File>) {
+  const paths = collectRowMediaPaths(row)
   let available = 0
   for (const path of paths) {
-    if (imageFiles.has(path)) available++
+    if (mediaFiles.has(path)) available++
   }
   return { total: paths.length, available }
 }
 
 function getDisplayGalleryPaths(row: StagingRow): string[] {
-  const paths = [...row.galleryImagePaths]
+  const paths = [...row.galleryImagePaths, ...row.galleryVideoPaths]
   if (row.reviewImageMode === "gallery_split") {
     const seen = new Set(paths)
     for (const path of row.reviewImagePaths) {
@@ -138,18 +150,6 @@ function getRowUploadPaths(row: StagingRow, imageFiles: Map<string, File>): stri
     }
   }
   return Array.from(needed)
-}
-
-function buildFolderImageMap(allFiles: File[]): Map<string, File> {
-  const map = new Map<string, File>()
-  for (const file of allFiles) {
-    if (file.name.startsWith(".") || !IMAGE_FILE_RE.test(file.name)) continue
-    const relativePath = file.webkitRelativePath || file.name
-    const segments = relativePath.split("/")
-    const relative = segments.length > 1 ? segments.slice(1).join("/") : relativePath
-    map.set(normalizeImagePath(relative), file)
-  }
-  return map
 }
 
 function rewriteMarkdownImagePaths(text: string, uploadedByPath: Map<string, string>): string {
@@ -186,6 +186,7 @@ function hydrateStoredRow(raw: unknown): StagingRow | null {
     ...(candidate as StagingRow),
     coverImagePath: typeof candidate.coverImagePath === "string" ? candidate.coverImagePath : null,
     galleryImagePaths: Array.isArray(candidate.galleryImagePaths) ? candidate.galleryImagePaths : [],
+    galleryVideoPaths: Array.isArray(candidate.galleryVideoPaths) ? candidate.galleryVideoPaths : [],
     noteImagePaths: Array.isArray(candidate.noteImagePaths) ? candidate.noteImagePaths : [],
     reviewImagePaths,
     reviewImageMode,
@@ -225,7 +226,10 @@ function LocalThumb({
     }
   }, [file])
 
-  if (!objectUrl) return null
+  if (!objectUrl || !file) return null
+  if (getMediaKindFromPath(file.name) === "video") {
+    return <video src={objectUrl} aria-label={alt} className={className} muted playsInline preload="metadata" />
+  }
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img src={objectUrl} alt={alt} className={className} />
@@ -251,14 +255,14 @@ function buildRowWarnings(row: StagingRow, imageFiles: Map<string, File>): Impor
       message: "Este xogo xa está na túa biblioteca (omitirase ao importar).",
     })
   }
-  const missingCount = collectRowImagePaths(row).filter((path) => !imageFiles.has(path)).length
+  const missingCount = collectRowMediaPaths(row).filter((path) => !imageFiles.has(path)).length
   if (missingCount > 0) {
     list.push({
       code: "gallery_images_skipped",
       message:
         missingCount === 1
-          ? "1 imaxe referenciada non se atopou na selección (non se importará)."
-          : `${missingCount} imaxes referenciadas non se atoparon na selección (non se importarán).`,
+          ? "1 arquivo referenciado non se atopou na selección (non se importará)."
+          : `${missingCount} arquivos referenciados non se atoparon na selección (non se importarán).`,
       rawValue: String(missingCount),
     })
   }
@@ -284,6 +288,7 @@ export function ImportLimboClient({
   const [searchText, setSearchText] = useState("")
   const [imageFiles, setImageFiles] = useState<Map<string, File>>(() => new Map())
   const [importImages, setImportImages] = useState(true)
+  const [unreferencedMediaPrompts, setUnreferencedMediaPrompts] = useState<UnreferencedMediaPrompt[]>([])
 
   // IGDB matching state
   const [matchingProgress, setMatchingProgress] = useState<{ done: number; total: number } | null>(null)
@@ -401,12 +406,57 @@ export function ImportLimboClient({
     setMatchingProgress(null)
   }
 
+  const queueUnreferencedMediaPrompts = (incomingMedia: Map<string, File>, targetRows: StagingRow[]) => {
+    const referencedPaths = targetRows.flatMap(collectRowMediaPaths)
+    const groups = findUnreferencedMediaByGame(
+      Array.from(incomingMedia.keys()),
+      referencedPaths,
+      targetRows.map((row) => ({ id: row.id, title: row.title, filename: row.filename }))
+    )
+    if (groups.length === 0) return
+
+    setUnreferencedMediaPrompts((previous) => {
+      const pendingPaths = new Set(previous.flatMap((prompt) => prompt.paths))
+      const additions = groups.flatMap((group) => {
+        const row = targetRows.find((candidate) => candidate.id === group.gameId)
+        const paths = group.paths.filter((path) => !pendingPaths.has(path))
+        return row && paths.length > 0
+          ? [{ gameId: group.gameId, title: row.title, paths }]
+          : []
+      })
+      return [...previous, ...additions]
+    })
+  }
+
+  const resolveUnreferencedMediaPrompt = (importToGallery: boolean) => {
+    const prompt = unreferencedMediaPrompts[0]
+    if (!prompt) return
+    setRows((previous) => previous.map((row) => {
+      if (row.id !== prompt.gameId) return row
+      const galleryImagePaths = [...row.galleryImagePaths]
+      const galleryVideoPaths = [...row.galleryVideoPaths]
+      for (const path of prompt.paths) {
+        const target = getMediaKindFromPath(path) === "video" ? galleryVideoPaths : galleryImagePaths
+        if (!target.includes(path)) target.push(path)
+      }
+      return {
+        ...row,
+        galleryImagePaths,
+        galleryVideoPaths,
+        excludedImagePaths: importToGallery
+          ? row.excludedImagePaths.filter((path) => !prompt.paths.includes(path))
+          : Array.from(new Set([...row.excludedImagePaths, ...prompt.paths])),
+      }
+    }))
+    setUnreferencedMediaPrompts((previous) => previous.slice(1))
+  }
+
   const handleFilesSelected = async (fileList: FileList | null) => {
     if (!fileList || fileList.length === 0) return
     setFeedback(null)
 
     const allFiles = Array.from(fileList)
-    const incomingImages = buildFolderImageMap(allFiles)
+    const incomingImages = buildFolderMediaMap(allFiles)
     if (incomingImages.size > 0) {
       setImageFiles((prev) => {
         const next = new Map(prev)
@@ -421,11 +471,12 @@ export function ImportLimboClient({
     )
 
     if (files.length === 0) {
+      if (incomingImages.size > 0) queueUnreferencedMediaPrompts(incomingImages, rows)
       setFeedback({
         tone: incomingImages.size > 0 ? "info" : "error",
         text:
           incomingImages.size > 0
-            ? `Actualizáronse ${incomingImages.size} imaxes dispoñibles para o limbo.`
+            ? `Actualizáronse ${incomingImages.size} arquivos multimedia dispoñibles para o limbo.`
             : "Non se atopou ningún arquivo .md na selección.",
       })
       return
@@ -449,20 +500,22 @@ export function ImportLimboClient({
     const existingNames = new Set(rows.map((r) => r.filename))
     const deduped = newRows.filter((r) => !existingNames.has(r.filename))
     if (deduped.length === 0) {
+      if (incomingImages.size > 0) queueUnreferencedMediaPrompts(incomingImages, rows)
       setFeedback({
         tone: "info",
         text:
           incomingImages.size > 0
-            ? `Todos os arquivos .md xa estaban no limbo. Actualizáronse ${incomingImages.size} imaxes dispoñibles.`
+            ? `Todos os arquivos .md xa estaban no limbo. Actualizáronse ${incomingImages.size} arquivos multimedia dispoñibles.`
             : "Todos os arquivos .md seleccionados xa estaban no limbo.",
       })
       return
     }
 
     if (incomingImages.size > 0) {
+      queueUnreferencedMediaPrompts(incomingImages, [...rows, ...deduped])
       setFeedback({
         tone: "info",
-        text: `Cargados ${deduped.length} arquivos .md · ${incomingImages.size} imaxes detectadas na carpeta.`,
+        text: `Cargados ${deduped.length} arquivos .md · ${incomingImages.size} arquivos multimedia detectados na carpeta.`,
       })
     }
 
@@ -578,10 +631,12 @@ export function ImportLimboClient({
             continue
           }
           try {
-            const prepared = await prepareImageForUpload(file)
+            const prepared = getMediaKindFromPath(file.name) === "video"
+              ? file
+              : await prepareImageForUpload(file)
             const formData = new FormData()
             formData.append("file", prepared)
-            const response = await fetch("/api/import/upload-image", {
+            const response = await fetch("/api/import/upload-media", {
               method: "POST",
               body: formData,
             })
@@ -605,7 +660,7 @@ export function ImportLimboClient({
 
       await Promise.all(
         Array.from(
-          { length: Math.min(IMAGE_UPLOAD_CONCURRENCY, uploadPaths.length) },
+          { length: Math.min(MEDIA_UPLOAD_CONCURRENCY, uploadPaths.length) },
           () => uploadWorker()
         )
       )
@@ -622,7 +677,7 @@ export function ImportLimboClient({
     let totalMergedGames = 0
     let totalSkippedGames = 0
     let totalPlaythroughs = 0
-    let totalImages = 0
+    let totalMedia = 0
     const importedIds = new Set<string>()
     let failedError: string | null = null
 
@@ -720,7 +775,7 @@ export function ImportLimboClient({
       totalMergedGames += res.summary.mergedGames
       totalSkippedGames += res.summary.skippedGames
       totalPlaythroughs += res.summary.importedPlaythroughs
-      totalImages += res.summary.importedImages
+      totalMedia += res.summary.importedMedia
       for (const r of slice) importedIds.add(r.id)
 
       processed += slice.length
@@ -743,7 +798,7 @@ export function ImportLimboClient({
       const parts = [
         `${totalImportedGames} xogos importados`,
         `${totalPlaythroughs} partidas`,
-        totalImages > 0 ? `${totalImages} imaxes` : null,
+        totalMedia > 0 ? `${totalMedia} arquivos multimedia` : null,
         totalMergedGames > 0 ? `${totalMergedGames} fusionados` : null,
         totalSkippedGames > 0 ? `${totalSkippedGames} omitidos (xa na biblioteca)` : null,
       ].filter(Boolean)
@@ -761,7 +816,7 @@ export function ImportLimboClient({
       if (hasBlockingOrReviewWarnings(r, imageFiles)) withWarnings++
       else ready++
       if (r.selected) selected++
-      for (const path of collectRowImagePaths(r)) {
+      for (const path of collectRowMediaPaths(r)) {
         if (seenPaths.has(path)) continue
         seenPaths.add(path)
         if (!imageFiles.has(path)) imagesMissing++
@@ -784,6 +839,7 @@ export function ImportLimboClient({
   }, [rows, filterTab, searchText, imageFiles])
 
   const isBusy = Boolean(matchingProgress || uploadProgress || importingProgress)
+  const activeUnreferencedMediaPrompt = unreferencedMediaPrompts[0] ?? null
 
   return (
     <PageContainer innerClassName="max-w-5xl">
@@ -828,7 +884,7 @@ export function ImportLimboClient({
             </h1>
             <p className="text-sm text-muted mt-1">
               Sube arquivos <code className="font-mono text-xs">.md</code> ou unha carpeta exportada de
-              Bear (con imaxes). Revísaos no limbo, resolve dúbidas e confirma a importación.
+              Bear (con imaxes e vídeos). Revísaos no limbo, resolve dúbidas e confirma a importación.
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
@@ -895,7 +951,7 @@ export function ImportLimboClient({
           <span className="inline-flex items-center gap-2">
             <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
             <span>
-              Subindo imaxes ({uploadProgress.done}/{uploadProgress.total})...
+              Subindo multimedia ({uploadProgress.done}/{uploadProgress.total})...
             </span>
           </span>
         </AlertBanner>
@@ -922,8 +978,8 @@ export function ImportLimboClient({
             <ImageOff className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>
               {imageFiles.size === 0
-                ? `Hai ${stats.imagesMissing} imaxes detectadas nos ficheiros que aínda non están cargadas. Volve seleccionar a carpeta para recuperalas.`
-                : `Faltan ${stats.imagesMissing} imaxes referenciadas que non se atoparon na selección (non se importarán).`}
+                ? `Hai ${stats.imagesMissing} arquivos multimedia detectados nos ficheiros que aínda non están cargados. Volve seleccionar a carpeta para recuperalos.`
+                : `Faltan ${stats.imagesMissing} arquivos referenciados que non se atoparon na selección (non se importarán).`}
             </span>
           </span>
         </AlertBanner>
@@ -975,7 +1031,7 @@ export function ImportLimboClient({
               <div className="flex items-center gap-2 flex-wrap">
                 <label
                   className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg bg-surface-grouped border border-separator text-xs font-semibold text-foreground cursor-pointer select-none"
-                  title="Subir e gardar as imaxes locais dos xogos importados"
+                  title="Subir e gardar os arquivos multimedia locais dos xogos importados"
                 >
                   <input
                     type="checkbox"
@@ -985,7 +1041,7 @@ export function ImportLimboClient({
                     className="w-3.5 h-3.5 accent-primary rounded cursor-pointer"
                   />
                   <Images className="w-3.5 h-3.5 text-muted" aria-hidden="true" />
-                  <span>Importar imaxes</span>
+                  <span>Importar multimedia</span>
                   {imageFiles.size > 0 && (
                     <span className="font-mono text-[11px] text-muted">({imageFiles.size})</span>
                   )}
@@ -1048,6 +1104,7 @@ export function ImportLimboClient({
                     cancelMatchRef.current = true
                     setRows([])
                     setImageFiles(new Map())
+                    setUnreferencedMediaPrompts([])
                     setExpandedId(null)
                     setFeedback(null)
                   }}
@@ -1071,7 +1128,7 @@ export function ImportLimboClient({
               const reviewWarnings = allWarnings.filter((w) => w.code !== "gallery_images_skipped")
               const isExpanded = expandedId === row.id
               const firstPt = row.playthroughs[0]
-              const rowImageStats = getRowImageStats(row, imageFiles)
+              const rowImageStats = getRowMediaStats(row, imageFiles)
               const galleryPaths = getDisplayGalleryPaths(row)
               const excludedGalleryCount = galleryPaths.filter((p) => row.excludedImagePaths.includes(p)).length
               const localCoverFile =
@@ -1188,7 +1245,7 @@ export function ImportLimboClient({
                             title={
                               rowImageStats.available === rowImageStats.total
                                 ? "Imaxes detectadas e dispoñibles para importar"
-                                : "Faltan ficheiros: volve seleccionar a carpeta para recuperar as imaxes"
+                                : "Faltan ficheiros: volve seleccionar a carpeta para recuperar os arquivos multimedia"
                             }
                           >
                             {rowImageStats.available === rowImageStats.total ? (
@@ -1197,10 +1254,10 @@ export function ImportLimboClient({
                               <ImageOff className="w-3 h-3" aria-hidden="true" />
                             )}
                             {rowImageStats.available === rowImageStats.total
-                              ? `${rowImageStats.total} ${rowImageStats.total === 1 ? "imaxe" : "imaxes"}`
+                              ? `${rowImageStats.total} multimedia`
                               : rowImageStats.available === 0
-                                ? `${rowImageStats.total} ${rowImageStats.total === 1 ? "imaxe" : "imaxes"} · sen ficheiros`
-                                : `${rowImageStats.available}/${rowImageStats.total} imaxes`}
+                                ? `${rowImageStats.total} multimedia · sen ficheiros`
+                                : `${rowImageStats.available}/${rowImageStats.total} multimedia`}
                           </span>
                         )}
                       </div>
@@ -1389,7 +1446,7 @@ export function ImportLimboClient({
                           <div className="flex items-center justify-between gap-2 flex-wrap">
                             <span className="text-xs font-semibold uppercase tracking-wider text-muted flex items-center gap-1.5">
                               <Images className="w-3.5 h-3.5 text-primary-text" aria-hidden="true" />
-                              Imaxes ({rowImageStats.available}/{rowImageStats.total} dispoñibles)
+                              Multimedia ({rowImageStats.available}/{rowImageStats.total} dispoñibles)
                             </span>
                             {localCoverFile && (
                               <span className="text-[11px] text-muted">
@@ -1469,7 +1526,7 @@ export function ImportLimboClient({
                                         type="button"
                                         onClick={() => toggleExcludedImage(row.id, path)}
                                         aria-label={excluded ? `Incluír ${path}` : `Excluír ${path}`}
-                                        title={excluded ? "Incluír imaxe" : "Excluír imaxe"}
+                                        title={excluded ? "Incluír arquivo" : "Excluír arquivo"}
                                         className="absolute top-1 right-1 p-1 rounded-md bg-black/70 text-white hover:bg-black/90 cursor-pointer"
                                       >
                                         {excluded ? (
@@ -1847,6 +1904,36 @@ export function ImportLimboClient({
         ))}
       </datalist>
       </div>
+
+      <Modal
+        open={Boolean(activeUnreferencedMediaPrompt)}
+        onClose={() => resolveUnreferencedMediaPrompt(false)}
+        title="Arquivos non referenciados"
+      >
+        {activeUnreferencedMediaPrompt && (
+          <div className="p-5 flex flex-col gap-4">
+            <p className="text-sm text-muted">
+              Atopáronse {activeUnreferencedMediaPrompt.paths.length} arquivos de imaxe/vídeo sen referenciar para{' '}
+              <strong className="text-foreground">{activeUnreferencedMediaPrompt.title}</strong>. Queres importalos directamente á galería?
+            </p>
+            <ul className="max-h-48 overflow-y-auto rounded-xl bg-surface-grouped border border-separator divide-y divide-separator">
+              {activeUnreferencedMediaPrompt.paths.map((path) => (
+                <li key={path} className="px-3 py-2 text-xs font-mono break-all">
+                  {path}
+                </li>
+              ))}
+            </ul>
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="ghost" onClick={() => resolveUnreferencedMediaPrompt(false)}>
+                Omitir
+              </Button>
+              <Button type="button" onClick={() => resolveUnreferencedMediaPrompt(true)}>
+                Importar á galería
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
     </PageContainer>
   )
 }

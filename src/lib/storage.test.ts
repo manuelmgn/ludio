@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest"
 import fs from "fs"
 import path from "path"
-import { deleteLocalUpload, uploadImage } from "./storage"
+import { deleteLocalUpload, uploadImage, uploadImportMedia } from "./storage"
 
 const UPLOADS_DIR = path.join(process.cwd(), "public", "uploads")
 const createdUrls: string[] = []
@@ -54,6 +54,56 @@ describe("uploadImage", () => {
   it("rejects empty files", async () => {
     const empty = makeFile([], "empty.png")
     await expect(uploadImage(empty)).rejects.toThrow(/5 MB/)
+  })
+})
+
+describe("uploadImportMedia", () => {
+  const MP4_BYTES = [
+    0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70,
+    0x69, 0x73, 0x6f, 0x6d, 0x00, 0x00, 0x00, 0x00,
+  ]
+  const MOV_BYTES = [
+    0x00, 0x00, 0x00, 0x14, 0x66, 0x74, 0x79, 0x70,
+    0x71, 0x74, 0x20, 0x20, 0x00, 0x00, 0x00, 0x00,
+  ]
+  const WEBM_BYTES = [
+    0x1a, 0x45, 0xdf, 0xa3, 0x42, 0x82, 0x84, 0x77,
+    0x65, 0x62, 0x6d, 0x00, 0x00, 0x00, 0x00, 0x00,
+  ]
+
+  it("stores valid MP4, MOV and WebM files with server-derived extensions", async () => {
+    const cases = [
+      { bytes: MP4_BYTES, name: "clip.mp4", type: "video/mp4", extension: ".mp4" },
+      { bytes: MOV_BYTES, name: "clip.mov", type: "video/quicktime", extension: ".mov" },
+      { bytes: WEBM_BYTES, name: "clip.webm", type: "video/webm", extension: ".webm" },
+    ]
+
+    for (const item of cases) {
+      const url = await uploadImportMedia(makeFile(item.bytes, item.name, item.type))
+      createdUrls.push(url)
+      expect(url.endsWith(item.extension)).toBe(true)
+    }
+  })
+
+  it("continues to accept valid images", async () => {
+    const url = await uploadImportMedia(makeFile(PNG_BYTES))
+    createdUrls.push(url)
+    expect(url.endsWith(".png")).toBe(true)
+  })
+
+  it("rejects fake videos and keeps uploadImage image-only", async () => {
+    await expect(uploadImportMedia(makeFile([1, 2, 3], "fake.mp4", "video/mp4"))).rejects.toThrow(
+      /invalid media/i
+    )
+    await expect(uploadImage(makeFile(MP4_BYTES, "clip.mp4", "video/mp4"))).rejects.toThrow(
+      /invalid image/i
+    )
+  })
+
+  it("rejects videos above the 100 MB limit", async () => {
+    const big = makeFile(MP4_BYTES, "big.mp4", "video/mp4")
+    Object.defineProperty(big, "size", { value: 101 * 1024 * 1024 })
+    await expect(uploadImportMedia(big)).rejects.toThrow(/100 MB/)
   })
 })
 

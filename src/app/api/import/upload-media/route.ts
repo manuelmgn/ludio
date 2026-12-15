@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
 import { getAuthenticatedUser } from "@/lib/auth-user"
 import { rateLimit } from "@/lib/rate-limit"
-import { uploadImage } from "@/lib/storage"
+import { uploadImportMedia } from "@/lib/storage"
 
 export async function POST(request: Request) {
   const user = await getAuthenticatedUser()
@@ -21,10 +21,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Non se atopou ningún arquivo." }, { status: 400 })
     }
 
-    const url = await uploadImage(file)
+    const url = await uploadImportMedia(file)
     return NextResponse.json({ url })
   } catch (error) {
-    console.error("[import-upload-image] Error:", error)
-    return NextResponse.json({ error: "Erro ao subir a imaxe." }, { status: 400 })
+    console.error("[import-upload-media] Error:", error)
+    return NextResponse.json({ error: "Erro ao subir o arquivo multimedia." }, { status: 400 })
   }
 }

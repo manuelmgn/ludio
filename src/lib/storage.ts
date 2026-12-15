@@ -3,24 +3,29 @@ import fs from "fs"
 import path from "path"
 
 const UPLOADS_DIR = path.join(process.cwd(), "public", "uploads")
-const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024
+const MAX_IMAGE_FILE_SIZE_BYTES = 5 * 1024 * 1024
+const MAX_VIDEO_FILE_SIZE_BYTES = 100 * 1024 * 1024
 
-interface AllowedImageType {
+interface AllowedMediaType {
+  kind: "image" | "video"
   ext: string
   sniff: (buffer: Buffer) => boolean
 }
 
-const ALLOWED_IMAGE_TYPES: Record<string, AllowedImageType> = {
+const ALLOWED_IMAGE_TYPES: Record<string, AllowedMediaType> = {
   "image/jpeg": {
+    kind: "image",
     ext: ".jpg",
     sniff: (b) => b.length >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff,
   },
   "image/png": {
+    kind: "image",
     ext: ".png",
     sniff: (b) =>
       b.length >= 4 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47,
   },
   "image/webp": {
+    kind: "image",
     ext: ".webp",
     sniff: (b) =>
       b.length >= 12 &&
@@ -28,11 +33,13 @@ const ALLOWED_IMAGE_TYPES: Record<string, AllowedImageType> = {
       b.toString("ascii", 8, 12) === "WEBP",
   },
   "image/gif": {
+    kind: "image",
     ext: ".gif",
     sniff: (b) =>
       b.length >= 6 && (b.toString("ascii", 0, 6) === "GIF87a" || b.toString("ascii", 0, 6) === "GIF89a"),
   },
   "image/avif": {
+    kind: "image",
     ext: ".avif",
     sniff: (b) =>
       b.length >= 12 &&
@@ -41,49 +48,81 @@ const ALLOWED_IMAGE_TYPES: Record<string, AllowedImageType> = {
   },
 }
 
-function detectImageType(buffer: Buffer): AllowedImageType | null {
-  for (const type of Object.values(ALLOWED_IMAGE_TYPES)) {
+const MP4_BRAND_RE = /^(isom|iso[2-9]|mp4[12]|avc1|m4v |m4a |3g[2-9]|dash|msdh|msix)$/i
+
+const ALLOWED_VIDEO_TYPES: AllowedMediaType[] = [
+  {
+    kind: "video",
+    ext: ".mp4",
+    sniff: (b) =>
+      b.length >= 12 &&
+      b.toString("ascii", 4, 8) === "ftyp" &&
+      MP4_BRAND_RE.test(b.toString("ascii", 8, 12)),
+  },
+  {
+    kind: "video",
+    ext: ".mov",
+    sniff: (b) =>
+      b.length >= 12 &&
+      b.toString("ascii", 4, 8) === "ftyp" &&
+      b.toString("ascii", 8, 12) === "qt  ",
+  },
+  {
+    kind: "video",
+    ext: ".webm",
+    sniff: (b) =>
+      b.length >= 8 &&
+      b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3 &&
+      b.toString("ascii", 0, Math.min(b.length, 64)).includes("webm"),
+  },
+]
+
+function detectMediaType(buffer: Buffer): AllowedMediaType | null {
+  for (const type of [...Object.values(ALLOWED_IMAGE_TYPES), ...ALLOWED_VIDEO_TYPES]) {
     if (type.sniff(buffer)) return type
   }
   return null
 }
 
-/**
- * Saves an uploaded image file to `public/uploads` with a collision-free name
- * and returns its public URL path.
- *
- * Only real raster images (JPEG/PNG/WebP/GIF/AVIF, verified by magic bytes) up
- * to 5 MB are accepted; the extension is derived from the detected type, never
- * from the client-supplied filename.
- */
-export async function uploadImage(file: File): Promise<string> {
-  if (file.size === 0 || file.size > MAX_FILE_SIZE_BYTES) {
-    throw new Error(`Image exceeds the ${MAX_FILE_SIZE_BYTES / (1024 * 1024)} MB limit`)
-  }
+function sizeError(maxBytes: number): Error {
+  return new Error(`Media exceeds the ${maxBytes / (1024 * 1024)} MB limit`)
+}
 
-  const bytes = await file.arrayBuffer()
-  const buffer = Buffer.from(bytes)
+async function saveUpload(file: File, allowVideo: boolean): Promise<string> {
+  const initialLimit = allowVideo ? MAX_VIDEO_FILE_SIZE_BYTES : MAX_IMAGE_FILE_SIZE_BYTES
+  if (file.size === 0 || file.size > initialLimit) throw sizeError(initialLimit)
 
-  if (buffer.length === 0 || buffer.length > MAX_FILE_SIZE_BYTES) {
-    throw new Error(`Image exceeds the ${MAX_FILE_SIZE_BYTES / (1024 * 1024)} MB limit`)
-  }
+  const buffer = Buffer.from(await file.arrayBuffer())
+  if (buffer.length === 0 || buffer.length > initialLimit) throw sizeError(initialLimit)
 
-  const detected = detectImageType(buffer)
-  if (!detected) {
-    throw new Error("Unsupported or invalid image file")
+  const detected = detectMediaType(buffer)
+  if (!detected || (!allowVideo && detected.kind === "video")) {
+    throw new Error(allowVideo ? "Unsupported or invalid media file" : "Unsupported or invalid image file")
   }
+  const typeLimit = detected.kind === "video" ? MAX_VIDEO_FILE_SIZE_BYTES : MAX_IMAGE_FILE_SIZE_BYTES
+  if (buffer.length > typeLimit) throw sizeError(typeLimit)
 
   if (!fs.existsSync(UPLOADS_DIR)) {
     fs.mkdirSync(UPLOADS_DIR, { recursive: true })
   }
 
-  const uniqueSuffix = crypto.randomUUID()
-  const fileName = `${Date.now()}-${uniqueSuffix}${detected.ext}`
-  const filePath = path.join(UPLOADS_DIR, fileName)
-
-  await fs.promises.writeFile(filePath, buffer)
-
+  const fileName = `${Date.now()}-${crypto.randomUUID()}${detected.ext}`
+  await fs.promises.writeFile(path.join(UPLOADS_DIR, fileName), buffer)
   return `/uploads/${fileName}`
+}
+
+/**
+ * Saves a verified raster image up to 5 MB with a server-derived extension.
+ */
+export async function uploadImage(file: File): Promise<string> {
+  return saveUpload(file, false)
+}
+
+/**
+ * Saves an import image or an MP4/MOV/WebM video, verified by magic bytes.
+ */
+export async function uploadImportMedia(file: File): Promise<string> {
+  return saveUpload(file, true)
 }
 
 /**

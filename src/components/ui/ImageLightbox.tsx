@@ -6,6 +6,7 @@ import { X, ChevronLeft, ChevronRight } from "lucide-react"
 
 export interface ImageLightboxProps {
   src: string
+  mediaType?: "image" | "video"
   alt: string
   ariaLabel: string
   closeLabel: string
@@ -26,6 +27,7 @@ export interface ImageLightboxProps {
  */
 export function ImageLightbox({
   src,
+  mediaType = "image",
   alt,
   ariaLabel,
   closeLabel,
@@ -112,7 +114,19 @@ export function ImageLightbox({
         </div>
 
         <div className="relative w-full h-[76dvh] rounded-2xl overflow-hidden border border-white/15 bg-[#0a0a12] shadow-2xl">
-          <Image src={src} alt={alt} fill sizes="95vw" className="object-contain" />
+          {mediaType === "video" ? (
+            <video
+              key={src}
+              src={src}
+              aria-label={alt}
+              controls
+              autoPlay
+              playsInline
+              className="w-full h-full object-contain"
+            />
+          ) : (
+            <Image src={src} alt={alt} fill sizes="95vw" className="object-contain" />
+          )}
 
           {onPrev && (
             <button

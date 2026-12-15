@@ -1,5 +1,6 @@
 import type { OwnershipStatus } from "@generated/prisma/enums"
 import type { LibraryStatusKey } from "@/lib/game-utils"
+import { getMediaKindFromPath, normalizeMediaPath } from "@/lib/importers/import-media"
 
 export type ImportWarningCode =
   | "ambiguous_status"
@@ -49,9 +50,10 @@ export interface ParsedMarkdownGame {
   isFavorite: boolean
   quickNotes: string
   playthroughs: ParsedPlaythrough[]
-  galleryImageCount: number
+  galleryMediaCount: number
   coverImagePath: string | null
   galleryImagePaths: string[]
+  galleryVideoPaths: string[]
   noteImagePaths: string[]
   reviewImagePaths: string[]
   reviewImageMode: ReviewImageMode
@@ -238,26 +240,37 @@ const TRAILING_PLATFORM_PARENS_RE = /\s*\((PC|PS5|PS4|PS3|PS2|Switch|Switch 2|An
 
 /** Decodes and normalizes a relative image path from Markdown for lookup in the selected folder map. */
 export function normalizeImagePath(raw: string): string {
-  let value = raw.trim()
-  if (value.startsWith("<") && value.endsWith(">")) value = value.slice(1, -1)
-  try {
-    value = decodeURIComponent(value)
-  } catch {
-    // Keep malformed percent-encoding untouched
-  }
-  return value.replace(/\\/g, "/").replace(/^\.\//, "").normalize("NFC")
+  return normalizeMediaPath(raw)
 }
 
-function extractImagePaths(text: string): string[] {
+function extractMediaPaths(text: string): string[] {
   const paths: string[] = []
   const seen = new Set<string>()
   for (const match of text.matchAll(/!\[[^\]]*\]\(([^)]+)\)/g)) {
-    const path = normalizeImagePath(match[1])
+    const path = normalizeMediaPath(match[1])
     if (!path || seen.has(path)) continue
     seen.add(path)
     paths.push(path)
   }
   return paths
+}
+
+function extractImagePaths(text: string): string[] {
+  return extractMediaPaths(text).filter((path) => getMediaKindFromPath(path) !== "video")
+}
+
+function extractVideoPaths(text: string): string[] {
+  return extractMediaPaths(text).filter((path) => getMediaKindFromPath(path) === "video")
+}
+
+function stripVideoEmbeds(text: string): string {
+  return text
+    .replace(/[ \t]*!\[[^\]]*\]\(([^)]+)\)[ \t]*/g, (full, rawPath: string) =>
+      getMediaKindFromPath(normalizeMediaPath(rawPath)) === "video" ? "" : full
+    )
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim()
 }
 
 function appendUniquePaths(target: string[], paths: string[]): void {
@@ -741,13 +754,20 @@ function parseBearFile(filename: string, normalized: string): ParsedMarkdownGame
 
   // Text sections
   const notesParts = [buckets.notes.join("\n").trim(), buckets.extra.join("\n").trim()].filter(Boolean)
-  const quickNotes = notesParts.join("\n\n")
+  const rawQuickNotes = notesParts.join("\n\n")
+  const quickNotes = stripVideoEmbeds(rawQuickNotes)
 
-  // Image references (decoded + deduplicated relative paths)
-  const coverImagePath = extractImagePaths(buckets.meta.join("\n"))[0] ?? null
+  // Image and video references (decoded + deduplicated relative paths)
+  const metaText = buckets.meta.join("\n")
+  const coverImagePath = extractImagePaths(metaText)[0] ?? null
+  const galleryVideoPaths = extractVideoPaths(metaText)
   const galleryImagePaths = extractImagePaths(buckets.gallery.join("\n"))
+  appendUniquePaths(galleryVideoPaths, extractVideoPaths(buckets.gallery.join("\n")))
+  appendUniquePaths(galleryVideoPaths, extractVideoPaths(rawQuickNotes))
   const noteImagePaths = extractImagePaths(quickNotes)
-  const reviewRaw = buckets.review.join("\n").trim()
+  const rawReviewText = buckets.review.join("\n").trim()
+  appendUniquePaths(galleryVideoPaths, extractVideoPaths(rawReviewText))
+  const reviewRaw = stripVideoEmbeds(rawReviewText)
   const reviewImages = extractImagePaths(reviewRaw)
   let review: string | null = reviewRaw || null
   let reviewImagePaths: string[] = []
@@ -771,7 +791,7 @@ function parseBearFile(filename: string, normalized: string): ParsedMarkdownGame
     }
   }
 
-  const galleryImageCount = galleryImagePaths.length
+  const galleryMediaCount = galleryImagePaths.length + galleryVideoPaths.length
 
   // Playthroughs: 2+ real consoles or 2+ ratings -> multiple playthroughs
   const playthroughCount = Math.max(effectivePlatforms.length, ratings.length, 1)
@@ -807,9 +827,10 @@ function parseBearFile(filename: string, normalized: string): ParsedMarkdownGame
     isFavorite,
     quickNotes,
     playthroughs,
-    galleryImageCount,
+    galleryMediaCount,
     coverImagePath,
     galleryImagePaths,
+    galleryVideoPaths,
     noteImagePaths,
     reviewImagePaths,
     reviewImageMode,
@@ -870,7 +891,7 @@ export function parseMarkdownGameFile(filename: string, content: string): Parsed
     searchQuery: cleanSearchQuery(title),
     ownership,
     isFavorite,
-    quickNotes: body,
+    quickNotes: stripVideoEmbeds(body),
     playthroughs: [
       {
         status: normalizeStatus(meta.status || meta.estado) ?? "NOT_STARTED",
@@ -888,9 +909,10 @@ export function parseMarkdownGameFile(filename: string, content: string): Parsed
         review: meta.review || null,
       },
     ],
-    galleryImageCount: 0,
+    galleryMediaCount: extractVideoPaths(body).length,
     coverImagePath: null,
     galleryImagePaths: [],
+    galleryVideoPaths: extractVideoPaths(body),
     noteImagePaths: extractImagePaths(body),
     reviewImagePaths: [],
     reviewImageMode: "none",

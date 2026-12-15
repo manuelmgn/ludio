@@ -83,7 +83,7 @@ Levo MUITOS anos jogando a isto.
     expect(parsed.title).toBe("Anuto TD")
     expect(parsed.ownership).toBe("DOWNLOADED")
     expect(parsed.quickNotes).toBe("Mapa favorito: espiral.")
-    expect(parsed.galleryImageCount).toBe(2)
+    expect(parsed.galleryMediaCount).toBe(2)
     expect(parsed.coverImagePath).toBe("image.png")
     expect(parsed.galleryImagePaths).toEqual(["image 2.png", "image 3.png"])
     expect(parsed.noteImagePaths).toEqual([])
@@ -281,7 +281,7 @@ Texto con imaxe ![](Juego%20con%20espacios/nota%201.png) e repetida ![](Juego%20
     expect(parsed.reviewImageMode).toBe("none")
     expect(parsed.reviewImagePaths).toEqual([])
     expect(parsed.galleryImagePaths).toEqual(["Solo capturas/una.png", "Solo capturas/dos.png"])
-    expect(parsed.galleryImageCount).toBe(2)
+    expect(parsed.galleryMediaCount).toBe(2)
     expect(parsed.playthroughs[0].review).toBeNull()
     expect(parsed.warnings.some((w) => w.code === "review_has_images")).toBe(false)
   })
@@ -313,6 +313,54 @@ Un párrafo longo contando a miña experiencia co xogo.
     )
     expect(parsed.playthroughs[0].review).toContain("Un párrafo longo")
     expect(parsed.playthroughs[0].review).toContain("![](Rese%C3%B1a%20ilustrada/uno.png)")
+  })
+  it("routes video attachments to the gallery and never uses them as a cover", () => {
+    const md = `# Juego con vídeo
+## ![](Juego%20con%20v%C3%ADdeo/clip-portada.mp4)
+## ![](Juego%20con%20v%C3%ADdeo/cover.png)
+- #Videojogos/Consola/PC
+
+## Galeria
+
+![](Juego%20con%20v%C3%ADdeo/clip.mp4)
+![](Juego%20con%20v%C3%ADdeo/clip.webm)
+![](Juego%20con%20v%C3%ADdeo/clip.mp4)`
+
+    const parsed = parseMarkdownGameFile("Juego con vídeo.md", md)
+
+    expect(parsed.coverImagePath).toBe("Juego con vídeo/cover.png")
+    expect(parsed.galleryVideoPaths).toEqual([
+      "Juego con vídeo/clip-portada.mp4",
+      "Juego con vídeo/clip.mp4",
+      "Juego con vídeo/clip.webm",
+    ])
+    expect(parsed.galleryMediaCount).toBe(3)
+  })
+
+  it("removes video embeds from notes and reviews before importing them into the gallery", () => {
+    const md = `# Vídeo en texto
+- #Videojogos/Consola/PC
+
+## Anotações
+
+Texto previo.
+
+![](Video%20en%20texto/nota.mov)
+
+## Críticas e comentarios
+
+![](Video%20en%20texto/review.mp4)`
+
+    const parsed = parseMarkdownGameFile("Video en texto.md", md)
+
+    expect(parsed.quickNotes).toBe("Texto previo.")
+    expect(parsed.noteImagePaths).toEqual([])
+    expect(parsed.reviewImagePaths).toEqual([])
+    expect(parsed.playthroughs[0].review).toBeNull()
+    expect(parsed.galleryVideoPaths).toEqual([
+      "Video en texto/nota.mov",
+      "Video en texto/review.mp4",
+    ])
   })
 })
 

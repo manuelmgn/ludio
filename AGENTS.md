@@ -34,7 +34,7 @@ Write clean, minimal, reusable code on the first pass — never duplicate logic 
   - `src/lib/action-helpers.ts`: `UNAUTHENTICATED_ERROR`, `requireActionUser()`, `verifyOwnedLibraryEntry()`, `rateLimitError()`.
   - `src/lib/revalidate.ts`: `revalidateLibraryGame()`, `revalidateGameSubpage()`, `revalidateSettingsPaths()`.
   - `src/lib/rate-limit.ts`: `rateLimit(scope, limit, windowMs)` (bounded in-memory sliding window).
-  - `src/lib/storage.ts`: `uploadImage()` (magic-byte + size validated, UUID filename) and `deleteLocalUpload()`.
+  - `src/lib/storage.ts`: `uploadImage()` (magic-byte + size validated, UUID filename), `uploadImportMedia()` (image/MP4/MOV/WebM validation) and `deleteLocalUpload()`.
 - **Queries, selects & domain utils (`src/lib/`)**:
   - `src/lib/queries/user-catalog.ts`: `getUserCatalogOptions(userId)` (parallel custom platforms, stores, plans).
   - `src/lib/prisma-selects.ts`: `GAME_CARD_SELECT`, `GAME_SUBPAGE_SELECT`, `LATEST_PLAYTHROUGH_SELECT`.

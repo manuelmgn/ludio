@@ -6,11 +6,13 @@ import { ImageLightbox } from "@/components/ui/ImageLightbox"
 import { SectionHeader } from "@/components/ui/SectionHeader"
 import { SegmentedControl } from "@/components/ui/SegmentedControl"
 import { useLanguage } from "@/contexts/LanguageContext"
+import { Play } from "lucide-react"
 import { cn } from "@/components/ui/GlassPanel"
 
 export interface GalleryImageItem {
   id: string
   url: string
+  mediaType?: "image" | "video"
   alt: string
   isMine: boolean
   sourceLabel: string
@@ -87,13 +89,29 @@ export function GameGallery({ officialImages, userImages }: GameGalleryProps) {
                 : "border-separator hover:border-separator-strong"
             )}
           >
-            <Image
-              src={img.url}
-              alt={img.alt}
-              fill
-              sizes="(max-width: 640px) 46vw, 30vw"
-              className="object-cover group-hover:scale-105 transition-transform duration-300"
-            />
+            {img.mediaType === "video" ? (
+              <>
+                <video
+                  src={img.url}
+                  aria-label={img.alt}
+                  muted
+                  playsInline
+                  preload="metadata"
+                  className="absolute inset-0 w-full h-full object-cover"
+                />
+                <span className="absolute inset-0 flex items-center justify-center bg-black/15 group-hover:bg-black/25 transition-colors">
+                  <Play className="w-9 h-9 fill-white/80 text-white drop-shadow" aria-hidden="true" />
+                </span>
+              </>
+            ) : (
+              <Image
+                src={img.url}
+                alt={img.alt}
+                fill
+                sizes="(max-width: 640px) 46vw, 30vw"
+                className="object-cover group-hover:scale-105 transition-transform duration-300"
+              />
+            )}
             {img.isMine && (
               <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-black/75 backdrop-blur-md text-[10px] font-status font-semibold text-primary-text">
                 {img.sourceLabel}
@@ -106,6 +124,7 @@ export function GameGallery({ officialImages, userImages }: GameGalleryProps) {
       {activeItem && lightboxIdx !== null && (
         <ImageLightbox
           src={activeItem.url}
+          mediaType={activeItem.mediaType}
           alt={activeItem.alt}
           ariaLabel={t("gallery_lightbox_aria")}
           closeLabel={t("gallery_close")}

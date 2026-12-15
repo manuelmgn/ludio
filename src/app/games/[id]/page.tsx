@@ -14,6 +14,7 @@ import {
 import { PageContainer } from "@/components/ui/PageShell"
 import { GameDetailClient } from "@/components/game/GameDetailClient"
 import type { GalleryImageItem } from "@/components/game/GameGallery"
+import { getMediaKindFromPath } from "@/lib/importers/import-media"
 import type { EconomyPlaythroughItem } from "@/components/game/EconomySection"
 import type { FullPlaythroughData } from "@/components/game/PlaythroughModal"
 
@@ -180,10 +181,15 @@ export default async function GamePage({ params, searchParams }: GamePageProps) 
 
   const userImages: GalleryImageItem[] = []
   const seenUrls = new Set<string>()
-  const pushUserImg = (idKey: string, url: string, sourceLabel: string) => {
+  const pushUserImg = (
+    idKey: string,
+    url: string,
+    sourceLabel: string,
+    mediaType: "image" | "video" = "image"
+  ) => {
     if (seenUrls.has(url)) return
     seenUrls.add(url)
-    userImages.push({ id: idKey, url, alt: game.title, isMine: true, sourceLabel })
+    userImages.push({ id: idKey, url, mediaType, alt: game.title, isMine: true, sourceLabel })
   }
 
   for (const pt of playthroughs) {
@@ -202,7 +208,8 @@ export default async function GamePage({ params, searchParams }: GamePageProps) 
     }
   }
   for (const image of libraryEntry?.images ?? []) {
-    pushUserImg(`lib-${image.id}`, image.url, t("gallery_title"))
+    const mediaType = getMediaKindFromPath(image.url) === "video" ? "video" : "image"
+    pushUserImg(`lib-${image.id}`, image.url, t("gallery_title"), mediaType)
   }
 
   const initialPlaythroughId =

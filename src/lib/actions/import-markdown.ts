@@ -255,7 +255,7 @@ export async function importStagingGames(items: StagingImportGame[]): Promise<
         mergedGames: number
         skippedGames: number
         importedPlaythroughs: number
-        importedImages: number
+        importedMedia: number
       }
     }
   | { success: false; error: string }
@@ -278,7 +278,7 @@ export async function importStagingGames(items: StagingImportGame[]): Promise<
     let mergedGames = 0
     let skippedGames = 0
     let importedPlaythroughs = 0
-    let importedImages = 0
+    let importedMedia = 0
 
     await prisma.$transaction(async (tx) => {
       const storeCache = new Map<string, string>()
@@ -385,7 +385,7 @@ export async function importStagingGames(items: StagingImportGame[]): Promise<
             appliedLocalCover = updated.count > 0
           }
         }
-        if (appliedLocalCover) importedImages++
+        if (appliedLocalCover) importedMedia++
 
         const quickNotes = normalizeTextInput(item.quickNotes, 40_000)
         const ownership: OwnershipStatus | null = isOwnershipStatus(item.ownership) ? item.ownership : null
@@ -432,14 +432,14 @@ export async function importStagingGames(items: StagingImportGame[]): Promise<
           importedGames++
         }
 
-        if (quickNotes) importedImages += countLocalUploadsInMarkdown(quickNotes)
+        if (quickNotes) importedMedia += countLocalUploadsInMarkdown(quickNotes)
 
         const galleryUrls = sanitizeLocalUploadUrls(item.uploadedGalleryUrls)
         if (galleryUrls.length > 0) {
           await tx.libraryImage.createMany({
             data: galleryUrls.map((url) => ({ libraryEntryId: entryId, url })),
           })
-          importedImages += galleryUrls.length
+          importedMedia += galleryUrls.length
         }
 
         const journalContent = item.journalReviewEntry
@@ -489,7 +489,7 @@ export async function importStagingGames(items: StagingImportGame[]): Promise<
                 privacyLevel: "PRIVATE",
               },
             })
-            importedImages += countLocalUploadsInMarkdown(journalContent)
+            importedMedia += countLocalUploadsInMarkdown(journalContent)
             journalCreated = true
           }
         }
@@ -502,7 +502,7 @@ export async function importStagingGames(items: StagingImportGame[]): Promise<
 
     return {
       success: true,
-      summary: { importedGames, mergedGames, skippedGames, importedPlaythroughs, importedImages },
+      summary: { importedGames, mergedGames, skippedGames, importedPlaythroughs, importedMedia },
     }
   } catch (error) {
     console.error("[importStagingGames] Error:", error)
