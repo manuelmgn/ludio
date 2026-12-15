@@ -91,7 +91,7 @@ export async function GET(request: NextRequest) {
               lineHeight: 1.4,
             }}
           >
-            Rexistra as túas partidas, organiza a túa biblioteca, escribe no teu diario e garda capturas no Canvas.
+            Rexistra as túas partidas, organiza a túa biblioteca, escribe no teu diario e analiza as túas estatísticas.
           </div>
         </div>
 
@@ -106,8 +106,8 @@ export async function GET(request: NextRequest) {
         >
           {[
             { title: "Biblioteca", desc: "Xogando, Completados, Desexados e En Pausa" },
-            { title: "Diario & Partidas", desc: "Seguimento detallado, valoracións e prezos" },
-            { title: "Canvas Creativo", desc: "Notas en Markdown e galería de capturas" },
+            { title: "Diario & Partidas", desc: "Seguimento detallado, valoracións e notas" },
+            { title: "Estatísticas & Economía", desc: "Gasto por plataforma, tendas e subscricións" },
           ].map((card) => (
             <div
               key={card.title}

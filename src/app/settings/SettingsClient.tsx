@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useTransition } from "react"
+import { useEffect, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { signOut } from "next-auth/react"
 import {
@@ -12,6 +12,7 @@ import {
   Loader2,
   LogOut,
   Smartphone,
+  Trash2,
   Upload,
 } from "lucide-react"
 import { useLanguage } from "@/contexts/LanguageContext"
@@ -75,7 +76,15 @@ export function SettingsClient({
   initialPlans,
 }: SettingsClientProps) {
   const { language, setLanguage, t } = useLanguage()
-  const { isStandalone, canInstallPrompt, isIOSInstallable, isInstalling, triggerInstall } = usePwa()
+  const {
+    isStandalone,
+    canInstallPrompt,
+    isIOSInstallable,
+    isInstalling,
+    triggerInstall,
+    clearUserCache,
+    clearOfflineCache,
+  } = usePwa()
   const router = useRouter()
 
   // Profile state
@@ -86,8 +95,22 @@ export function SettingsClient({
   const [profileNotice, showProfileNotice, clearProfileNotice] =
     useTransientMessage<{ type: "success" | "error"; text: string }>(4000)
 
-  // PWA feedback
+  // PWA feedback & storage estimate
   const [pwaFeedback, setPwaFeedback] = useState<string | null>(null)
+  const [cacheUsageLabel, setCacheUsageLabel] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (typeof navigator === "undefined" || !navigator.storage?.estimate) return
+    navigator.storage
+      .estimate()
+      .then(({ usage }) => {
+        if (typeof usage === "number" && usage > 0) {
+          const mb = (usage / (1024 * 1024)).toFixed(1)
+          setCacheUsageLabel(`${mb} MB`)
+        }
+      })
+      .catch(() => {})
+  }, [])
 
   // Data export / import state
   const [isDataPending, startDataTransition] = useTransition()
@@ -225,6 +248,17 @@ export function SettingsClient({
     if (key) setPwaFeedback(t(key))
   }
 
+  const handleClearOfflineCache = async () => {
+    await clearOfflineCache()
+    setCacheUsageLabel(null)
+    setPwaFeedback(t("pwa_cache_cleared"))
+  }
+
+  const handleSignOut = async () => {
+    await clearUserCache().catch(() => {})
+    await signOut({ callbackUrl: "/login" })
+  }
+
   return (
     <PageContainer innerClassName="max-w-2xl">
       <header>
@@ -341,8 +375,25 @@ export function SettingsClient({
               ) : isIOSInstallable ? (
                 <IosInstallSteps />
               ) : (
-                <p className="text-xs text-muted">{t("pwa_install_unavailable")}</p>
+                <p className="text-xs text-muted">{t("pwa_browser_menu_hint")}</p>
               )}
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-white/[0.06]">
+                {cacheUsageLabel && (
+                  <span className="text-[11px] text-muted font-mono">
+                    {t("pwa_cache_usage").replace("{size}", cacheUsageLabel)}
+                  </span>
+                )}
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="glass"
+                  onClick={handleClearOfflineCache}
+                  className="ml-auto"
+                >
+                  <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>{t("pwa_cache_clear_btn")}</span>
+                </Button>
+              </div>
               {pwaFeedback && <p className="text-xs text-primary-text">{pwaFeedback}</p>}
             </div>
           </InsetExpandableRow>
@@ -414,7 +465,7 @@ export function SettingsClient({
         <InsetList>
           <button
             type="button"
-            onClick={() => signOut({ callbackUrl: "/login" })}
+            onClick={handleSignOut}
             className="w-full flex items-center justify-center gap-2 px-4 py-3 min-h-[48px] text-sm font-semibold text-[#ff7d75] hover:bg-danger/10 transition-colors cursor-pointer"
           >
             <LogOut className="w-4 h-4" aria-hidden="true" />

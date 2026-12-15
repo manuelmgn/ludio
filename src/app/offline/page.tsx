@@ -1,14 +1,23 @@
 "use client"
 
+import { useEffect } from "react"
 import Link from "next/link"
 import { WifiOff, RefreshCw, Home } from "lucide-react"
 import { GlassPanel } from "@/components/ui/GlassPanel"
 import { Button, buttonVariants } from "@/components/ui/Button"
 import { BrandLogo } from "@/components/ui/BrandLogo"
 import { useLanguage } from "@/contexts/LanguageContext"
+import { usePwa } from "@/contexts/PwaContext"
 
 export default function OfflinePage() {
   const { t } = useLanguage()
+  const { isOnline } = usePwa()
+
+  useEffect(() => {
+    if (isOnline) {
+      window.location.replace("/")
+    }
+  }, [isOnline])
 
   return (
     <div className="flex flex-1 items-center justify-center px-4 py-12">

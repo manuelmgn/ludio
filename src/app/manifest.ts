@@ -1,12 +1,28 @@
 import type { MetadataRoute } from "next"
 
-export default function manifest(): MetadataRoute.Manifest {
+type ExtendedManifest = MetadataRoute.Manifest & {
+  launch_handler?: {
+    client_mode: "auto" | "focus-existing" | "navigate-existing" | "navigate-new" | string[]
+  }
+  share_target?: {
+    action: string
+    method?: "GET" | "POST"
+    enctype?: string
+    params: {
+      title?: string
+      text?: string
+      url?: string
+    }
+  }
+}
+
+export default function manifest(): ExtendedManifest {
   return {
     id: "/",
     name: "Dex — Diario e Colección de Videoxogos",
     short_name: "Dex",
     description:
-      "O teu santuario persoal de videoxogos: biblioteca, partidas, caderno canvas e diario.",
+      "O teu santuario persoal de videoxogos: biblioteca, partidas, diario e estatísticas.",
     start_url: "/",
     scope: "/",
     display: "standalone",
@@ -14,8 +30,21 @@ export default function manifest(): MetadataRoute.Manifest {
     orientation: "any",
     background_color: "#0b0b0e",
     theme_color: "#0b0b0e",
+    dir: "ltr",
     lang: "gl",
     categories: ["games", "entertainment", "lifestyle"],
+    launch_handler: {
+      client_mode: "focus-existing",
+    },
+    share_target: {
+      action: "/search",
+      method: "GET",
+      params: {
+        title: "q",
+        text: "q",
+        url: "q",
+      },
+    },
     icons: [
       {
         src: "/icons/icon-192.png",
@@ -28,6 +57,12 @@ export default function manifest(): MetadataRoute.Manifest {
         sizes: "512x512",
         type: "image/png",
         purpose: "any",
+      },
+      {
+        src: "/icons/icon-maskable-192.png",
+        sizes: "192x192",
+        type: "image/png",
+        purpose: "maskable",
       },
       {
         src: "/icons/icon-maskable-512.png",
@@ -52,10 +87,10 @@ export default function manifest(): MetadataRoute.Manifest {
         icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
       },
       {
-        name: "Panel de control",
-        short_name: "Panel",
+        name: "Estatísticas e economía",
+        short_name: "Estatísticas",
         description: "Estatísticas, economía e actividade recente",
-        url: "/dashboard",
+        url: "/stats",
         icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
       },
     ],

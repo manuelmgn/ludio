@@ -20,14 +20,17 @@ describe("authorized callback", () => {
   it("allows PWA support routes without a session", () => {
     expect(callAuthorized("/offline", false)).toBe(true)
     expect(callAuthorized("/sw.js", false)).toBe(true)
+    expect(callAuthorized("/manifest.webmanifest", false)).toBe(true)
+    expect(callAuthorized("/icons/icon-192.png", false)).toBe(true)
     expect(callAuthorized("/pwa/splash", false)).toBe(true)
+    expect(callAuthorized("/pwa/screenshot", false)).toBe(true)
   })
 
   it("redirects logged-in users away from auth pages", () => {
     const res = callAuthorized("/login", true)
     expect(res).toBeInstanceOf(Response)
     expect((res as Response).status).toBe(302)
-    expect((res as Response).headers.get("location")).toContain("/dashboard")
+    expect((res as Response).headers.get("location")).toContain("/stats")
 
     expect(callAuthorized("/register", true)).toBeInstanceOf(Response)
   })

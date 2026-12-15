@@ -12,8 +12,7 @@ export function getInstallOutcomeMessageKey(outcome: InstallOutcome): string | n
 }
 
 /**
- * Shared Safari iOS "Add to Home Screen" instruction block used in both
- * `SettingsClient`.
+ * Shared Safari iOS "Add to Home Screen" instruction block used in `SettingsClient`.
  */
 export function IosInstallSteps() {
   const { t } = useLanguage()

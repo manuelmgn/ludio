@@ -11,6 +11,7 @@ import { BottomNav } from "@/components/layout/BottomNav"
 import { NavigationProgress } from "@/components/layout/NavigationProgress"
 import { PageTransitionShell } from "@/components/layout/PageTransitionShell"
 import { OfflineStatusPill } from "@/components/pwa/OfflineStatusPill"
+import { UpdateAvailableBanner } from "@/components/pwa/UpdateAvailableBanner"
 import { getLibraryCounts } from "@/lib/queries/library-counts"
 
 export const viewport: Viewport = {
@@ -64,7 +65,7 @@ export const metadata: Metadata = {
   },
   applicationName: "Dex",
   description:
-    "O teu santuario persoal de videoxogos: biblioteca, partidas, caderno canvas e diario.",
+    "O teu santuario persoal de videoxogos: biblioteca, partidas, diario e estatísticas.",
   keywords: [
     "Dex",
     "videoxogos",
@@ -72,7 +73,7 @@ export const metadata: Metadata = {
     "colección de videoxogos",
     "biblioteca",
     "partidas",
-    "canvas",
+    "estatísticas",
   ],
   formatDetection: {
     email: false,
@@ -144,6 +145,16 @@ export const metadata: Metadata = {
         media:
           "(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)",
       },
+      {
+        url: "/pwa/splash?w=2388&h=1668",
+        media:
+          "(device-width: 834px) and (device-height: 1194px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)",
+      },
+      {
+        url: "/pwa/splash?w=2732&h=2048",
+        media:
+          "(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)",
+      },
     ],
   },
   other: {
@@ -155,13 +166,13 @@ export const metadata: Metadata = {
     siteName: "Dex",
     title: "Dex — Diario e Colección de Videoxogos",
     description:
-      "O teu santuario persoal de videoxogos: biblioteca, partidas, caderno canvas e diario.",
+      "O teu santuario persoal de videoxogos: biblioteca, partidas, diario e estatísticas.",
   },
   twitter: {
     card: "summary_large_image",
     title: "Dex — Diario e Colección de Videoxogos",
     description:
-      "O teu santuario persoal de videoxogos: biblioteca, partidas, caderno canvas e diario.",
+      "O teu santuario persoal de videoxogos: biblioteca, partidas, diario e estatísticas.",
   },
 }
 
@@ -184,10 +195,16 @@ export default async function RootLayout({
     >
       <head>
         <link rel="preconnect" href="https://images.igdb.com" crossOrigin="anonymous" />
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              'window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__dexDeferredInstallPrompt=e;});',
+          }}
+        />
       </head>
       <body className="antialiased min-h-dvh bg-background text-foreground flex flex-col font-sans relative selection:bg-primary/35 selection:text-white">
         <LanguageProvider initialLanguage={language}>
-          <PwaProvider>
+          <PwaProvider playingCount={counts?.byStatus?.PLAYING ?? 0}>
             <a
               href="#main-content"
               className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[80] focus:rounded-xl focus:bg-primary focus:px-4 focus:py-2.5 focus:text-sm focus:font-medium focus:text-white focus:shadow-lg"
@@ -218,6 +235,7 @@ export default async function RootLayout({
             </main>
             {isAuthenticated && <BottomNav />}
             <OfflineStatusPill />
+            <UpdateAvailableBanner />
           </PwaProvider>
         </LanguageProvider>
       </body>

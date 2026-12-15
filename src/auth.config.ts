@@ -10,6 +10,8 @@ export const authConfig = {
       const isPublicPwaRoute =
         nextUrl.pathname === "/offline" ||
         nextUrl.pathname === "/sw.js" ||
+        nextUrl.pathname === "/manifest.webmanifest" ||
+        nextUrl.pathname.startsWith("/icons/") ||
         nextUrl.pathname.startsWith("/pwa/")
 
       if (isPublicPwaRoute) {
@@ -21,7 +23,7 @@ export const authConfig = {
 
       if (isAuthPage) {
         if (isLoggedIn) {
-          return Response.redirect(new URL("/dashboard", nextUrl))
+          return Response.redirect(new URL("/stats", nextUrl))
         }
         return true
       }
