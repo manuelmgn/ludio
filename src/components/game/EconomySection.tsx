@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { Layers, Package } from "lucide-react"
+import { Gift, Layers, Package } from "lucide-react"
 import type { OtherAcquisitionType } from "@generated/prisma/enums"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { OTHER_ACQUISITION_I18N_KEY, formatCurrency, formatDisplayDate, formatNetCost, getShortPlatformName } from "@/lib/game-utils"
@@ -17,9 +17,11 @@ export interface EconomyPlaythroughItem {
   includedInPlan: boolean
   planName: string | null
   otherAcquisition?: OtherAcquisitionType | null
+  purchaseGifted?: boolean
   purchasePrice: number | null
   purchaseStoreName: string | null
   purchaseDate: string | null
+  saleGifted?: boolean
   salePrice: number | null
   saleStoreName: string | null
   saleDate: string | null
@@ -48,12 +50,21 @@ export function EconomySection({ items }: { items: EconomyPlaythroughItem[] }) {
   const [modalOpen, setModalOpen] = useState(false)
 
   const relevant = items.filter(
-    (p) => p.includedInPlan || p.otherAcquisition != null || p.purchasePrice != null || p.salePrice != null
+    (p) =>
+      p.includedInPlan ||
+      p.otherAcquisition != null ||
+      p.purchaseGifted ||
+      p.saleGifted ||
+      p.purchasePrice != null ||
+      p.salePrice != null
   )
   if (relevant.length === 0) return null
 
   const purchases = relevant.filter(
-    (p) => !p.includedInPlan && p.otherAcquisition == null && (p.purchasePrice != null || p.salePrice != null)
+    (p) =>
+      !p.includedInPlan &&
+      p.otherAcquisition == null &&
+      (p.purchaseGifted || p.saleGifted || p.purchasePrice != null || p.salePrice != null)
   )
   const planOnly = purchases.length === 0 ? relevant.filter((p) => p.includedInPlan) : []
   const otherOnly =
@@ -101,33 +112,57 @@ export function EconomySection({ items }: { items: EconomyPlaythroughItem[] }) {
 
       {purchases.length === 1 && (
         <InsetList>
-          {purchases[0].purchasePrice != null && (
+          {purchases[0].purchaseGifted ? (
             <InsetRow
               label={t("game_economy_purchase")}
               value={
-                <span className="font-mono tabular-nums">
-                  {formatCurrency(purchases[0].purchasePrice, language)}
+                <span className="inline-flex items-center justify-end gap-1.5 text-amber-300 font-medium">
+                  <Gift className="w-3.5 h-3.5" aria-hidden="true" />
+                  {t("gift_label")}
                 </span>
               }
             />
+          ) : (
+            purchases[0].purchasePrice != null && (
+              <InsetRow
+                label={t("game_economy_purchase")}
+                value={
+                  <span className="font-mono tabular-nums">
+                    {formatCurrency(purchases[0].purchasePrice, language)}
+                  </span>
+                }
+              />
+            )
           )}
-          {purchases[0].purchaseStoreName && (
+          {!purchases[0].purchaseGifted && purchases[0].purchaseStoreName && (
             <InsetRow label={t("store_label")} value={purchases[0].purchaseStoreName} />
           )}
           {purchases[0].purchaseDate && (
             <InsetRow label={t("date_label")} value={formatDisplayDate(purchases[0].purchaseDate)} />
           )}
-          {purchases[0].salePrice != null && (
+          {purchases[0].saleGifted ? (
             <InsetRow
               label={t("game_economy_sale")}
               value={
-                <span className="font-mono text-[#6ce58b] tabular-nums">
-                  +{formatCurrency(purchases[0].salePrice, language)}
+                <span className="inline-flex items-center justify-end gap-1.5 text-emerald-300 font-medium">
+                  <Gift className="w-3.5 h-3.5" aria-hidden="true" />
+                  {t("gift_label")}
                 </span>
               }
             />
+          ) : (
+            purchases[0].salePrice != null && (
+              <InsetRow
+                label={t("game_economy_sale")}
+                value={
+                  <span className="font-mono text-[#6ce58b] tabular-nums">
+                    +{formatCurrency(purchases[0].salePrice, language)}
+                  </span>
+                }
+              />
+            )
           )}
-          {purchases[0].salePrice != null && (
+          {!purchases[0].saleGifted && purchases[0].salePrice != null && (
             <InsetRow
               label={t("game_economy_net")}
               value={<NetCostValue amount={totalNet} language={language} />}
@@ -181,33 +216,57 @@ export function EconomySection({ items }: { items: EconomyPlaythroughItem[] }) {
                       </span>
                       {p.purchaseDate && <span>{formatDisplayDate(p.purchaseDate, true)}</span>}
                     </div>
-                    {p.purchasePrice != null && (
+                    {p.purchaseGifted ? (
                       <InsetRow
-                        label={
-                          p.purchaseStoreName
-                            ? `${t("game_economy_purchase")} (${p.purchaseStoreName})`
-                            : t("game_economy_purchase")
-                        }
+                        label={t("game_economy_purchase")}
                         value={
-                          <span className="font-mono tabular-nums">
-                            {formatCurrency(p.purchasePrice, language)}
+                          <span className="inline-flex items-center justify-end gap-1.5 text-amber-300 font-medium">
+                            <Gift className="w-3.5 h-3.5" aria-hidden="true" />
+                            {t("gift_label")}
                           </span>
                         }
                       />
+                    ) : (
+                      p.purchasePrice != null && (
+                        <InsetRow
+                          label={
+                            p.purchaseStoreName
+                              ? `${t("game_economy_purchase")} (${p.purchaseStoreName})`
+                              : t("game_economy_purchase")
+                          }
+                          value={
+                            <span className="font-mono tabular-nums">
+                              {formatCurrency(p.purchasePrice, language)}
+                            </span>
+                          }
+                        />
+                      )
                     )}
-                    {p.salePrice != null && (
+                    {p.saleGifted ? (
                       <InsetRow
-                        label={
-                          p.saleStoreName
-                            ? `${t("game_economy_sale")} (${p.saleStoreName})`
-                            : t("game_economy_sale")
-                        }
+                        label={t("game_economy_sale")}
                         value={
-                          <span className="font-mono text-[#6ce58b] tabular-nums">
-                            +{formatCurrency(p.salePrice, language)}
+                          <span className="inline-flex items-center justify-end gap-1.5 text-emerald-300 font-medium">
+                            <Gift className="w-3.5 h-3.5" aria-hidden="true" />
+                            {t("gift_label")}
                           </span>
                         }
                       />
+                    ) : (
+                      p.salePrice != null && (
+                        <InsetRow
+                          label={
+                            p.saleStoreName
+                              ? `${t("game_economy_sale")} (${p.saleStoreName})`
+                              : t("game_economy_sale")
+                          }
+                          value={
+                            <span className="font-mono text-[#6ce58b] tabular-nums">
+                              +{formatCurrency(p.salePrice, language)}
+                            </span>
+                          }
+                        />
+                      )
                     )}
                     <InsetRow
                       label={t("game_economy_net")}

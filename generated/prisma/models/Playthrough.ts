@@ -47,9 +47,11 @@ export type PlaythroughMinAggregateOutputType = {
   endDate: string | null
   rating: number | null
   review: string | null
+  purchaseGifted: boolean | null
   purchasePrice: number | null
   purchaseStoreId: string | null
   purchaseDate: string | null
+  saleGifted: boolean | null
   salePrice: number | null
   saleStoreId: string | null
   saleDate: string | null
@@ -69,9 +71,11 @@ export type PlaythroughMaxAggregateOutputType = {
   endDate: string | null
   rating: number | null
   review: string | null
+  purchaseGifted: boolean | null
   purchasePrice: number | null
   purchaseStoreId: string | null
   purchaseDate: string | null
+  saleGifted: boolean | null
   salePrice: number | null
   saleStoreId: string | null
   saleDate: string | null
@@ -91,9 +95,11 @@ export type PlaythroughCountAggregateOutputType = {
   endDate: number
   rating: number
   review: number
+  purchaseGifted: number
   purchasePrice: number
   purchaseStoreId: number
   purchaseDate: number
+  saleGifted: number
   salePrice: number
   saleStoreId: number
   saleDate: number
@@ -127,9 +133,11 @@ export type PlaythroughMinAggregateInputType = {
   endDate?: true
   rating?: true
   review?: true
+  purchaseGifted?: true
   purchasePrice?: true
   purchaseStoreId?: true
   purchaseDate?: true
+  saleGifted?: true
   salePrice?: true
   saleStoreId?: true
   saleDate?: true
@@ -149,9 +157,11 @@ export type PlaythroughMaxAggregateInputType = {
   endDate?: true
   rating?: true
   review?: true
+  purchaseGifted?: true
   purchasePrice?: true
   purchaseStoreId?: true
   purchaseDate?: true
+  saleGifted?: true
   salePrice?: true
   saleStoreId?: true
   saleDate?: true
@@ -171,9 +181,11 @@ export type PlaythroughCountAggregateInputType = {
   endDate?: true
   rating?: true
   review?: true
+  purchaseGifted?: true
   purchasePrice?: true
   purchaseStoreId?: true
   purchaseDate?: true
+  saleGifted?: true
   salePrice?: true
   saleStoreId?: true
   saleDate?: true
@@ -280,9 +292,11 @@ export type PlaythroughGroupByOutputType = {
   endDate: string | null
   rating: number | null
   review: string | null
+  purchaseGifted: boolean
   purchasePrice: number | null
   purchaseStoreId: string | null
   purchaseDate: string | null
+  saleGifted: boolean
   salePrice: number | null
   saleStoreId: string | null
   saleDate: string | null
@@ -325,9 +339,11 @@ export type PlaythroughWhereInput = {
   endDate?: Prisma.StringNullableFilter<"Playthrough"> | string | null
   rating?: Prisma.IntNullableFilter<"Playthrough"> | number | null
   review?: Prisma.StringNullableFilter<"Playthrough"> | string | null
+  purchaseGifted?: Prisma.BoolFilter<"Playthrough"> | boolean
   purchasePrice?: Prisma.FloatNullableFilter<"Playthrough"> | number | null
   purchaseStoreId?: Prisma.StringNullableFilter<"Playthrough"> | string | null
   purchaseDate?: Prisma.StringNullableFilter<"Playthrough"> | string | null
+  saleGifted?: Prisma.BoolFilter<"Playthrough"> | boolean
   salePrice?: Prisma.FloatNullableFilter<"Playthrough"> | number | null
   saleStoreId?: Prisma.StringNullableFilter<"Playthrough"> | string | null
   saleDate?: Prisma.StringNullableFilter<"Playthrough"> | string | null
@@ -353,9 +369,11 @@ export type PlaythroughOrderByWithRelationInput = {
   endDate?: Prisma.SortOrderInput | Prisma.SortOrder
   rating?: Prisma.SortOrderInput | Prisma.SortOrder
   review?: Prisma.SortOrderInput | Prisma.SortOrder
+  purchaseGifted?: Prisma.SortOrder
   purchasePrice?: Prisma.SortOrderInput | Prisma.SortOrder
   purchaseStoreId?: Prisma.SortOrderInput | Prisma.SortOrder
   purchaseDate?: Prisma.SortOrderInput | Prisma.SortOrder
+  saleGifted?: Prisma.SortOrder
   salePrice?: Prisma.SortOrderInput | Prisma.SortOrder
   saleStoreId?: Prisma.SortOrderInput | Prisma.SortOrder
   saleDate?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -384,9 +402,11 @@ export type PlaythroughWhereUniqueInput = Prisma.AtLeast<{
   endDate?: Prisma.StringNullableFilter<"Playthrough"> | string | null
   rating?: Prisma.IntNullableFilter<"Playthrough"> | number | null
   review?: Prisma.StringNullableFilter<"Playthrough"> | string | null
+  purchaseGifted?: Prisma.BoolFilter<"Playthrough"> | boolean
   purchasePrice?: Prisma.FloatNullableFilter<"Playthrough"> | number | null
   purchaseStoreId?: Prisma.StringNullableFilter<"Playthrough"> | string | null
   purchaseDate?: Prisma.StringNullableFilter<"Playthrough"> | string | null
+  saleGifted?: Prisma.BoolFilter<"Playthrough"> | boolean
   salePrice?: Prisma.FloatNullableFilter<"Playthrough"> | number | null
   saleStoreId?: Prisma.StringNullableFilter<"Playthrough"> | string | null
   saleDate?: Prisma.StringNullableFilter<"Playthrough"> | string | null
@@ -412,9 +432,11 @@ export type PlaythroughOrderByWithAggregationInput = {
   endDate?: Prisma.SortOrderInput | Prisma.SortOrder
   rating?: Prisma.SortOrderInput | Prisma.SortOrder
   review?: Prisma.SortOrderInput | Prisma.SortOrder
+  purchaseGifted?: Prisma.SortOrder
   purchasePrice?: Prisma.SortOrderInput | Prisma.SortOrder
   purchaseStoreId?: Prisma.SortOrderInput | Prisma.SortOrder
   purchaseDate?: Prisma.SortOrderInput | Prisma.SortOrder
+  saleGifted?: Prisma.SortOrder
   salePrice?: Prisma.SortOrderInput | Prisma.SortOrder
   saleStoreId?: Prisma.SortOrderInput | Prisma.SortOrder
   saleDate?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -442,9 +464,11 @@ export type PlaythroughScalarWhereWithAggregatesInput = {
   endDate?: Prisma.StringNullableWithAggregatesFilter<"Playthrough"> | string | null
   rating?: Prisma.IntNullableWithAggregatesFilter<"Playthrough"> | number | null
   review?: Prisma.StringNullableWithAggregatesFilter<"Playthrough"> | string | null
+  purchaseGifted?: Prisma.BoolWithAggregatesFilter<"Playthrough"> | boolean
   purchasePrice?: Prisma.FloatNullableWithAggregatesFilter<"Playthrough"> | number | null
   purchaseStoreId?: Prisma.StringNullableWithAggregatesFilter<"Playthrough"> | string | null
   purchaseDate?: Prisma.StringNullableWithAggregatesFilter<"Playthrough"> | string | null
+  saleGifted?: Prisma.BoolWithAggregatesFilter<"Playthrough"> | boolean
   salePrice?: Prisma.FloatNullableWithAggregatesFilter<"Playthrough"> | number | null
   saleStoreId?: Prisma.StringNullableWithAggregatesFilter<"Playthrough"> | string | null
   saleDate?: Prisma.StringNullableWithAggregatesFilter<"Playthrough"> | string | null
@@ -463,8 +487,10 @@ export type PlaythroughCreateInput = {
   endDate?: string | null
   rating?: number | null
   review?: string | null
+  purchaseGifted?: boolean
   purchasePrice?: number | null
   purchaseDate?: string | null
+  saleGifted?: boolean
   salePrice?: number | null
   saleDate?: string | null
   includedInPlan?: boolean
@@ -488,9 +514,11 @@ export type PlaythroughUncheckedCreateInput = {
   endDate?: string | null
   rating?: number | null
   review?: string | null
+  purchaseGifted?: boolean
   purchasePrice?: number | null
   purchaseStoreId?: string | null
   purchaseDate?: string | null
+  saleGifted?: boolean
   salePrice?: number | null
   saleStoreId?: string | null
   saleDate?: string | null
@@ -511,8 +539,10 @@ export type PlaythroughUpdateInput = {
   endDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   review?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  purchaseGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchasePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   purchaseDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  saleGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   salePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   includedInPlan?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -536,9 +566,11 @@ export type PlaythroughUncheckedUpdateInput = {
   endDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   review?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  purchaseGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchasePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   purchaseStoreId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  saleGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   salePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   saleStoreId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -560,9 +592,11 @@ export type PlaythroughCreateManyInput = {
   endDate?: string | null
   rating?: number | null
   review?: string | null
+  purchaseGifted?: boolean
   purchasePrice?: number | null
   purchaseStoreId?: string | null
   purchaseDate?: string | null
+  saleGifted?: boolean
   salePrice?: number | null
   saleStoreId?: string | null
   saleDate?: string | null
@@ -581,8 +615,10 @@ export type PlaythroughUpdateManyMutationInput = {
   endDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   review?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  purchaseGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchasePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   purchaseDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  saleGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   salePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   includedInPlan?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -600,9 +636,11 @@ export type PlaythroughUncheckedUpdateManyInput = {
   endDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   review?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  purchaseGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchasePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   purchaseStoreId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  saleGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   salePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   saleStoreId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -632,9 +670,11 @@ export type PlaythroughCountOrderByAggregateInput = {
   endDate?: Prisma.SortOrder
   rating?: Prisma.SortOrder
   review?: Prisma.SortOrder
+  purchaseGifted?: Prisma.SortOrder
   purchasePrice?: Prisma.SortOrder
   purchaseStoreId?: Prisma.SortOrder
   purchaseDate?: Prisma.SortOrder
+  saleGifted?: Prisma.SortOrder
   salePrice?: Prisma.SortOrder
   saleStoreId?: Prisma.SortOrder
   saleDate?: Prisma.SortOrder
@@ -660,9 +700,11 @@ export type PlaythroughMaxOrderByAggregateInput = {
   endDate?: Prisma.SortOrder
   rating?: Prisma.SortOrder
   review?: Prisma.SortOrder
+  purchaseGifted?: Prisma.SortOrder
   purchasePrice?: Prisma.SortOrder
   purchaseStoreId?: Prisma.SortOrder
   purchaseDate?: Prisma.SortOrder
+  saleGifted?: Prisma.SortOrder
   salePrice?: Prisma.SortOrder
   saleStoreId?: Prisma.SortOrder
   saleDate?: Prisma.SortOrder
@@ -682,9 +724,11 @@ export type PlaythroughMinOrderByAggregateInput = {
   endDate?: Prisma.SortOrder
   rating?: Prisma.SortOrder
   review?: Prisma.SortOrder
+  purchaseGifted?: Prisma.SortOrder
   purchasePrice?: Prisma.SortOrder
   purchaseStoreId?: Prisma.SortOrder
   purchaseDate?: Prisma.SortOrder
+  saleGifted?: Prisma.SortOrder
   salePrice?: Prisma.SortOrder
   saleStoreId?: Prisma.SortOrder
   saleDate?: Prisma.SortOrder
@@ -926,8 +970,10 @@ export type PlaythroughCreateWithoutLibraryEntryInput = {
   endDate?: string | null
   rating?: number | null
   review?: string | null
+  purchaseGifted?: boolean
   purchasePrice?: number | null
   purchaseDate?: string | null
+  saleGifted?: boolean
   salePrice?: number | null
   saleDate?: string | null
   includedInPlan?: boolean
@@ -949,9 +995,11 @@ export type PlaythroughUncheckedCreateWithoutLibraryEntryInput = {
   endDate?: string | null
   rating?: number | null
   review?: string | null
+  purchaseGifted?: boolean
   purchasePrice?: number | null
   purchaseStoreId?: string | null
   purchaseDate?: string | null
+  saleGifted?: boolean
   salePrice?: number | null
   saleStoreId?: string | null
   saleDate?: string | null
@@ -1002,9 +1050,11 @@ export type PlaythroughScalarWhereInput = {
   endDate?: Prisma.StringNullableFilter<"Playthrough"> | string | null
   rating?: Prisma.IntNullableFilter<"Playthrough"> | number | null
   review?: Prisma.StringNullableFilter<"Playthrough"> | string | null
+  purchaseGifted?: Prisma.BoolFilter<"Playthrough"> | boolean
   purchasePrice?: Prisma.FloatNullableFilter<"Playthrough"> | number | null
   purchaseStoreId?: Prisma.StringNullableFilter<"Playthrough"> | string | null
   purchaseDate?: Prisma.StringNullableFilter<"Playthrough"> | string | null
+  saleGifted?: Prisma.BoolFilter<"Playthrough"> | boolean
   salePrice?: Prisma.FloatNullableFilter<"Playthrough"> | number | null
   saleStoreId?: Prisma.StringNullableFilter<"Playthrough"> | string | null
   saleDate?: Prisma.StringNullableFilter<"Playthrough"> | string | null
@@ -1023,8 +1073,10 @@ export type PlaythroughCreateWithoutJournalEntriesInput = {
   endDate?: string | null
   rating?: number | null
   review?: string | null
+  purchaseGifted?: boolean
   purchasePrice?: number | null
   purchaseDate?: string | null
+  saleGifted?: boolean
   salePrice?: number | null
   saleDate?: string | null
   includedInPlan?: boolean
@@ -1047,9 +1099,11 @@ export type PlaythroughUncheckedCreateWithoutJournalEntriesInput = {
   endDate?: string | null
   rating?: number | null
   review?: string | null
+  purchaseGifted?: boolean
   purchasePrice?: number | null
   purchaseStoreId?: string | null
   purchaseDate?: string | null
+  saleGifted?: boolean
   salePrice?: number | null
   saleStoreId?: string | null
   saleDate?: string | null
@@ -1085,8 +1139,10 @@ export type PlaythroughUpdateWithoutJournalEntriesInput = {
   endDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   review?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  purchaseGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchasePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   purchaseDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  saleGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   salePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   includedInPlan?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1109,9 +1165,11 @@ export type PlaythroughUncheckedUpdateWithoutJournalEntriesInput = {
   endDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   review?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  purchaseGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchasePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   purchaseStoreId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  saleGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   salePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   saleStoreId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1131,8 +1189,10 @@ export type PlaythroughCreateWithoutPurchaseStoreInput = {
   endDate?: string | null
   rating?: number | null
   review?: string | null
+  purchaseGifted?: boolean
   purchasePrice?: number | null
   purchaseDate?: string | null
+  saleGifted?: boolean
   salePrice?: number | null
   saleDate?: string | null
   includedInPlan?: boolean
@@ -1155,8 +1215,10 @@ export type PlaythroughUncheckedCreateWithoutPurchaseStoreInput = {
   endDate?: string | null
   rating?: number | null
   review?: string | null
+  purchaseGifted?: boolean
   purchasePrice?: number | null
   purchaseDate?: string | null
+  saleGifted?: boolean
   salePrice?: number | null
   saleStoreId?: string | null
   saleDate?: string | null
@@ -1187,8 +1249,10 @@ export type PlaythroughCreateWithoutSaleStoreInput = {
   endDate?: string | null
   rating?: number | null
   review?: string | null
+  purchaseGifted?: boolean
   purchasePrice?: number | null
   purchaseDate?: string | null
+  saleGifted?: boolean
   salePrice?: number | null
   saleDate?: string | null
   includedInPlan?: boolean
@@ -1211,9 +1275,11 @@ export type PlaythroughUncheckedCreateWithoutSaleStoreInput = {
   endDate?: string | null
   rating?: number | null
   review?: string | null
+  purchaseGifted?: boolean
   purchasePrice?: number | null
   purchaseStoreId?: string | null
   purchaseDate?: string | null
+  saleGifted?: boolean
   salePrice?: number | null
   saleDate?: string | null
   includedInPlan?: boolean
@@ -1275,8 +1341,10 @@ export type PlaythroughCreateWithoutPlanInput = {
   endDate?: string | null
   rating?: number | null
   review?: string | null
+  purchaseGifted?: boolean
   purchasePrice?: number | null
   purchaseDate?: string | null
+  saleGifted?: boolean
   salePrice?: number | null
   saleDate?: string | null
   includedInPlan?: boolean
@@ -1299,9 +1367,11 @@ export type PlaythroughUncheckedCreateWithoutPlanInput = {
   endDate?: string | null
   rating?: number | null
   review?: string | null
+  purchaseGifted?: boolean
   purchasePrice?: number | null
   purchaseStoreId?: string | null
   purchaseDate?: string | null
+  saleGifted?: boolean
   salePrice?: number | null
   saleStoreId?: string | null
   saleDate?: string | null
@@ -1347,8 +1417,10 @@ export type PlaythroughCreateWithoutCompanionsInput = {
   endDate?: string | null
   rating?: number | null
   review?: string | null
+  purchaseGifted?: boolean
   purchasePrice?: number | null
   purchaseDate?: string | null
+  saleGifted?: boolean
   salePrice?: number | null
   saleDate?: string | null
   includedInPlan?: boolean
@@ -1371,9 +1443,11 @@ export type PlaythroughUncheckedCreateWithoutCompanionsInput = {
   endDate?: string | null
   rating?: number | null
   review?: string | null
+  purchaseGifted?: boolean
   purchasePrice?: number | null
   purchaseStoreId?: string | null
   purchaseDate?: string | null
+  saleGifted?: boolean
   salePrice?: number | null
   saleStoreId?: string | null
   saleDate?: string | null
@@ -1409,8 +1483,10 @@ export type PlaythroughUpdateWithoutCompanionsInput = {
   endDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   review?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  purchaseGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchasePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   purchaseDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  saleGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   salePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   includedInPlan?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1433,9 +1509,11 @@ export type PlaythroughUncheckedUpdateWithoutCompanionsInput = {
   endDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   review?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  purchaseGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchasePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   purchaseStoreId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  saleGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   salePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   saleStoreId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1455,9 +1533,11 @@ export type PlaythroughCreateManyLibraryEntryInput = {
   endDate?: string | null
   rating?: number | null
   review?: string | null
+  purchaseGifted?: boolean
   purchasePrice?: number | null
   purchaseStoreId?: string | null
   purchaseDate?: string | null
+  saleGifted?: boolean
   salePrice?: number | null
   saleStoreId?: string | null
   saleDate?: string | null
@@ -1476,8 +1556,10 @@ export type PlaythroughUpdateWithoutLibraryEntryInput = {
   endDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   review?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  purchaseGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchasePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   purchaseDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  saleGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   salePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   includedInPlan?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1499,9 +1581,11 @@ export type PlaythroughUncheckedUpdateWithoutLibraryEntryInput = {
   endDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   review?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  purchaseGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchasePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   purchaseStoreId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  saleGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   salePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   saleStoreId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1522,9 +1606,11 @@ export type PlaythroughUncheckedUpdateManyWithoutLibraryEntryInput = {
   endDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   review?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  purchaseGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchasePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   purchaseStoreId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  saleGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   salePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   saleStoreId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1544,8 +1630,10 @@ export type PlaythroughCreateManyPurchaseStoreInput = {
   endDate?: string | null
   rating?: number | null
   review?: string | null
+  purchaseGifted?: boolean
   purchasePrice?: number | null
   purchaseDate?: string | null
+  saleGifted?: boolean
   salePrice?: number | null
   saleStoreId?: string | null
   saleDate?: string | null
@@ -1565,9 +1653,11 @@ export type PlaythroughCreateManySaleStoreInput = {
   endDate?: string | null
   rating?: number | null
   review?: string | null
+  purchaseGifted?: boolean
   purchasePrice?: number | null
   purchaseStoreId?: string | null
   purchaseDate?: string | null
+  saleGifted?: boolean
   salePrice?: number | null
   saleDate?: string | null
   includedInPlan?: boolean
@@ -1585,8 +1675,10 @@ export type PlaythroughUpdateWithoutPurchaseStoreInput = {
   endDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   review?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  purchaseGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchasePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   purchaseDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  saleGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   salePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   includedInPlan?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1609,8 +1701,10 @@ export type PlaythroughUncheckedUpdateWithoutPurchaseStoreInput = {
   endDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   review?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  purchaseGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchasePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   purchaseDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  saleGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   salePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   saleStoreId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1632,8 +1726,10 @@ export type PlaythroughUncheckedUpdateManyWithoutPurchaseStoreInput = {
   endDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   review?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  purchaseGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchasePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   purchaseDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  saleGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   salePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   saleStoreId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1652,8 +1748,10 @@ export type PlaythroughUpdateWithoutSaleStoreInput = {
   endDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   review?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  purchaseGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchasePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   purchaseDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  saleGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   salePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   includedInPlan?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1676,9 +1774,11 @@ export type PlaythroughUncheckedUpdateWithoutSaleStoreInput = {
   endDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   review?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  purchaseGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchasePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   purchaseStoreId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  saleGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   salePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   includedInPlan?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1699,9 +1799,11 @@ export type PlaythroughUncheckedUpdateManyWithoutSaleStoreInput = {
   endDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   review?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  purchaseGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchasePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   purchaseStoreId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  saleGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   salePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   includedInPlan?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1720,9 +1822,11 @@ export type PlaythroughCreateManyPlanInput = {
   endDate?: string | null
   rating?: number | null
   review?: string | null
+  purchaseGifted?: boolean
   purchasePrice?: number | null
   purchaseStoreId?: string | null
   purchaseDate?: string | null
+  saleGifted?: boolean
   salePrice?: number | null
   saleStoreId?: string | null
   saleDate?: string | null
@@ -1740,8 +1844,10 @@ export type PlaythroughUpdateWithoutPlanInput = {
   endDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   review?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  purchaseGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchasePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   purchaseDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  saleGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   salePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   includedInPlan?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1764,9 +1870,11 @@ export type PlaythroughUncheckedUpdateWithoutPlanInput = {
   endDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   review?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  purchaseGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchasePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   purchaseStoreId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  saleGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   salePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   saleStoreId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1787,9 +1895,11 @@ export type PlaythroughUncheckedUpdateManyWithoutPlanInput = {
   endDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   rating?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   review?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  purchaseGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchasePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   purchaseStoreId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  saleGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   salePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   saleStoreId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -1848,9 +1958,11 @@ export type PlaythroughSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   endDate?: boolean
   rating?: boolean
   review?: boolean
+  purchaseGifted?: boolean
   purchasePrice?: boolean
   purchaseStoreId?: boolean
   purchaseDate?: boolean
+  saleGifted?: boolean
   salePrice?: boolean
   saleStoreId?: boolean
   saleDate?: boolean
@@ -1877,9 +1989,11 @@ export type PlaythroughSelectCreateManyAndReturn<ExtArgs extends runtime.Types.E
   endDate?: boolean
   rating?: boolean
   review?: boolean
+  purchaseGifted?: boolean
   purchasePrice?: boolean
   purchaseStoreId?: boolean
   purchaseDate?: boolean
+  saleGifted?: boolean
   salePrice?: boolean
   saleStoreId?: boolean
   saleDate?: boolean
@@ -1903,9 +2017,11 @@ export type PlaythroughSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.E
   endDate?: boolean
   rating?: boolean
   review?: boolean
+  purchaseGifted?: boolean
   purchasePrice?: boolean
   purchaseStoreId?: boolean
   purchaseDate?: boolean
+  saleGifted?: boolean
   salePrice?: boolean
   saleStoreId?: boolean
   saleDate?: boolean
@@ -1929,9 +2045,11 @@ export type PlaythroughSelectScalar = {
   endDate?: boolean
   rating?: boolean
   review?: boolean
+  purchaseGifted?: boolean
   purchasePrice?: boolean
   purchaseStoreId?: boolean
   purchaseDate?: boolean
+  saleGifted?: boolean
   salePrice?: boolean
   saleStoreId?: boolean
   saleDate?: boolean
@@ -1942,7 +2060,7 @@ export type PlaythroughSelectScalar = {
   updatedAt?: boolean
 }
 
-export type PlaythroughOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "libraryEntryId" | "status" | "platform" | "startDate" | "endDate" | "rating" | "review" | "purchasePrice" | "purchaseStoreId" | "purchaseDate" | "salePrice" | "saleStoreId" | "saleDate" | "includedInPlan" | "planId" | "otherAcquisition" | "createdAt" | "updatedAt", ExtArgs["result"]["playthrough"]>
+export type PlaythroughOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "libraryEntryId" | "status" | "platform" | "startDate" | "endDate" | "rating" | "review" | "purchaseGifted" | "purchasePrice" | "purchaseStoreId" | "purchaseDate" | "saleGifted" | "salePrice" | "saleStoreId" | "saleDate" | "includedInPlan" | "planId" | "otherAcquisition" | "createdAt" | "updatedAt", ExtArgs["result"]["playthrough"]>
 export type PlaythroughInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   libraryEntry?: boolean | Prisma.LibraryEntryDefaultArgs<ExtArgs>
   purchaseStore?: boolean | Prisma.Playthrough$purchaseStoreArgs<ExtArgs>
@@ -1984,9 +2102,11 @@ export type $PlaythroughPayload<ExtArgs extends runtime.Types.Extensions.Interna
     endDate: string | null
     rating: number | null
     review: string | null
+    purchaseGifted: boolean
     purchasePrice: number | null
     purchaseStoreId: string | null
     purchaseDate: string | null
+    saleGifted: boolean
     salePrice: number | null
     saleStoreId: string | null
     saleDate: string | null
@@ -2432,9 +2552,11 @@ export interface PlaythroughFieldRefs {
   readonly endDate: Prisma.FieldRef<"Playthrough", 'String'>
   readonly rating: Prisma.FieldRef<"Playthrough", 'Int'>
   readonly review: Prisma.FieldRef<"Playthrough", 'String'>
+  readonly purchaseGifted: Prisma.FieldRef<"Playthrough", 'Boolean'>
   readonly purchasePrice: Prisma.FieldRef<"Playthrough", 'Float'>
   readonly purchaseStoreId: Prisma.FieldRef<"Playthrough", 'String'>
   readonly purchaseDate: Prisma.FieldRef<"Playthrough", 'String'>
+  readonly saleGifted: Prisma.FieldRef<"Playthrough", 'Boolean'>
   readonly salePrice: Prisma.FieldRef<"Playthrough", 'Float'>
   readonly saleStoreId: Prisma.FieldRef<"Playthrough", 'String'>
   readonly saleDate: Prisma.FieldRef<"Playthrough", 'String'>

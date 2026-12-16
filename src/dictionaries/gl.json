@@ -518,5 +518,14 @@
   "other_acquisition_label": "Tipo de adquisición",
   "other_acquisition_hint": "Marcarase como obtido sen contabilizar prezo de compra.",
   "other_acquisition_free": "Xogo gratuíto",
-  "other_acquisition_already_owned": "Xa en propiedade"
+  "other_acquisition_already_owned": "Xa en propiedade",
+  "gift_label": "Agasallo",
+  "purchase_gift_date_placeholder": "Data na que cho agasallaron (dd-mm-yyyy)",
+  "sale_gift_date_placeholder": "Data na que o agasallaches (dd-mm-yyyy)",
+  "view_label": "Vista",
+  "settings_default_library_view": "Vista predeterminada da biblioteca",
+  "settings_default_library_view_desc": "Escolle os filtros, agrupación, orde e deseño cos que se abrirá a túa biblioteca.",
+  "settings_default_library_view_saved": "Vista predeterminada gardada",
+  "settings_default_library_view_error": "Erro ao gardar a vista predeterminada.",
+  "settings_default_library_view_reset": "Restablecer"
 }

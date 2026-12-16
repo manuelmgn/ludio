@@ -33,9 +33,11 @@ export interface AddGameData {
   rating?: number
   publicReview?: string
   // Pricing
+  purchaseGifted?: boolean
   purchasePrice?: number
   purchaseStoreId?: string
   purchaseDate?: string
+  saleGifted?: boolean
   salePrice?: number
   saleStoreId?: string
   saleDate?: string
@@ -137,8 +139,10 @@ export async function addGameToLibrary(gameId: string, data: AddGameData): Promi
     const includedInPlan = Boolean(data.includedInPlan)
     const otherAcquisition = includedInPlan ? null : normalizeOtherAcquisition(data.otherAcquisition)
     const isNonPurchase = includedInPlan || otherAcquisition !== null
-    const purchaseStoreId = isNonPurchase ? null : toNullableString(data.purchaseStoreId)
-    const saleStoreId = isNonPurchase ? null : toNullableString(data.saleStoreId)
+    const purchaseGifted = !isNonPurchase && Boolean(data.purchaseGifted)
+    const saleGifted = !isNonPurchase && Boolean(data.saleGifted)
+    const purchaseStoreId = isNonPurchase || purchaseGifted ? null : toNullableString(data.purchaseStoreId)
+    const saleStoreId = isNonPurchase || saleGifted ? null : toNullableString(data.saleStoreId)
     const planId = includedInPlan ? toNullableString(data.planId) : null
 
     const ownershipOk = await validateStoreAndPlanOwnership(
@@ -195,10 +199,12 @@ export async function addGameToLibrary(gameId: string, data: AddGameData): Promi
           endDate: normalizePartialDateString(data.endDate),
           rating: normalizedRating,
           review: normalizedReview,
-          purchasePrice: isNonPurchase ? null : normalizePrice(data.purchasePrice),
+          purchaseGifted,
+          purchasePrice: isNonPurchase || purchaseGifted ? null : normalizePrice(data.purchasePrice),
           purchaseStoreId,
           purchaseDate: isNonPurchase ? null : normalizePartialDateString(data.purchaseDate),
-          salePrice: isNonPurchase ? null : normalizePrice(data.salePrice),
+          saleGifted,
+          salePrice: isNonPurchase || saleGifted ? null : normalizePrice(data.salePrice),
           saleStoreId,
           saleDate: isNonPurchase ? null : normalizePartialDateString(data.saleDate),
           includedInPlan,
@@ -328,9 +334,11 @@ export interface UpdatePlaythroughData {
   endDate?: string | null
   rating?: number | null
   review?: string | null
+  purchaseGifted?: boolean
   purchasePrice?: number | null
   purchaseStoreId?: string | null
   purchaseDate?: string | null
+  saleGifted?: boolean
   salePrice?: number | null
   saleStoreId?: string | null
   saleDate?: string | null
@@ -365,7 +373,9 @@ export async function updatePlaythrough(
         id: true,
         includedInPlan: true,
         otherAcquisition: true,
+        purchaseGifted: true,
         purchaseStoreId: true,
+        saleGifted: true,
         saleStoreId: true,
         planId: true,
         platform: true,
@@ -397,17 +407,29 @@ export async function updatePlaythrough(
         ? normalizeOtherAcquisition(data.otherAcquisition)
         : playthrough.otherAcquisition
     const isNonPurchase = nextIncludedInPlan || nextOtherAcquisition !== null
+    const nextPurchaseGifted = isNonPurchase
+      ? false
+      : data.purchaseGifted !== undefined
+        ? Boolean(data.purchaseGifted)
+        : playthrough.purchaseGifted
+    const nextSaleGifted = isNonPurchase
+      ? false
+      : data.saleGifted !== undefined
+        ? Boolean(data.saleGifted)
+        : playthrough.saleGifted
 
-    const nextPurchaseStoreId = isNonPurchase
-      ? null
-      : data.purchaseStoreId !== undefined
-        ? toNullableString(data.purchaseStoreId)
-        : playthrough.purchaseStoreId
-    const nextSaleStoreId = isNonPurchase
-      ? null
-      : data.saleStoreId !== undefined
-        ? toNullableString(data.saleStoreId)
-        : playthrough.saleStoreId
+    const nextPurchaseStoreId =
+      isNonPurchase || nextPurchaseGifted
+        ? null
+        : data.purchaseStoreId !== undefined
+          ? toNullableString(data.purchaseStoreId)
+          : playthrough.purchaseStoreId
+    const nextSaleStoreId =
+      isNonPurchase || nextSaleGifted
+        ? null
+        : data.saleStoreId !== undefined
+          ? toNullableString(data.saleStoreId)
+          : playthrough.saleStoreId
     const nextPlanId = nextIncludedInPlan
       ? data.planId !== undefined
         ? toNullableString(data.planId)
@@ -449,22 +471,26 @@ export async function updatePlaythrough(
         includedInPlan: nextIncludedInPlan,
         planId: nextPlanId,
         otherAcquisition: nextOtherAcquisition,
-        purchasePrice: isNonPurchase
-          ? null
-          : data.purchasePrice !== undefined
-            ? normalizePrice(data.purchasePrice)
-            : playthrough.purchasePrice,
+        purchaseGifted: nextPurchaseGifted,
+        purchasePrice:
+          isNonPurchase || nextPurchaseGifted
+            ? null
+            : data.purchasePrice !== undefined
+              ? normalizePrice(data.purchasePrice)
+              : playthrough.purchasePrice,
         purchaseStoreId: nextPurchaseStoreId,
         purchaseDate: isNonPurchase
           ? null
           : data.purchaseDate !== undefined
             ? normalizePartialDateString(data.purchaseDate)
             : playthrough.purchaseDate,
-        salePrice: isNonPurchase
-          ? null
-          : data.salePrice !== undefined
-            ? normalizePrice(data.salePrice)
-            : playthrough.salePrice,
+        saleGifted: nextSaleGifted,
+        salePrice:
+          isNonPurchase || nextSaleGifted
+            ? null
+            : data.salePrice !== undefined
+              ? normalizePrice(data.salePrice)
+              : playthrough.salePrice,
         saleStoreId: nextSaleStoreId,
         saleDate: isNonPurchase
           ? null

@@ -45,7 +45,9 @@ function mockOwnedPlaythrough() {
     id: "pt-1",
     includedInPlan: false,
     otherAcquisition: null,
+    purchaseGifted: false,
     purchaseStoreId: null,
+    saleGifted: false,
     saleStoreId: null,
     planId: null,
     platform: "PC",
@@ -267,6 +269,33 @@ describe("updatePlaythrough", () => {
     })
     expect(res.success).toBe(false)
     expect(prismaMock.playthrough.update).not.toHaveBeenCalled()
+  })
+
+  it("saves purchaseGifted and saleGifted while clearing their price/store and keeping dates", async () => {
+    mockOwnedPlaythrough()
+    const res = await updatePlaythrough("pt-1", "game-1", {
+      status: "COMPLETED",
+      platform: "PS5",
+      includedInPlan: false,
+      purchaseGifted: true,
+      purchasePrice: 60,
+      purchaseStoreId: "store-1",
+      purchaseDate: "2026-01-10",
+      saleGifted: true,
+      salePrice: 30,
+      saleStoreId: "store-2",
+      saleDate: "2026-05-20",
+    })
+    expect(res.success).toBe(true)
+    const updateData = prismaMock.playthrough.update.mock.calls[0][0].data
+    expect(updateData.purchaseGifted).toBe(true)
+    expect(updateData.purchasePrice).toBeNull()
+    expect(updateData.purchaseStoreId).toBeNull()
+    expect(updateData.purchaseDate).toBe("2026-01-10")
+    expect(updateData.saleGifted).toBe(true)
+    expect(updateData.salePrice).toBeNull()
+    expect(updateData.saleStoreId).toBeNull()
+    expect(updateData.saleDate).toBe("2026-05-20")
   })
 })
 

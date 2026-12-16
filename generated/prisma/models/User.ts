@@ -62,6 +62,7 @@ export type UserCountAggregateOutputType = {
   bio: number
   theme: number
   language: number
+  defaultLibraryView: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -106,6 +107,7 @@ export type UserCountAggregateInputType = {
   bio?: true
   theme?: true
   language?: true
+  defaultLibraryView?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -193,6 +195,7 @@ export type UserGroupByOutputType = {
   bio: string | null
   theme: $Enums.Theme
   language: $Enums.Language
+  defaultLibraryView: runtime.JsonValue | null
   createdAt: Date
   updatedAt: Date
   _count: UserCountAggregateOutputType | null
@@ -228,6 +231,7 @@ export type UserWhereInput = {
   bio?: Prisma.StringNullableFilter<"User"> | string | null
   theme?: Prisma.EnumThemeFilter<"User"> | $Enums.Theme
   language?: Prisma.EnumLanguageFilter<"User"> | $Enums.Language
+  defaultLibraryView?: Prisma.JsonNullableFilter<"User">
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"User"> | Date | string
   followers?: Prisma.FollowListRelationFilter
@@ -251,6 +255,7 @@ export type UserOrderByWithRelationInput = {
   bio?: Prisma.SortOrderInput | Prisma.SortOrder
   theme?: Prisma.SortOrder
   language?: Prisma.SortOrder
+  defaultLibraryView?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   followers?: Prisma.FollowOrderByRelationAggregateInput
@@ -277,6 +282,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   bio?: Prisma.StringNullableFilter<"User"> | string | null
   theme?: Prisma.EnumThemeFilter<"User"> | $Enums.Theme
   language?: Prisma.EnumLanguageFilter<"User"> | $Enums.Language
+  defaultLibraryView?: Prisma.JsonNullableFilter<"User">
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"User"> | Date | string
   followers?: Prisma.FollowListRelationFilter
@@ -300,6 +306,7 @@ export type UserOrderByWithAggregationInput = {
   bio?: Prisma.SortOrderInput | Prisma.SortOrder
   theme?: Prisma.SortOrder
   language?: Prisma.SortOrder
+  defaultLibraryView?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.UserCountOrderByAggregateInput
@@ -320,6 +327,7 @@ export type UserScalarWhereWithAggregatesInput = {
   bio?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
   theme?: Prisma.EnumThemeWithAggregatesFilter<"User"> | $Enums.Theme
   language?: Prisma.EnumLanguageWithAggregatesFilter<"User"> | $Enums.Language
+  defaultLibraryView?: Prisma.JsonNullableWithAggregatesFilter<"User">
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"User"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"User"> | Date | string
 }
@@ -334,6 +342,7 @@ export type UserCreateInput = {
   bio?: string | null
   theme?: $Enums.Theme
   language?: $Enums.Language
+  defaultLibraryView?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   followers?: Prisma.FollowCreateNestedManyWithoutFollowingInput
@@ -357,6 +366,7 @@ export type UserUncheckedCreateInput = {
   bio?: string | null
   theme?: $Enums.Theme
   language?: $Enums.Language
+  defaultLibraryView?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   followers?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowingInput
@@ -380,6 +390,7 @@ export type UserUpdateInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
   language?: Prisma.EnumLanguageFieldUpdateOperationsInput | $Enums.Language
+  defaultLibraryView?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   followers?: Prisma.FollowUpdateManyWithoutFollowingNestedInput
@@ -403,6 +414,7 @@ export type UserUncheckedUpdateInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
   language?: Prisma.EnumLanguageFieldUpdateOperationsInput | $Enums.Language
+  defaultLibraryView?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   followers?: Prisma.FollowUncheckedUpdateManyWithoutFollowingNestedInput
@@ -426,6 +438,7 @@ export type UserCreateManyInput = {
   bio?: string | null
   theme?: $Enums.Theme
   language?: $Enums.Language
+  defaultLibraryView?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -440,6 +453,7 @@ export type UserUpdateManyMutationInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
   language?: Prisma.EnumLanguageFieldUpdateOperationsInput | $Enums.Language
+  defaultLibraryView?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -454,6 +468,7 @@ export type UserUncheckedUpdateManyInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
   language?: Prisma.EnumLanguageFieldUpdateOperationsInput | $Enums.Language
+  defaultLibraryView?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -468,6 +483,7 @@ export type UserCountOrderByAggregateInput = {
   bio?: Prisma.SortOrder
   theme?: Prisma.SortOrder
   language?: Prisma.SortOrder
+  defaultLibraryView?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -670,6 +686,7 @@ export type UserCreateWithoutFollowingInput = {
   bio?: string | null
   theme?: $Enums.Theme
   language?: $Enums.Language
+  defaultLibraryView?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   followers?: Prisma.FollowCreateNestedManyWithoutFollowingInput
@@ -692,6 +709,7 @@ export type UserUncheckedCreateWithoutFollowingInput = {
   bio?: string | null
   theme?: $Enums.Theme
   language?: $Enums.Language
+  defaultLibraryView?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   followers?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowingInput
@@ -719,6 +737,7 @@ export type UserCreateWithoutFollowersInput = {
   bio?: string | null
   theme?: $Enums.Theme
   language?: $Enums.Language
+  defaultLibraryView?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   following?: Prisma.FollowCreateNestedManyWithoutFollowerInput
@@ -741,6 +760,7 @@ export type UserUncheckedCreateWithoutFollowersInput = {
   bio?: string | null
   theme?: $Enums.Theme
   language?: $Enums.Language
+  defaultLibraryView?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   following?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowerInput
@@ -779,6 +799,7 @@ export type UserUpdateWithoutFollowingInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
   language?: Prisma.EnumLanguageFieldUpdateOperationsInput | $Enums.Language
+  defaultLibraryView?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   followers?: Prisma.FollowUpdateManyWithoutFollowingNestedInput
@@ -801,6 +822,7 @@ export type UserUncheckedUpdateWithoutFollowingInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
   language?: Prisma.EnumLanguageFieldUpdateOperationsInput | $Enums.Language
+  defaultLibraryView?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   followers?: Prisma.FollowUncheckedUpdateManyWithoutFollowingNestedInput
@@ -834,6 +856,7 @@ export type UserUpdateWithoutFollowersInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
   language?: Prisma.EnumLanguageFieldUpdateOperationsInput | $Enums.Language
+  defaultLibraryView?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   following?: Prisma.FollowUpdateManyWithoutFollowerNestedInput
@@ -856,6 +879,7 @@ export type UserUncheckedUpdateWithoutFollowersInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
   language?: Prisma.EnumLanguageFieldUpdateOperationsInput | $Enums.Language
+  defaultLibraryView?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   following?: Prisma.FollowUncheckedUpdateManyWithoutFollowerNestedInput
@@ -878,6 +902,7 @@ export type UserCreateWithoutLibraryEntriesInput = {
   bio?: string | null
   theme?: $Enums.Theme
   language?: $Enums.Language
+  defaultLibraryView?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   followers?: Prisma.FollowCreateNestedManyWithoutFollowingInput
@@ -900,6 +925,7 @@ export type UserUncheckedCreateWithoutLibraryEntriesInput = {
   bio?: string | null
   theme?: $Enums.Theme
   language?: $Enums.Language
+  defaultLibraryView?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   followers?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowingInput
@@ -938,6 +964,7 @@ export type UserUpdateWithoutLibraryEntriesInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
   language?: Prisma.EnumLanguageFieldUpdateOperationsInput | $Enums.Language
+  defaultLibraryView?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   followers?: Prisma.FollowUpdateManyWithoutFollowingNestedInput
@@ -960,6 +987,7 @@ export type UserUncheckedUpdateWithoutLibraryEntriesInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
   language?: Prisma.EnumLanguageFieldUpdateOperationsInput | $Enums.Language
+  defaultLibraryView?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   followers?: Prisma.FollowUncheckedUpdateManyWithoutFollowingNestedInput
@@ -982,6 +1010,7 @@ export type UserCreateWithoutListsInput = {
   bio?: string | null
   theme?: $Enums.Theme
   language?: $Enums.Language
+  defaultLibraryView?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   followers?: Prisma.FollowCreateNestedManyWithoutFollowingInput
@@ -1004,6 +1033,7 @@ export type UserUncheckedCreateWithoutListsInput = {
   bio?: string | null
   theme?: $Enums.Theme
   language?: $Enums.Language
+  defaultLibraryView?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   followers?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowingInput
@@ -1042,6 +1072,7 @@ export type UserUpdateWithoutListsInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
   language?: Prisma.EnumLanguageFieldUpdateOperationsInput | $Enums.Language
+  defaultLibraryView?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   followers?: Prisma.FollowUpdateManyWithoutFollowingNestedInput
@@ -1064,6 +1095,7 @@ export type UserUncheckedUpdateWithoutListsInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
   language?: Prisma.EnumLanguageFieldUpdateOperationsInput | $Enums.Language
+  defaultLibraryView?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   followers?: Prisma.FollowUncheckedUpdateManyWithoutFollowingNestedInput
@@ -1086,6 +1118,7 @@ export type UserCreateWithoutCustomPlatformsInput = {
   bio?: string | null
   theme?: $Enums.Theme
   language?: $Enums.Language
+  defaultLibraryView?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   followers?: Prisma.FollowCreateNestedManyWithoutFollowingInput
@@ -1108,6 +1141,7 @@ export type UserUncheckedCreateWithoutCustomPlatformsInput = {
   bio?: string | null
   theme?: $Enums.Theme
   language?: $Enums.Language
+  defaultLibraryView?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   followers?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowingInput
@@ -1146,6 +1180,7 @@ export type UserUpdateWithoutCustomPlatformsInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
   language?: Prisma.EnumLanguageFieldUpdateOperationsInput | $Enums.Language
+  defaultLibraryView?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   followers?: Prisma.FollowUpdateManyWithoutFollowingNestedInput
@@ -1168,6 +1203,7 @@ export type UserUncheckedUpdateWithoutCustomPlatformsInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
   language?: Prisma.EnumLanguageFieldUpdateOperationsInput | $Enums.Language
+  defaultLibraryView?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   followers?: Prisma.FollowUncheckedUpdateManyWithoutFollowingNestedInput
@@ -1190,6 +1226,7 @@ export type UserCreateWithoutStoresInput = {
   bio?: string | null
   theme?: $Enums.Theme
   language?: $Enums.Language
+  defaultLibraryView?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   followers?: Prisma.FollowCreateNestedManyWithoutFollowingInput
@@ -1212,6 +1249,7 @@ export type UserUncheckedCreateWithoutStoresInput = {
   bio?: string | null
   theme?: $Enums.Theme
   language?: $Enums.Language
+  defaultLibraryView?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   followers?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowingInput
@@ -1250,6 +1288,7 @@ export type UserUpdateWithoutStoresInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
   language?: Prisma.EnumLanguageFieldUpdateOperationsInput | $Enums.Language
+  defaultLibraryView?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   followers?: Prisma.FollowUpdateManyWithoutFollowingNestedInput
@@ -1272,6 +1311,7 @@ export type UserUncheckedUpdateWithoutStoresInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
   language?: Prisma.EnumLanguageFieldUpdateOperationsInput | $Enums.Language
+  defaultLibraryView?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   followers?: Prisma.FollowUncheckedUpdateManyWithoutFollowingNestedInput
@@ -1294,6 +1334,7 @@ export type UserCreateWithoutPlansInput = {
   bio?: string | null
   theme?: $Enums.Theme
   language?: $Enums.Language
+  defaultLibraryView?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   followers?: Prisma.FollowCreateNestedManyWithoutFollowingInput
@@ -1316,6 +1357,7 @@ export type UserUncheckedCreateWithoutPlansInput = {
   bio?: string | null
   theme?: $Enums.Theme
   language?: $Enums.Language
+  defaultLibraryView?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   followers?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowingInput
@@ -1354,6 +1396,7 @@ export type UserUpdateWithoutPlansInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
   language?: Prisma.EnumLanguageFieldUpdateOperationsInput | $Enums.Language
+  defaultLibraryView?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   followers?: Prisma.FollowUpdateManyWithoutFollowingNestedInput
@@ -1376,6 +1419,7 @@ export type UserUncheckedUpdateWithoutPlansInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
   language?: Prisma.EnumLanguageFieldUpdateOperationsInput | $Enums.Language
+  defaultLibraryView?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   followers?: Prisma.FollowUncheckedUpdateManyWithoutFollowingNestedInput
@@ -1398,6 +1442,7 @@ export type UserCreateWithoutPushSubscriptionsInput = {
   bio?: string | null
   theme?: $Enums.Theme
   language?: $Enums.Language
+  defaultLibraryView?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   followers?: Prisma.FollowCreateNestedManyWithoutFollowingInput
@@ -1420,6 +1465,7 @@ export type UserUncheckedCreateWithoutPushSubscriptionsInput = {
   bio?: string | null
   theme?: $Enums.Theme
   language?: $Enums.Language
+  defaultLibraryView?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   followers?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowingInput
@@ -1458,6 +1504,7 @@ export type UserUpdateWithoutPushSubscriptionsInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
   language?: Prisma.EnumLanguageFieldUpdateOperationsInput | $Enums.Language
+  defaultLibraryView?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   followers?: Prisma.FollowUpdateManyWithoutFollowingNestedInput
@@ -1480,6 +1527,7 @@ export type UserUncheckedUpdateWithoutPushSubscriptionsInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
   language?: Prisma.EnumLanguageFieldUpdateOperationsInput | $Enums.Language
+  defaultLibraryView?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   followers?: Prisma.FollowUncheckedUpdateManyWithoutFollowingNestedInput
@@ -1502,6 +1550,7 @@ export type UserCreateWithoutCompanionsInput = {
   bio?: string | null
   theme?: $Enums.Theme
   language?: $Enums.Language
+  defaultLibraryView?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   followers?: Prisma.FollowCreateNestedManyWithoutFollowingInput
@@ -1524,6 +1573,7 @@ export type UserUncheckedCreateWithoutCompanionsInput = {
   bio?: string | null
   theme?: $Enums.Theme
   language?: $Enums.Language
+  defaultLibraryView?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   followers?: Prisma.FollowUncheckedCreateNestedManyWithoutFollowingInput
@@ -1562,6 +1612,7 @@ export type UserUpdateWithoutCompanionsInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
   language?: Prisma.EnumLanguageFieldUpdateOperationsInput | $Enums.Language
+  defaultLibraryView?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   followers?: Prisma.FollowUpdateManyWithoutFollowingNestedInput
@@ -1584,6 +1635,7 @@ export type UserUncheckedUpdateWithoutCompanionsInput = {
   bio?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   theme?: Prisma.EnumThemeFieldUpdateOperationsInput | $Enums.Theme
   language?: Prisma.EnumLanguageFieldUpdateOperationsInput | $Enums.Language
+  defaultLibraryView?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   followers?: Prisma.FollowUncheckedUpdateManyWithoutFollowingNestedInput
@@ -1709,6 +1761,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   bio?: boolean
   theme?: boolean
   language?: boolean
+  defaultLibraryView?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   followers?: boolean | Prisma.User$followersArgs<ExtArgs>
@@ -1733,6 +1786,7 @@ export type UserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   bio?: boolean
   theme?: boolean
   language?: boolean
+  defaultLibraryView?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["user"]>
@@ -1747,6 +1801,7 @@ export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   bio?: boolean
   theme?: boolean
   language?: boolean
+  defaultLibraryView?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["user"]>
@@ -1761,11 +1816,12 @@ export type UserSelectScalar = {
   bio?: boolean
   theme?: boolean
   language?: boolean
+  defaultLibraryView?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "email" | "passwordHash" | "username" | "displayName" | "avatarUrl" | "bio" | "theme" | "language" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
+export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "email" | "passwordHash" | "username" | "displayName" | "avatarUrl" | "bio" | "theme" | "language" | "defaultLibraryView" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   followers?: boolean | Prisma.User$followersArgs<ExtArgs>
   following?: boolean | Prisma.User$followingArgs<ExtArgs>
@@ -1804,6 +1860,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     bio: string | null
     theme: $Enums.Theme
     language: $Enums.Language
+    defaultLibraryView: runtime.JsonValue | null
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["user"]>
@@ -2247,6 +2304,7 @@ export interface UserFieldRefs {
   readonly bio: Prisma.FieldRef<"User", 'String'>
   readonly theme: Prisma.FieldRef<"User", 'Theme'>
   readonly language: Prisma.FieldRef<"User", 'Language'>
+  readonly defaultLibraryView: Prisma.FieldRef<"User", 'Json'>
   readonly createdAt: Prisma.FieldRef<"User", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"User", 'DateTime'>
 }

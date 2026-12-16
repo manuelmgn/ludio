@@ -518,5 +518,14 @@
   "other_acquisition_label": "Tipo de aquisição",
   "other_acquisition_hint": "Será marcado como obtido sem contabilizar preço de compra.",
   "other_acquisition_free": "Jogo gratuito",
-  "other_acquisition_already_owned": "Já em propriedade"
+  "other_acquisition_already_owned": "Já em propriedade",
+  "gift_label": "Presente",
+  "purchase_gift_date_placeholder": "Data em que recebeste (dd-mm-yyyy)",
+  "sale_gift_date_placeholder": "Data em que ofereceste (dd-mm-yyyy)",
+  "view_label": "Vista",
+  "settings_default_library_view": "Vista predefinida da biblioteca",
+  "settings_default_library_view_desc": "Escolhe os filtros, agrupamento, ordenação e disposição com que a tua biblioteca será aberta.",
+  "settings_default_library_view_saved": "Vista predefinida guardada",
+  "settings_default_library_view_error": "Erro ao guardar a vista predefinida.",
+  "settings_default_library_view_reset": "Repor"
 }

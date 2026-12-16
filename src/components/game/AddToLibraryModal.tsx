@@ -107,9 +107,11 @@ export function AddToLibraryModal({
     const planId = (formData.get("planId") as string)?.trim()
     const otherAcquisition = (formData.get("otherAcquisition") as OtherAcquisitionType | null) || "DOWNLOADED"
 
+    const purchaseGifted = !isNonPurchase && formData.get("purchaseGifted") === "true"
     const purchasePriceStr = (formData.get("purchasePrice") as string)?.trim() ?? ""
     const purchaseStoreId = (formData.get("purchaseStoreId") as string)?.trim()
     const purchaseDate = (formData.get("purchaseDate") as string)?.trim()
+    const saleGifted = !isNonPurchase && formData.get("saleGifted") === "true"
     const salePriceStr = (formData.get("salePrice") as string)?.trim() ?? ""
     const saleStoreId = (formData.get("saleStoreId") as string)?.trim()
     const saleDate = (formData.get("saleDate") as string)?.trim()
@@ -124,9 +126,9 @@ export function AddToLibraryModal({
     }
 
     const parsedPurchase =
-      isNonPurchase ? { valid: true as const, value: null } : parseOptionalPrice(purchasePriceStr)
+      isNonPurchase || purchaseGifted ? { valid: true as const, value: null } : parseOptionalPrice(purchasePriceStr)
     const parsedSale =
-      isNonPurchase ? { valid: true as const, value: null } : parseOptionalPrice(salePriceStr)
+      isNonPurchase || saleGifted ? { valid: true as const, value: null } : parseOptionalPrice(salePriceStr)
 
     if (!parsedPurchase.valid || !parsedSale.valid) {
       setError(t("playthrough_price_invalid"))
@@ -142,11 +144,13 @@ export function AddToLibraryModal({
           endDate: endDate || undefined,
           rating: !isWishlist && selectedRating > 0 ? selectedRating : undefined,
           publicReview: publicReview || undefined,
+          purchaseGifted,
           purchasePrice: parsedPurchase.value ?? undefined,
-          purchaseStoreId: !isNonPurchase ? purchaseStoreId || undefined : undefined,
+          purchaseStoreId: !isNonPurchase && !purchaseGifted ? purchaseStoreId || undefined : undefined,
           purchaseDate: !isNonPurchase ? purchaseDate || undefined : undefined,
+          saleGifted,
           salePrice: parsedSale.value ?? undefined,
-          saleStoreId: !isNonPurchase ? saleStoreId || undefined : undefined,
+          saleStoreId: !isNonPurchase && !saleGifted ? saleStoreId || undefined : undefined,
           saleDate: !isNonPurchase ? saleDate || undefined : undefined,
           includedInPlan: isPlan,
           planId: isPlan ? planId || undefined : undefined,

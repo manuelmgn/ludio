@@ -67,9 +67,11 @@ export interface FullPlaythroughData {
   companions: string[]
   rating: number | null
   review: string | null
+  purchaseGifted: boolean
   purchasePrice: number | null
   purchaseStoreId: string | null
   purchaseDate: string | null
+  saleGifted: boolean
   salePrice: number | null
   saleStoreId: string | null
   saleDate: string | null
@@ -118,9 +120,11 @@ function createInitialDraft(playthrough: FullPlaythroughData): DetailsDraft {
         : "price",
     planId: playthrough.planId ?? "",
     otherAcquisition: playthrough.otherAcquisition ?? "",
+    purchaseGifted: playthrough.purchaseGifted,
     purchasePrice: playthrough.purchasePrice != null ? String(playthrough.purchasePrice) : "",
     purchaseStoreId: playthrough.purchaseStoreId ?? "",
     purchaseDate: playthrough.purchaseDate ?? "",
+    saleGifted: playthrough.saleGifted,
     salePrice: playthrough.salePrice != null ? String(playthrough.salePrice) : "",
     saleStoreId: playthrough.saleStoreId ?? "",
     saleDate: playthrough.saleDate ?? "",
@@ -189,12 +193,14 @@ export function PlaythroughModal({
       const isPlan = target.acquisitionMode === "plan"
       const isOther = target.acquisitionMode === "other"
       const isNonPurchase = isPlan || isOther
-      const parsedPurchase = isNonPurchase
-        ? { valid: true as const, value: null }
-        : parseOptionalPrice(target.purchasePrice)
-      const parsedSale = isNonPurchase
-        ? { valid: true as const, value: null }
-        : parseOptionalPrice(target.salePrice)
+      const parsedPurchase =
+        isNonPurchase || target.purchaseGifted
+          ? { valid: true as const, value: null }
+          : parseOptionalPrice(target.purchasePrice)
+      const parsedSale =
+        isNonPurchase || target.saleGifted
+          ? { valid: true as const, value: null }
+          : parseOptionalPrice(target.salePrice)
 
       if (!parsedPurchase.valid || !parsedSale.valid) {
         showToast({
@@ -223,11 +229,13 @@ export function PlaythroughModal({
           includedInPlan: isPlan,
           planId: isPlan ? target.planId || null : null,
           otherAcquisition: isOther ? (target.otherAcquisition || "DOWNLOADED") : null,
-          purchasePrice: isNonPurchase ? null : parsedPurchase.value,
-          purchaseStoreId: isNonPurchase ? null : target.purchaseStoreId || null,
+          purchaseGifted: !isNonPurchase && target.purchaseGifted,
+          purchasePrice: isNonPurchase || target.purchaseGifted ? null : parsedPurchase.value,
+          purchaseStoreId: isNonPurchase || target.purchaseGifted ? null : target.purchaseStoreId || null,
           purchaseDate: isNonPurchase ? null : target.purchaseDate || null,
-          salePrice: isNonPurchase ? null : parsedSale.value,
-          saleStoreId: isNonPurchase ? null : target.saleStoreId || null,
+          saleGifted: !isNonPurchase && target.saleGifted,
+          salePrice: isNonPurchase || target.saleGifted ? null : parsedSale.value,
+          saleStoreId: isNonPurchase || target.saleGifted ? null : target.saleStoreId || null,
           saleDate: isNonPurchase ? null : target.saleDate || null,
         })
 
@@ -313,6 +321,8 @@ export function PlaythroughModal({
       const immediate =
         field === "planId" ||
         field === "otherAcquisition" ||
+        field === "purchaseGifted" ||
+        field === "saleGifted" ||
         field === "purchaseStoreId" ||
         field === "saleStoreId"
       updateDraft({ [field]: value } as Partial<DetailsDraft>, { immediate })
@@ -680,9 +690,11 @@ export function PlaythroughModal({
           values={{
             planId: draft.planId,
             otherAcquisition: draft.otherAcquisition,
+            purchaseGifted: draft.purchaseGifted,
             purchasePrice: draft.purchasePrice,
             purchaseStoreId: draft.purchaseStoreId,
             purchaseDate: draft.purchaseDate,
+            saleGifted: draft.saleGifted,
             salePrice: draft.salePrice,
             saleStoreId: draft.saleStoreId,
             saleDate: draft.saleDate,

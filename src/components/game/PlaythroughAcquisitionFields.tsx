@@ -1,7 +1,7 @@
 "use client"
 
 import { useId, useState } from "react"
-import { Euro, Layers, Package, Plus } from "lucide-react"
+import { Euro, Gift, Layers, Package, Plus } from "lucide-react"
 import type { OtherAcquisitionType } from "@generated/prisma/enums"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { OTHER_ACQUISITION_OPTIONS, sortByNameAlphabetically } from "@/lib/game-utils"
@@ -19,9 +19,11 @@ export interface NamedOption {
 export interface PlaythroughAcquisitionDefaults {
   planId?: string | null
   otherAcquisition?: OtherAcquisitionType | null
+  purchaseGifted?: boolean
   purchasePrice?: number | null
   purchaseStoreId?: string | null
   purchaseDate?: string | null
+  saleGifted?: boolean
   salePrice?: number | null
   saleStoreId?: string | null
   saleDate?: string | null
@@ -30,9 +32,11 @@ export interface PlaythroughAcquisitionDefaults {
 export interface PlaythroughAcquisitionValues {
   planId: string
   otherAcquisition: OtherAcquisitionType | ""
+  purchaseGifted: boolean
   purchasePrice: string
   purchaseStoreId: string
   purchaseDate: string
+  saleGifted: boolean
   salePrice: string
   saleStoreId: string
   saleDate: string
@@ -87,13 +91,41 @@ export function PlaythroughAcquisitionFields({
   const isStacked = layout === "stacked"
   const isControlled = values !== undefined
 
+  const [uncontrolledPurchaseGifted, setUncontrolledPurchaseGifted] = useState(
+    Boolean(defaults?.purchaseGifted)
+  )
+  const [uncontrolledSaleGifted, setUncontrolledSaleGifted] = useState(
+    Boolean(defaults?.saleGifted)
+  )
+
+  const purchaseGifted = isControlled ? values.purchaseGifted : uncontrolledPurchaseGifted
+  const saleGifted = isControlled ? values.saleGifted : uncontrolledSaleGifted
+
+  const togglePurchaseGifted = () => {
+    const next = !purchaseGifted
+    if (isControlled) {
+      onChange?.("purchaseGifted", next)
+    } else {
+      setUncontrolledPurchaseGifted(next)
+    }
+  }
+
+  const toggleSaleGifted = () => {
+    const next = !saleGifted
+    if (isControlled) {
+      onChange?.("saleGifted", next)
+    } else {
+      setUncontrolledSaleGifted(next)
+    }
+  }
+
   const hasPurchaseInfo = isControlled
-    ? hasAnyValue([values.purchasePrice, values.purchaseStoreId, values.purchaseDate])
-    : hasAnyValue([defaults?.purchasePrice, defaults?.purchaseStoreId, defaults?.purchaseDate])
+    ? values.purchaseGifted || hasAnyValue([values.purchasePrice, values.purchaseStoreId, values.purchaseDate])
+    : purchaseGifted || hasAnyValue([defaults?.purchasePrice, defaults?.purchaseStoreId, defaults?.purchaseDate])
 
   const hasSaleInfo = isControlled
-    ? hasAnyValue([values.salePrice, values.saleStoreId, values.saleDate])
-    : hasAnyValue([defaults?.salePrice, defaults?.saleStoreId, defaults?.saleDate])
+    ? values.saleGifted || hasAnyValue([values.salePrice, values.saleStoreId, values.saleDate])
+    : saleGifted || hasAnyValue([defaults?.salePrice, defaults?.saleStoreId, defaults?.saleDate])
 
   const [showPurchase, setShowPurchase] = useState(hasPurchaseInfo)
   const [showSale, setShowSale] = useState(hasSaleInfo)
@@ -225,50 +257,32 @@ export function PlaythroughAcquisitionFields({
         <>
           {isPurchaseVisible ? (
             <div className="space-y-1.5">
-              <span className="text-[11px] font-mono uppercase tracking-wider text-amber-300">
-                {t("purchase_label")}
-              </span>
-              <div className={isStacked ? "flex flex-col gap-2" : "grid grid-cols-1 sm:grid-cols-3 gap-2"}>
-                <div className={isStacked ? "grid grid-cols-2 gap-2" : "contents"}>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    name="purchasePrice"
-                    placeholder={t("price_label")}
-                    aria-label={`${t("purchase_label")} ${t("price_label")}`}
-                    {...(isControlled
-                      ? {
-                          value: values.purchasePrice,
-                          onChange: (e) => onChange?.("purchasePrice", e.target.value),
-                          onBlur,
-                        }
-                      : { defaultValue: defaults?.purchasePrice ?? "" })}
-                    disabled={disabled}
-                    className={inputClassName}
-                  />
-                  <select
-                    name="purchaseStoreId"
-                    aria-label={`${t("purchase_label")} ${t("store_label")}`}
-                    {...(isControlled
-                      ? {
-                          value: values.purchaseStoreId,
-                          onChange: (e) => onChange?.("purchaseStoreId", e.target.value),
-                        }
-                      : { defaultValue: defaults?.purchaseStoreId || "" })}
-                    disabled={disabled}
-                    className={inputClassName}
-                  >
-                    <option value="">{t("select_store")}</option>
-                    {sortedStores.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+              {!isControlled && (
+                <input type="hidden" name="purchaseGifted" value={purchaseGifted ? "true" : "false"} />
+              )}
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-mono uppercase tracking-wider text-amber-300">
+                  {t("purchase_label")}
+                </span>
+                <button
+                  type="button"
+                  disabled={disabled}
+                  aria-pressed={purchaseGifted}
+                  onClick={togglePurchaseGifted}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11px] font-medium transition-colors cursor-pointer disabled:opacity-50 ${
+                    purchaseGifted
+                      ? "bg-amber-300/15 border-amber-300/60 text-amber-300"
+                      : "border-separator text-muted hover:text-foreground hover:border-separator-strong"
+                  }`}
+                >
+                  <Gift className="w-3 h-3 shrink-0" aria-hidden="true" />
+                  <span>{t("gift_label")}</span>
+                </button>
+              </div>
+              {purchaseGifted ? (
                 <DateInput
                   name="purchaseDate"
+                  placeholder={t("purchase_gift_date_placeholder")}
                   aria-label={`${t("purchase_label")} ${t("date_label")}`}
                   {...(isControlled
                     ? {
@@ -280,7 +294,61 @@ export function PlaythroughAcquisitionFields({
                   disabled={disabled}
                   className={inputClassName}
                 />
-              </div>
+              ) : (
+                <div className={isStacked ? "flex flex-col gap-2" : "grid grid-cols-1 sm:grid-cols-3 gap-2"}>
+                  <div className={isStacked ? "grid grid-cols-2 gap-2" : "contents"}>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      name="purchasePrice"
+                      placeholder={t("price_label")}
+                      aria-label={`${t("purchase_label")} ${t("price_label")}`}
+                      {...(isControlled
+                        ? {
+                            value: values.purchasePrice,
+                            onChange: (e) => onChange?.("purchasePrice", e.target.value),
+                            onBlur,
+                          }
+                        : { defaultValue: defaults?.purchasePrice ?? "" })}
+                      disabled={disabled}
+                      className={inputClassName}
+                    />
+                    <select
+                      name="purchaseStoreId"
+                      aria-label={`${t("purchase_label")} ${t("store_label")}`}
+                      {...(isControlled
+                        ? {
+                            value: values.purchaseStoreId,
+                            onChange: (e) => onChange?.("purchaseStoreId", e.target.value),
+                          }
+                        : { defaultValue: defaults?.purchaseStoreId || "" })}
+                      disabled={disabled}
+                      className={inputClassName}
+                    >
+                      <option value="">{t("select_store")}</option>
+                      {sortedStores.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <DateInput
+                    name="purchaseDate"
+                    aria-label={`${t("purchase_label")} ${t("date_label")}`}
+                    {...(isControlled
+                      ? {
+                          value: values.purchaseDate,
+                          onChange: (iso) => onChange?.("purchaseDate", iso),
+                          onBlur,
+                        }
+                      : { defaultValue: defaults?.purchaseDate || "" })}
+                    disabled={disabled}
+                    className={inputClassName}
+                  />
+                </div>
+              )}
             </div>
           ) : (
             purchaseButton
@@ -288,50 +356,32 @@ export function PlaythroughAcquisitionFields({
 
           {isSaleVisible ? (
             <div className="space-y-1.5 pt-2.5 border-t border-white/[0.06]">
-              <span className="text-[11px] font-mono uppercase tracking-wider text-emerald-300">
-                {t("sale_label")}
-              </span>
-              <div className={isStacked ? "flex flex-col gap-2" : "grid grid-cols-1 sm:grid-cols-3 gap-2"}>
-                <div className={isStacked ? "grid grid-cols-2 gap-2" : "contents"}>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    name="salePrice"
-                    placeholder={t("price_label")}
-                    aria-label={`${t("sale_label")} ${t("price_label")}`}
-                    {...(isControlled
-                      ? {
-                          value: values.salePrice,
-                          onChange: (e) => onChange?.("salePrice", e.target.value),
-                          onBlur,
-                        }
-                      : { defaultValue: defaults?.salePrice ?? "" })}
-                    disabled={disabled}
-                    className={inputClassName}
-                  />
-                  <select
-                    name="saleStoreId"
-                    aria-label={`${t("sale_label")} ${t("store_label")}`}
-                    {...(isControlled
-                      ? {
-                          value: values.saleStoreId,
-                          onChange: (e) => onChange?.("saleStoreId", e.target.value),
-                        }
-                      : { defaultValue: defaults?.saleStoreId || "" })}
-                    disabled={disabled}
-                    className={inputClassName}
-                  >
-                    <option value="">{t("select_store")}</option>
-                    {sortedStores.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+              {!isControlled && (
+                <input type="hidden" name="saleGifted" value={saleGifted ? "true" : "false"} />
+              )}
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-mono uppercase tracking-wider text-emerald-300">
+                  {t("sale_label")}
+                </span>
+                <button
+                  type="button"
+                  disabled={disabled}
+                  aria-pressed={saleGifted}
+                  onClick={toggleSaleGifted}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11px] font-medium transition-colors cursor-pointer disabled:opacity-50 ${
+                    saleGifted
+                      ? "bg-emerald-300/15 border-emerald-300/60 text-emerald-300"
+                      : "border-separator text-muted hover:text-foreground hover:border-separator-strong"
+                  }`}
+                >
+                  <Gift className="w-3 h-3 shrink-0" aria-hidden="true" />
+                  <span>{t("gift_label")}</span>
+                </button>
+              </div>
+              {saleGifted ? (
                 <DateInput
                   name="saleDate"
+                  placeholder={t("sale_gift_date_placeholder")}
                   aria-label={`${t("sale_label")} ${t("date_label")}`}
                   {...(isControlled
                     ? {
@@ -343,7 +393,61 @@ export function PlaythroughAcquisitionFields({
                   disabled={disabled}
                   className={inputClassName}
                 />
-              </div>
+              ) : (
+                <div className={isStacked ? "flex flex-col gap-2" : "grid grid-cols-1 sm:grid-cols-3 gap-2"}>
+                  <div className={isStacked ? "grid grid-cols-2 gap-2" : "contents"}>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      name="salePrice"
+                      placeholder={t("price_label")}
+                      aria-label={`${t("sale_label")} ${t("price_label")}`}
+                      {...(isControlled
+                        ? {
+                            value: values.salePrice,
+                            onChange: (e) => onChange?.("salePrice", e.target.value),
+                            onBlur,
+                          }
+                        : { defaultValue: defaults?.salePrice ?? "" })}
+                      disabled={disabled}
+                      className={inputClassName}
+                    />
+                    <select
+                      name="saleStoreId"
+                      aria-label={`${t("sale_label")} ${t("store_label")}`}
+                      {...(isControlled
+                        ? {
+                            value: values.saleStoreId,
+                            onChange: (e) => onChange?.("saleStoreId", e.target.value),
+                          }
+                        : { defaultValue: defaults?.saleStoreId || "" })}
+                      disabled={disabled}
+                      className={inputClassName}
+                    >
+                      <option value="">{t("select_store")}</option>
+                      {sortedStores.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <DateInput
+                    name="saleDate"
+                    aria-label={`${t("sale_label")} ${t("date_label")}`}
+                    {...(isControlled
+                      ? {
+                          value: values.saleDate,
+                          onChange: (iso) => onChange?.("saleDate", iso),
+                          onBlur,
+                        }
+                      : { defaultValue: defaults?.saleDate || "" })}
+                    disabled={disabled}
+                    className={inputClassName}
+                  />
+                </div>
+              )}
             </div>
           ) : (
             <div className="pt-2.5 border-t border-white/[0.06]">{saleButton}</div>

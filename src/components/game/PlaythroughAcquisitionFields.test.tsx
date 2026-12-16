@@ -97,4 +97,24 @@ describe("PlaythroughAcquisitionFields", () => {
     expect(html).toContain("Xa en propiedade")
     expect(html).not.toContain('name="purchasePrice"')
   })
+
+  it("hides price and store inputs when purchaseGifted or saleGifted is active", () => {
+    const html = renderToStaticMarkup(
+      <LanguageProvider initialLanguage="gl">
+        <PlaythroughAcquisitionFields
+          {...baseProps}
+          defaults={{ purchaseGifted: true, saleGifted: true }}
+        />
+      </LanguageProvider>
+    )
+
+    expect(html).toContain("Agasallo")
+    expect(html).toContain('aria-pressed="true"')
+    expect(html).toContain('name="purchaseDate"')
+    expect(html).toContain('name="saleDate"')
+    expect(html).not.toContain('name="purchasePrice"')
+    expect(html).not.toContain('name="purchaseStoreId"')
+    expect(html).not.toContain('name="salePrice"')
+    expect(html).not.toContain('name="saleStoreId"')
+  })
 })

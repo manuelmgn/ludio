@@ -98,6 +98,7 @@ export const UserScalarFieldEnum = {
   bio: 'bio',
   theme: 'theme',
   language: 'language',
+  defaultLibraryView: 'defaultLibraryView',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -167,9 +168,11 @@ export const PlaythroughScalarFieldEnum = {
   endDate: 'endDate',
   rating: 'rating',
   review: 'review',
+  purchaseGifted: 'purchaseGifted',
   purchasePrice: 'purchasePrice',
   purchaseStoreId: 'purchaseStoreId',
   purchaseDate: 'purchaseDate',
+  saleGifted: 'saleGifted',
   salePrice: 'salePrice',
   saleStoreId: 'saleStoreId',
   saleDate: 'saleDate',
@@ -358,12 +361,29 @@ export const SortOrder = {
 export type SortOrder = (typeof SortOrder)[keyof typeof SortOrder]
 
 
+export const NullableJsonNullValueInput = {
+  DbNull: DbNull,
+  JsonNull: JsonNull
+} as const
+
+export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
+
+
 export const QueryMode = {
   default: 'default',
   insensitive: 'insensitive'
 } as const
 
 export type QueryMode = (typeof QueryMode)[keyof typeof QueryMode]
+
+
+export const JsonNullValueFilter = {
+  DbNull: DbNull,
+  JsonNull: JsonNull,
+  AnyNull: AnyNull
+} as const
+
+export type JsonNullValueFilter = (typeof JsonNullValueFilter)[keyof typeof JsonNullValueFilter]
 
 
 export const NullsOrder = {

@@ -64,8 +64,9 @@ model User {
   avatarUrl    String?
   bio          String?
 
-  theme    Theme    @default(SYSTEM)
-  language Language @default(GL)
+  theme              Theme    @default(SYSTEM)
+  language           Language @default(GL)
+  defaultLibraryView Json?
 
   followers Follow[] @relation("following")
   following Follow[] @relation("follower")
@@ -166,11 +167,13 @@ model Playthrough {
   review String?
 
   // Pricing system
+  purchaseGifted  Boolean  @default(false)
   purchasePrice   Float?
   purchaseStoreId String?
   purchaseStore   Store?   @relation("PurchaseStore", fields: [purchaseStoreId], references: [id], onDelete: SetNull)
   purchaseDate    String?
 
+  saleGifted  Boolean  @default(false)
   salePrice   Float?
   saleStoreId String?
   saleStore   Store?   @relation("SaleStore", fields: [saleStoreId], references: [id], onDelete: SetNull)
