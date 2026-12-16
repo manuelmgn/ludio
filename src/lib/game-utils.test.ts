@@ -238,4 +238,17 @@ describe("status taxonomy & derived values", () => {
       getPlaythroughPlayedYears({ status: "ON_HOLD", startDate: "2024", endDate: null }, 2026)
     ).toEqual([2024])
   })
+
+  it("unifies iOS and Android into iOS / Android in STANDARD_PLATFORMS and normalizePlatformName", async () => {
+    const { STANDARD_PLATFORMS, UNIFIED_MOBILE_PLATFORM, normalizePlatformName } = await import(
+      "./game-utils"
+    )
+    expect(STANDARD_PLATFORMS).toContain(UNIFIED_MOBILE_PLATFORM)
+    expect(STANDARD_PLATFORMS).not.toContain("iOS")
+    expect(STANDARD_PLATFORMS).not.toContain("Android")
+    expect(normalizePlatformName("iOS")).toBe("iOS / Android")
+    expect(normalizePlatformName(" android ")).toBe("iOS / Android")
+    expect(normalizePlatformName("ios/android")).toBe("iOS / Android")
+    expect(normalizePlatformName("Nintendo Switch")).toBe("Nintendo Switch")
+  })
 })

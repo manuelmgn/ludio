@@ -23,6 +23,7 @@ import {
   parseDefaultLibraryView,
   type DefaultLibraryView,
 } from "@/lib/library-filter"
+import { normalizePlatformName } from "@/lib/game-utils"
 
 // Default stores/plans are provisioned exclusively by `prisma/seed.ts`
 // (run via `npm run db:seed` locally or the dex-init container in Docker).
@@ -657,7 +658,9 @@ export async function importUserBackup(jsonString: string) {
             data: {
               libraryEntryId: entry.id,
               status,
-              platform: normalizeTextInput(pt.platform, MAX_ENTITY_NAME_LENGTH) || "PC",
+              platform: normalizePlatformName(
+                normalizeTextInput(pt.platform, MAX_ENTITY_NAME_LENGTH) || "PC"
+              ),
               startDate: normalizePartialDateString(pt.startDate),
               endDate: normalizePartialDateString(pt.endDate),
               rating: normalizeRating(pt.rating),

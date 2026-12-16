@@ -8,12 +8,23 @@ export function sortByNameAlphabetically<T extends { name: string }>(items: T[])
   return [...items].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }))
 }
 
+export const UNIFIED_MOBILE_PLATFORM = "iOS / Android"
+
+/** Maps legacy mobile platform names ("iOS", "Android") to the unified "iOS / Android" platform. */
+export function normalizePlatformName(platform: string): string {
+  const trimmed = platform.trim()
+  const lower = trimmed.toLowerCase()
+  if (lower === "ios" || lower === "android" || lower === "ios / android" || lower === "ios/android") {
+    return UNIFIED_MOBILE_PLATFORM
+  }
+  return trimmed
+}
+
 export const STANDARD_PLATFORMS = sortAlphabetically([
-  "Android",
   "Game Boy Advance",
   "Game Boy Color",
   "Game Cube",
-  "iOS",
+  UNIFIED_MOBILE_PLATFORM,
   "Nintendo 3DS",
   "Nintendo 64",
   "Nintendo DS",

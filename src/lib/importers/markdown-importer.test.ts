@@ -93,7 +93,7 @@ Levo MUITOS anos jogando a isto.
     expect(parsed.playthroughs).toHaveLength(1)
     expect(parsed.playthroughs[0]).toMatchObject({
       status: "INFINITE",
-      platform: "Android",
+      platform: "iOS / Android",
       rating: 5,
       startDate: "2016",
       endDate: null, // INFINITE should not auto-fill endDate

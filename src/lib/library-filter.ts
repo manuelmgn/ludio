@@ -5,6 +5,7 @@ import {
   computeAverageRating,
   getEffectiveStatus,
   getPlaythroughPlayedYears,
+  normalizePlatformName,
   sortAlphabetically,
   type LibraryStatusKey,
 } from "@/lib/game-utils"
@@ -162,9 +163,11 @@ export function parseDefaultLibraryView(raw: unknown): DefaultLibraryView {
       ? (obj.viewMode as LibraryViewMode)
       : DEFAULT_LIBRARY_VIEW.viewMode
 
+  const parsedPlatform = parseFilterString(obj.platform)
+
   return {
     status,
-    platform: parseFilterString(obj.platform),
+    platform: parsedPlatform === ALL ? ALL : normalizePlatformName(parsedPlatform),
     store: parseFilterString(obj.store),
     plan: parseFilterString(obj.plan, true),
     ownership,
