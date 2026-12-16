@@ -86,7 +86,7 @@ export function BearToolbar({ onAction, onImage, disabled, trailing, className }
         >
           <Heading className="w-4 h-4" aria-hidden="true" />
         </button>
-        {headingsOpen && (
+        {headingsOpen && !disabled && (
           <div
             role="menu"
             aria-label="Niveis de título"

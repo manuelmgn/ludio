@@ -378,18 +378,20 @@ export default async function HomePage() {
                     )}
                     <div className="relative flex-1 min-h-0 overflow-hidden max-h-48 lg:max-h-none">
                       {latestJournal.content.trim() ? (
-                        <MarkdownRenderer
-                          source={latestJournal.content}
-                          variant="preview"
-                          className="pb-6"
-                        />
+                        <>
+                          <MarkdownRenderer
+                            source={latestJournal.content}
+                            variant="preview"
+                            className="pb-6"
+                          />
+                          <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-x-0 bottom-0 h-7 bg-gradient-to-t from-surface group-hover:from-surface-elevated to-transparent transition-colors"
+                          />
+                        </>
                       ) : (
                         <p className="text-sm text-muted italic">...</p>
                       )}
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-x-0 bottom-0 h-7 bg-gradient-to-t from-surface group-hover:from-surface-elevated to-transparent transition-colors"
-                      />
                     </div>
                     <div className="mt-3 pt-2.5 border-t border-separator flex items-center justify-between text-xs text-label-tertiary shrink-0">
                       <span className="font-mono">
