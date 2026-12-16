@@ -4,9 +4,6 @@ import { useDeferredValue, useMemo, useState } from "react"
 import Link from "next/link"
 import {
   ArrowRight,
-  ArrowUpDown,
-  Heart,
-  Layers,
   LayoutGrid,
   List,
   Plus,
@@ -19,81 +16,73 @@ import {
 import { useLanguage } from "@/contexts/LanguageContext"
 import type { OwnershipStatus } from "@generated/prisma/enums"
 import {
-  LIBRARY_STATUS_META,
-  OWNERSHIP_I18N_KEY,
   OWNERSHIP_ORDER,
-  STATUS_ORDER,
   getEffectiveStatus,
   getPrimaryPlaythrough,
   sortAlphabetically,
-  type LibraryStatusKey,
 } from "@/lib/game-utils"
 import {
   ALL,
-  ANY_PLAN,
   DEFAULT_FILTERS,
+  DEFAULT_LIBRARY_VIEW,
+  areLibraryViewsEqual,
   countExtraFilters,
   entryRating,
   filterAndSort,
   groupEntries,
   hasActiveFilters,
-  type GroupByOption,
+  type DefaultLibraryView,
   type LibraryEntryWithDetails,
   type LibraryFilters,
   type LibraryGroup,
-  type SortOption,
 } from "@/lib/library-filter"
 import { Button, buttonVariants } from "@/components/ui/Button"
-import { FilterDropdown, type FilterOption } from "@/components/ui/FilterDropdown"
 import { GameCard } from "@/components/ui/GameCard"
 import { EmptyState } from "@/components/ui/PageShell"
 import { SectionHeader } from "@/components/ui/SectionHeader"
-import { SegmentedControl } from "@/components/ui/SegmentedControl"
 import { StarRatingDisplay } from "@/components/ui/StarRatingDisplay"
 import { cn } from "@/components/ui/GlassPanel"
+import {
+  LibraryFilterControls,
+  type LibraryFilterOptionLists,
+} from "@/components/library/LibraryFilterControls"
 
 interface LibraryFilterProps {
   entries: LibraryEntryWithDetails[]
-  initialStatus?: LibraryStatusKey | typeof ALL
-  initialPlatform?: string
-  initialFavoritesOnly?: boolean
+  initialView?: DefaultLibraryView
+}
+
+function viewToFilters(view: DefaultLibraryView, query = ""): LibraryFilters {
+  return {
+    query,
+    status: view.status,
+    platform: view.platform,
+    store: view.store,
+    plan: view.plan,
+    ownership: view.ownership,
+    favoritesOnly: view.favoritesOnly,
+    onlyWithPrice: view.onlyWithPrice,
+    sortBy: view.sortBy,
+    groupBy: view.groupBy,
+  }
 }
 
 export function LibraryFilter({
   entries,
-  initialStatus = ALL,
-  initialPlatform = ALL,
-  initialFavoritesOnly = false,
+  initialView = DEFAULT_LIBRARY_VIEW,
 }: LibraryFilterProps) {
   const { t } = useLanguage()
 
-  const [prevInitial, setPrevInitial] = useState({
-    status: initialStatus,
-    platform: initialPlatform,
-    fav: initialFavoritesOnly,
-  })
-  const [filters, setFilters] = useState<LibraryFilters>({
-    ...DEFAULT_FILTERS,
-    status: initialStatus,
-    platform: initialPlatform,
-    favoritesOnly: initialFavoritesOnly,
-  })
+  const [prevInitialView, setPrevInitialView] = useState<DefaultLibraryView>(initialView)
+  const [filters, setFilters] = useState<LibraryFilters>(() => viewToFilters(initialView))
+  const [viewMode, setViewMode] = useState<DefaultLibraryView["viewMode"]>(initialView.viewMode)
 
-  if (
-    initialStatus !== prevInitial.status ||
-    initialPlatform !== prevInitial.platform ||
-    initialFavoritesOnly !== prevInitial.fav
-  ) {
-    setPrevInitial({ status: initialStatus, platform: initialPlatform, fav: initialFavoritesOnly })
-    setFilters((f) => ({
-      ...f,
-      status: initialStatus,
-      platform: initialPlatform,
-      favoritesOnly: initialFavoritesOnly,
-    }))
+  if (!areLibraryViewsEqual(initialView, prevInitialView)) {
+    setPrevInitialView(initialView)
+    setFilters((f) => viewToFilters(initialView, f.query))
+    setViewMode(initialView.viewMode)
   }
 
-  const [viewMode, setViewMode] = useState<"poster" | "list">("poster")
   const [moreFiltersOpen, setMoreFiltersOpen] = useState(false)
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false)
 
@@ -103,117 +92,60 @@ export function LibraryFilter({
     [filters, deferredQuery]
   )
 
-  const availablePlatforms = useMemo(() => {
-    const set = new Set<string>()
-    entries.forEach((e) => e.playthroughs.forEach((p) => p.platform && set.add(p.platform)))
-    return sortAlphabetically(Array.from(set))
+  const filterOptions = useMemo<LibraryFilterOptionLists>(() => {
+    const platforms = new Set<string>()
+    const stores = new Set<string>()
+    const plans = new Set<string>()
+    const ownerships = new Set<OwnershipStatus>()
+    let hasAnyPlan = false
+
+    for (const e of entries) {
+      if (e.ownership) ownerships.add(e.ownership)
+      for (const p of e.playthroughs) {
+        if (p.platform) platforms.add(p.platform)
+        if (p.purchaseStore?.name) stores.add(p.purchaseStore.name)
+        if (p.saleStore?.name) stores.add(p.saleStore.name)
+        if (p.includedInPlan) {
+          hasAnyPlan = true
+          if (p.plan?.name) plans.add(p.plan.name)
+        }
+      }
+    }
+
+    return {
+      platforms: sortAlphabetically(Array.from(platforms)),
+      stores: sortAlphabetically(Array.from(stores)),
+      plans: sortAlphabetically(Array.from(plans)),
+      hasAnyPlan,
+      ownerships: OWNERSHIP_ORDER.filter((o) => ownerships.has(o)),
+    }
   }, [entries])
 
-  const availableStores = useMemo(() => {
-    const set = new Set<string>()
-    entries.forEach((e) =>
-      e.playthroughs.forEach((p) => {
-        if (p.purchaseStore?.name) set.add(p.purchaseStore.name)
-        if (p.saleStore?.name) set.add(p.saleStore.name)
-      })
-    )
-    return sortAlphabetically(Array.from(set))
-  }, [entries])
-
-  const hasAnyPlan = useMemo(
-    () => entries.some((e) => e.playthroughs.some((p) => p.includedInPlan)),
-    [entries]
+  const controlValue = useMemo<DefaultLibraryView>(
+    () => ({
+      status: filters.status,
+      platform: filters.platform,
+      store: filters.store,
+      plan: filters.plan,
+      ownership: filters.ownership,
+      favoritesOnly: filters.favoritesOnly,
+      onlyWithPrice: filters.onlyWithPrice,
+      sortBy: filters.sortBy,
+      groupBy: filters.groupBy,
+      viewMode,
+    }),
+    [filters, viewMode]
   )
 
-  const availablePlans = useMemo(() => {
-    const set = new Set<string>()
-    entries.forEach((e) =>
-      e.playthroughs.forEach((p) => {
-        if (p.includedInPlan && p.plan?.name) set.add(p.plan.name)
-      })
-    )
-    return sortAlphabetically(Array.from(set))
-  }, [entries])
-
-  const availableOwnerships = useMemo(() => {
-    const set = new Set<OwnershipStatus>()
-    entries.forEach((e) => {
-      if (e.ownership) set.add(e.ownership)
-    })
-    return OWNERSHIP_ORDER.filter((o) => set.has(o))
-  }, [entries])
-
-  const statusOptions = useMemo<FilterOption<LibraryStatusKey | typeof ALL>[]>(
-    () => [
-      { value: ALL, label: t("filter_all") },
-      ...STATUS_ORDER.map((s) => ({
-        value: s,
-        label: t(LIBRARY_STATUS_META[s].i18nKey),
-        dot: LIBRARY_STATUS_META[s].dot,
-        sub: Boolean(LIBRARY_STATUS_META[s].parent),
-      })),
-    ],
-    [t]
-  )
-
-  const platformOptions = useMemo<FilterOption[]>(
-    () => [
-      { value: ALL, label: t("filter_all_platforms") },
-      ...availablePlatforms.map((p) => ({ value: p, label: p })),
-    ],
-    [availablePlatforms, t]
-  )
-
-  const storeOptions = useMemo<FilterOption[]>(
-    () => [
-      { value: ALL, label: t("filter_all_stores") },
-      ...availableStores.map((s) => ({ value: s, label: s })),
-    ],
-    [availableStores, t]
-  )
-
-  const ownershipOptions = useMemo<FilterOption<OwnershipStatus | typeof ALL>[]>(
-    () => [
-      { value: ALL, label: t("filter_all_ownership") },
-      ...availableOwnerships.map((o) => ({ value: o, label: t(OWNERSHIP_I18N_KEY[o]) })),
-    ],
-    [availableOwnerships, t]
-  )
-
-  const planOptions = useMemo<FilterOption[]>(
-    () => [
-      { value: ALL, label: t("filter_all_plans") },
-      ...(hasAnyPlan ? [{ value: ANY_PLAN, label: t("filter_any_plan") }] : []),
-      ...availablePlans.map((p) => ({ value: p, label: p })),
-    ],
-    [availablePlans, hasAnyPlan, t]
-  )
-
-  const sortOptions = useMemo<FilterOption<SortOption>[]>(
-    () => [
-      { value: "updated_desc", label: t("sort_updated_desc") },
-      { value: "title_asc", label: t("sort_title") },
-      { value: "title_desc", label: t("sort_title_desc") },
-      { value: "rating_desc", label: t("sort_rating") },
-      { value: "igdb_desc", label: t("sort_igdb_rating") },
-      { value: "release_desc", label: t("sort_year_desc") },
-      { value: "release_asc", label: t("sort_year_asc") },
-      { value: "price_desc", label: t("sort_price_desc") },
-      { value: "price_asc", label: t("sort_price_asc") },
-    ],
-    [t]
-  )
-
-  const groupOptions = useMemo<FilterOption<GroupByOption>[]>(
-    () => [
-      { value: "none", label: t("group_none") },
-      { value: "my_rating", label: t("group_my_rating") },
-      { value: "igdb_rating", label: t("group_igdb_rating") },
-      { value: "platform", label: t("platform_label") },
-      { value: "year_played", label: t("group_year_played") },
-    ],
-    [t]
-  )
+  const handleControlChange = (patch: Partial<DefaultLibraryView>) => {
+    const { viewMode: nextViewMode, ...filterPatch } = patch
+    if (nextViewMode !== undefined) {
+      setViewMode(nextViewMode)
+    }
+    if (Object.keys(filterPatch).length > 0) {
+      setFilters((f) => ({ ...f, ...filterPatch }))
+    }
+  }
 
   const filteredEntries = useMemo(
     () => filterAndSort(entries, activeFilters),
@@ -322,7 +254,11 @@ export function LibraryFilter({
         </h1>
         <Link
           href="/search"
-          className={buttonVariants({ variant: "primary", size: "sm", className: "hidden sm:inline-flex" })}
+          className={buttonVariants({
+            variant: "primary",
+            size: "sm",
+            className: "hidden sm:inline-flex",
+          })}
         >
           <Plus className="w-4 h-4" aria-hidden="true" />
           <span>{t("add_game")}</span>
@@ -388,101 +324,14 @@ export function LibraryFilter({
       {/* Mobile collapsible filters tray */}
       {mobileDrawerOpen && (
         <div className="md:hidden rounded-2xl bg-surface border border-separator p-3 flex flex-wrap items-center gap-2">
-          <FilterDropdown
-            label={t("filter_status")}
-            value={filters.status}
-            allValue={ALL}
-            options={statusOptions}
-            onChange={(status) => setFilters((f) => ({ ...f, status }))}
+          <LibraryFilterControls
+            value={controlValue}
+            onChange={handleControlChange}
+            options={filterOptions}
+            sections={["primary", "extra", "display"]}
+            showReset={filtersDirty}
+            onReset={resetFilters}
           />
-          {availablePlatforms.length > 0 && (
-            <FilterDropdown
-              label={t("platform_label")}
-              value={filters.platform}
-              allValue={ALL}
-              options={platformOptions}
-              onChange={(platform) => setFilters((f) => ({ ...f, platform }))}
-            />
-          )}
-          <button
-            type="button"
-            onClick={() => setFilters((f) => ({ ...f, favoritesOnly: !f.favoritesOnly }))}
-            aria-pressed={filters.favoritesOnly}
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-[10px] px-3 min-h-[36px] text-[13px] font-semibold cursor-pointer transition-colors",
-              filters.favoritesOnly
-                ? "bg-danger/15 text-[#ff7d75]"
-                : "bg-fill-tertiary text-foreground"
-            )}
-          >
-            <Heart className={cn("w-3.5 h-3.5", filters.favoritesOnly && "fill-current")} aria-hidden="true" />
-            <span>{t("favorites")}</span>
-          </button>
-          {availableStores.length > 0 && (
-            <FilterDropdown
-              label={t("store_label")}
-              value={filters.store}
-              allValue={ALL}
-              options={storeOptions}
-              onChange={(store) => setFilters((f) => ({ ...f, store }))}
-            />
-          )}
-          {(hasAnyPlan || availablePlans.length > 0) && (
-            <FilterDropdown
-              label={t("filter_plan")}
-              value={filters.plan}
-              allValue={ALL}
-              options={planOptions}
-              onChange={(plan) => setFilters((f) => ({ ...f, plan }))}
-            />
-          )}
-          {availableOwnerships.length > 0 && (
-            <FilterDropdown
-              label={t("ownership_label")}
-              value={filters.ownership}
-              allValue={ALL}
-              options={ownershipOptions}
-              onChange={(ownership) => setFilters((f) => ({ ...f, ownership }))}
-            />
-          )}
-          <button
-            type="button"
-            onClick={() => setFilters((f) => ({ ...f, onlyWithPrice: !f.onlyWithPrice }))}
-            aria-pressed={filters.onlyWithPrice}
-            className={cn(
-              "inline-flex items-center rounded-[10px] px-3 min-h-[36px] text-[13px] font-semibold cursor-pointer transition-colors",
-              filters.onlyWithPrice
-                ? "bg-primary-tint text-primary-text"
-                : "bg-fill-tertiary text-foreground"
-            )}
-          >
-            {t("filter_only_with_price")}
-          </button>
-          <FilterDropdown
-            label={t("group_label")}
-            value={filters.groupBy}
-            allValue="none"
-            options={groupOptions}
-            icon={<Layers className="w-3.5 h-3.5 opacity-80" aria-hidden="true" />}
-            onChange={(groupBy) => setFilters((f) => ({ ...f, groupBy }))}
-          />
-          <FilterDropdown
-            label={t("sort_label")}
-            value={filters.sortBy}
-            options={sortOptions}
-            icon={<ArrowUpDown className="w-3.5 h-3.5 opacity-80" aria-hidden="true" />}
-            onChange={(sortBy) => setFilters((f) => ({ ...f, sortBy }))}
-          />
-          {filtersDirty && (
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="inline-flex items-center gap-1 rounded-[10px] px-3 min-h-[36px] text-[13px] font-semibold text-muted hover:text-foreground cursor-pointer"
-            >
-              <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>{t("clear_filters")}</span>
-            </button>
-          )}
         </div>
       )}
 
@@ -511,28 +360,12 @@ export function LibraryFilter({
             )}
           </div>
 
-          <FilterDropdown
-            label={t("filter_status")}
-            value={filters.status}
-            allValue={ALL}
-            options={statusOptions}
-            onChange={(status) => setFilters((f) => ({ ...f, status }))}
+          <LibraryFilterControls
+            value={controlValue}
+            onChange={handleControlChange}
+            options={filterOptions}
+            sections={["primary"]}
           />
-
-          <button
-            type="button"
-            onClick={() => setFilters((f) => ({ ...f, favoritesOnly: !f.favoritesOnly }))}
-            aria-pressed={filters.favoritesOnly}
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-[10px] px-3 min-h-[36px] text-[13px] font-semibold cursor-pointer transition-colors",
-              filters.favoritesOnly
-                ? "bg-danger/15 text-[#ff7d75]"
-                : "bg-fill-tertiary text-foreground hover:bg-fill-secondary"
-            )}
-          >
-            <Heart className={cn("w-3.5 h-3.5", filters.favoritesOnly && "fill-current")} aria-hidden="true" />
-            <span>{t("favorites")}</span>
-          </button>
 
           <button
             type="button"
@@ -547,107 +380,30 @@ export function LibraryFilter({
           >
             <SlidersHorizontal className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{t("more_filters")}</span>
-            {extraCount > 0 && <span className="font-mono text-[11px] tabular-nums">({extraCount})</span>}
+            {extraCount > 0 && (
+              <span className="font-mono text-[11px] tabular-nums">({extraCount})</span>
+            )}
           </button>
 
-          <FilterDropdown
-            label={t("group_label")}
-            value={filters.groupBy}
-            allValue="none"
-            options={groupOptions}
-            icon={<Layers className="w-3.5 h-3.5 opacity-80" aria-hidden="true" />}
-            onChange={(groupBy) => setFilters((f) => ({ ...f, groupBy }))}
-          />
-
-          <FilterDropdown
-            label={t("sort_label")}
-            value={filters.sortBy}
-            options={sortOptions}
-            icon={<ArrowUpDown className="w-3.5 h-3.5 opacity-80" aria-hidden="true" />}
-            onChange={(sortBy) => setFilters((f) => ({ ...f, sortBy }))}
-          />
-
-          <SegmentedControl
-            size="sm"
-            ariaLabel="Vista"
-            value={viewMode}
-            onChange={setViewMode}
-            options={[
-              {
-                value: "poster",
-                ariaLabel: t("view_poster"),
-                label: <LayoutGrid className="w-3.5 h-3.5" aria-hidden="true" />,
-              },
-              {
-                value: "list",
-                ariaLabel: t("view_list"),
-                label: <List className="w-3.5 h-3.5" aria-hidden="true" />,
-              },
-            ]}
+          <LibraryFilterControls
+            value={controlValue}
+            onChange={handleControlChange}
+            options={filterOptions}
+            sections={["display", "viewMode"]}
           />
         </div>
 
         {moreFiltersOpen && (
           <div className="rounded-2xl bg-surface border border-separator px-3.5 py-2.5 flex items-center gap-2.5 flex-wrap">
-            {availablePlatforms.length > 0 && (
-              <FilterDropdown
-                label={t("platform_label")}
-                value={filters.platform}
-                allValue={ALL}
-                options={platformOptions}
-                onChange={(platform) => setFilters((f) => ({ ...f, platform }))}
-              />
-            )}
-            {availableStores.length > 0 && (
-              <FilterDropdown
-                label={t("store_label")}
-                value={filters.store}
-                allValue={ALL}
-                options={storeOptions}
-                onChange={(store) => setFilters((f) => ({ ...f, store }))}
-              />
-            )}
-            {(hasAnyPlan || availablePlans.length > 0) && (
-              <FilterDropdown
-                label={t("filter_plan")}
-                value={filters.plan}
-                allValue={ALL}
-                options={planOptions}
-                onChange={(plan) => setFilters((f) => ({ ...f, plan }))}
-              />
-            )}
-            {availableOwnerships.length > 0 && (
-              <FilterDropdown
-                label={t("ownership_label")}
-                value={filters.ownership}
-                allValue={ALL}
-                options={ownershipOptions}
-                onChange={(ownership) => setFilters((f) => ({ ...f, ownership }))}
-              />
-            )}
-            <button
-              type="button"
-              onClick={() => setFilters((f) => ({ ...f, onlyWithPrice: !f.onlyWithPrice }))}
-              aria-pressed={filters.onlyWithPrice}
-              className={cn(
-                "inline-flex items-center rounded-[10px] px-3 min-h-[36px] text-[13px] font-semibold cursor-pointer transition-colors",
-                filters.onlyWithPrice
-                  ? "bg-primary-tint text-primary-text"
-                  : "bg-fill-tertiary text-foreground hover:bg-fill-secondary"
-              )}
-            >
-              {t("filter_only_with_price")}
-            </button>
-            {filtersDirty && (
-              <button
-                type="button"
-                onClick={resetFilters}
-                className="ml-auto inline-flex items-center gap-1.5 text-xs font-semibold text-muted hover:text-foreground cursor-pointer"
-              >
-                <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>{t("clear_filters")}</span>
-              </button>
-            )}
+            <LibraryFilterControls
+              value={controlValue}
+              onChange={handleControlChange}
+              options={filterOptions}
+              sections={["extra"]}
+              showReset={filtersDirty}
+              onReset={resetFilters}
+              resetAlignRight
+            />
           </div>
         )}
       </div>
@@ -665,7 +421,9 @@ export function LibraryFilter({
                     action={
                       <span className="font-mono text-[11px] text-label-tertiary tabular-nums">
                         {group.entries.length}{" "}
-                        {group.entries.length === 1 ? t("library_count_one") : t("library_count_many")}
+                        {group.entries.length === 1
+                          ? t("library_count_one")
+                          : t("library_count_many")}
                       </span>
                     }
                   >

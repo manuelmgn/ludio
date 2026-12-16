@@ -13,6 +13,7 @@ import {
   Loader2,
   LogOut,
   RefreshCw,
+  RotateCcw,
   Smartphone,
   Trash2,
   Upload,
@@ -30,7 +31,17 @@ import {
   exportUserCsv,
   exportUserData,
   importUserBackup,
+  saveDefaultLibraryView,
 } from "@/lib/actions/settings"
+import {
+  DEFAULT_LIBRARY_VIEW,
+  areLibraryViewsEqual,
+  type DefaultLibraryView,
+} from "@/lib/library-filter"
+import {
+  LibraryFilterControls,
+  type LibraryFilterOptionLists,
+} from "@/components/library/LibraryFilterControls"
 import { removeAvatar, updateProfile, uploadAvatar } from "@/lib/actions/account"
 import { PageContainer } from "@/components/ui/PageShell"
 import { SectionHeader } from "@/components/ui/SectionHeader"
@@ -56,6 +67,8 @@ interface SettingsClientProps {
   initialPlatforms: TagManagerItem[]
   initialStores: TagManagerItem[]
   initialPlans: TagManagerItem[]
+  initialDefaultLibraryView: DefaultLibraryView
+  libraryFilterOptions: LibraryFilterOptionLists
 }
 
 function downloadBlob(content: string, filename: string, mime: string) {
@@ -73,6 +86,8 @@ export function SettingsClient({
   initialPlatforms,
   initialStores,
   initialPlans,
+  initialDefaultLibraryView,
+  libraryFilterOptions,
 }: SettingsClientProps) {
   const { language, setLanguage, t } = useLanguage()
   const {
@@ -119,6 +134,17 @@ export function SettingsClient({
       })
       .catch(() => {})
   }, [])
+
+  // Default library view state
+  const [draftLibraryView, setDraftLibraryView] = useState<DefaultLibraryView>(
+    initialDefaultLibraryView
+  )
+  const [savedLibraryView, setSavedLibraryView] = useState<DefaultLibraryView>(
+    initialDefaultLibraryView
+  )
+  const [isLibraryViewPending, startLibraryViewTransition] = useTransition()
+  const [libraryViewNotice, showLibraryViewNotice, clearLibraryViewNotice] =
+    useTransientMessage<{ type: "success" | "error"; text: string }>(4000)
 
   // Data export / import state
   const [isDataPending, startDataTransition] = useTransition()
@@ -260,6 +286,27 @@ export function SettingsClient({
     } else if (outcome === "denied") {
       setPushFeedback(t("pwa_notifications_blocked"))
     }
+  }
+
+  const handleSaveDefaultLibraryView = () => {
+    clearLibraryViewNotice()
+    startLibraryViewTransition(async () => {
+      const res = await saveDefaultLibraryView(draftLibraryView)
+      if (res.success && res.data) {
+        setDraftLibraryView(res.data)
+        setSavedLibraryView(res.data)
+        showLibraryViewNotice(
+          { type: "success", text: t("settings_default_library_view_saved") },
+          { autoDismiss: true }
+        )
+        router.refresh()
+      } else {
+        showLibraryViewNotice({
+          type: "error",
+          text: res.error || t("settings_default_library_view_error"),
+        })
+      }
+    })
   }
 
   const handleSignOut = async () => {
@@ -486,7 +533,61 @@ export function SettingsClient({
         </InsetList>
       </section>
 
-      {/* 4. Custom Types (single reusable TagManagerSection for all 3) */}
+      {/* 4. Default Library View */}
+      <section>
+        <SectionHeader>{t("settings_default_library_view")}</SectionHeader>
+        <div className="rounded-2xl bg-surface border border-separator p-4 flex flex-col gap-3.5">
+          <p className="text-xs text-muted leading-relaxed">
+            {t("settings_default_library_view_desc")}
+          </p>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <LibraryFilterControls
+              value={draftLibraryView}
+              onChange={(patch) => setDraftLibraryView((prev) => ({ ...prev, ...patch }))}
+              options={libraryFilterOptions}
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-separator">
+            {!areLibraryViewsEqual(draftLibraryView, DEFAULT_LIBRARY_VIEW) && (
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                disabled={isLibraryViewPending}
+                onClick={() => setDraftLibraryView(DEFAULT_LIBRARY_VIEW)}
+              >
+                <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{t("settings_default_library_view_reset")}</span>
+              </Button>
+            )}
+            <Button
+              type="button"
+              size="sm"
+              disabled={
+                isLibraryViewPending || areLibraryViewsEqual(draftLibraryView, savedLibraryView)
+              }
+              onClick={handleSaveDefaultLibraryView}
+            >
+              {isLibraryViewPending ? (
+                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Check className="w-4 h-4" aria-hidden="true" />
+              )}
+              <span>{t("save")}</span>
+            </Button>
+          </div>
+
+          {libraryViewNotice && (
+            <AlertBanner tone={libraryViewNotice.type === "error" ? "error" : "success"}>
+              {libraryViewNotice.text}
+            </AlertBanner>
+          )}
+        </div>
+      </section>
+
+      {/* 5. Custom Types (single reusable TagManagerSection for all 3) */}
       <section>
         <SectionHeader>{t("settings_custom_types")}</SectionHeader>
         <InsetList>

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const prismaMock = vi.hoisted(() => ({
-  user: { findUnique: vi.fn() },
+  user: { findUnique: vi.fn(), update: vi.fn() },
   game: { upsert: vi.fn() },
   customPlatform: { findFirst: vi.fn(), create: vi.fn() },
   store: { findFirst: vi.fn(), create: vi.fn() },
@@ -28,7 +28,13 @@ vi.mock("@/lib/rate-limit", () => ({
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), updateTag: vi.fn() }))
 
 import { getAuthenticatedUser } from "@/lib/auth-user"
-import { exportUserCsv, exportUserData, importUserBackup } from "./settings"
+import { DEFAULT_LIBRARY_VIEW } from "@/lib/library-filter"
+import {
+  exportUserCsv,
+  exportUserData,
+  importUserBackup,
+  saveDefaultLibraryView,
+} from "./settings"
 
 const authUserMock = vi.mocked(getAuthenticatedUser)
 
@@ -119,5 +125,49 @@ describe("playthrough companion backups", () => {
         { companion: { connect: { id: "companion-bruno" } } },
       ],
     })
+  })
+})
+
+describe("saveDefaultLibraryView", () => {
+  it("persists a sanitized default library view on the user", async () => {
+    prismaMock.user.update.mockResolvedValue({ id: "user-1" })
+    const res = await saveDefaultLibraryView({
+      ...DEFAULT_LIBRARY_VIEW,
+      status: "PLAYING",
+      groupBy: "year_played",
+      viewMode: "list",
+      favoritesOnly: true,
+    })
+
+    expect(res.success).toBe(true)
+    expect(res.data).toEqual({
+      ...DEFAULT_LIBRARY_VIEW,
+      status: "PLAYING",
+      groupBy: "year_played",
+      viewMode: "list",
+      favoritesOnly: true,
+    })
+    expect(prismaMock.user.update).toHaveBeenCalledWith({
+      where: { id: "user-1" },
+      data: {
+        defaultLibraryView: {
+          ...DEFAULT_LIBRARY_VIEW,
+          status: "PLAYING",
+          groupBy: "year_played",
+          viewMode: "list",
+          favoritesOnly: true,
+        },
+      },
+    })
+  })
+
+  it("clears defaultLibraryView in DB when reset to factory defaults", async () => {
+    prismaMock.user.update.mockResolvedValue({ id: "user-1" })
+    const res = await saveDefaultLibraryView(DEFAULT_LIBRARY_VIEW)
+
+    expect(res.success).toBe(true)
+    expect(res.data).toEqual(DEFAULT_LIBRARY_VIEW)
+    expect(prismaMock.user.update).toHaveBeenCalledTimes(1)
+    expect(prismaMock.user.update.mock.calls[0][0].where).toEqual({ id: "user-1" })
   })
 })

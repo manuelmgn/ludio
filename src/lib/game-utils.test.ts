@@ -210,4 +210,32 @@ describe("status taxonomy & derived values", () => {
     expect(formatNetCost(-10.5, "gl")).toBe(`+${formatCurrency(10.5, "gl")} 🎉`)
     expect(formatNetCost(-10.5, "pt")).toBe(`+${formatCurrency(10.5, "pt")} 🎉`)
   })
+
+  it("expands played years through currentYear for ongoing PLAYING/CASUAL playthroughs", async () => {
+    const { getPlaythroughPlayedYears } = await import("./game-utils")
+    expect(
+      getPlaythroughPlayedYears({ status: "PLAYING", startDate: "2024", endDate: null }, 2026)
+    ).toEqual([2024, 2025, 2026])
+    expect(
+      getPlaythroughPlayedYears({ status: "CASUAL", startDate: "2024-06-01", endDate: null }, 2026)
+    ).toEqual([2024, 2025, 2026])
+    expect(
+      getPlaythroughPlayedYears({ status: "PLAYING", startDate: "2026", endDate: null }, 2026)
+    ).toEqual([2026])
+    expect(
+      getPlaythroughPlayedYears({ status: "PLAYING", startDate: null, endDate: null }, 2026)
+    ).toEqual([])
+    expect(
+      getPlaythroughPlayedYears({ status: "COMPLETED", startDate: "2024", endDate: null }, 2026)
+    ).toEqual([2024])
+    expect(
+      getPlaythroughPlayedYears(
+        { status: "COMPLETED", startDate: "2023-11-10", endDate: "2025-01-05" },
+        2026
+      )
+    ).toEqual([2023, 2024, 2025])
+    expect(
+      getPlaythroughPlayedYears({ status: "ON_HOLD", startDate: "2024", endDate: null }, 2026)
+    ).toEqual([2024])
+  })
 })

@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest"
 import {
+  ANY_PLAN,
   DEFAULT_FILTERS,
+  DEFAULT_LIBRARY_VIEW,
+  areLibraryViewsEqual,
   countExtraFilters,
   filterAndSort,
   groupEntries,
   hasActiveFilters,
+  parseDefaultLibraryView,
   type LibraryEntryWithDetails,
 } from "./library-filter"
 
@@ -143,13 +147,65 @@ describe("groupEntries", () => {
       entry("3", "Undated", {
         playthroughs: [{ status: "PLAYING", platform: "PC" }],
       }),
+      entry("4", "OngoingPlaying", {
+        playthroughs: [{ status: "PLAYING", startDate: "2024", endDate: null }],
+      }),
     ]
-    const groups = groupEntries(entries, "year_played")
+    const groups = groupEntries(entries, "year_played", { currentYear: 2026 })
     expect(groups.map((g) => ({ label: g.label ?? g.kind, ids: g.entries.map((e) => e.id) }))).toEqual([
-      { label: "2025", ids: ["1"] },
-      { label: "2024", ids: ["1", "2"] },
+      { label: "2026", ids: ["4"] },
+      { label: "2025", ids: ["1", "4"] },
+      { label: "2024", ids: ["1", "2", "4"] },
       { label: "2023", ids: ["1"] },
       { label: "empty", ids: ["3"] },
     ])
+  })
+})
+
+describe("parseDefaultLibraryView", () => {
+  it("falls back to DEFAULT_LIBRARY_VIEW for null, primitives, or invalid fields", () => {
+    expect(parseDefaultLibraryView(null)).toEqual(DEFAULT_LIBRARY_VIEW)
+    expect(parseDefaultLibraryView("bad")).toEqual(DEFAULT_LIBRARY_VIEW)
+    expect(
+      parseDefaultLibraryView({
+        status: "INVALID",
+        ownership: "NOPE",
+        sortBy: "bogus",
+        groupBy: "unknown",
+        viewMode: "grid",
+        favoritesOnly: "yes",
+        onlyWithPrice: 1,
+        platform: "   ",
+      })
+    ).toEqual(DEFAULT_LIBRARY_VIEW)
+  })
+
+  it("preserves valid filters, sorting, grouping, and viewMode", () => {
+    const parsed = parseDefaultLibraryView({
+      status: "PLAYING",
+      platform: " Nintendo Switch ",
+      store: "Steam",
+      plan: ANY_PLAN,
+      ownership: "OWNED",
+      favoritesOnly: true,
+      onlyWithPrice: true,
+      sortBy: "rating_desc",
+      groupBy: "year_played",
+      viewMode: "list",
+    })
+    expect(parsed).toEqual({
+      status: "PLAYING",
+      platform: "Nintendo Switch",
+      store: "Steam",
+      plan: ANY_PLAN,
+      ownership: "OWNED",
+      favoritesOnly: true,
+      onlyWithPrice: true,
+      sortBy: "rating_desc",
+      groupBy: "year_played",
+      viewMode: "list",
+    })
+    expect(areLibraryViewsEqual(parsed, DEFAULT_LIBRARY_VIEW)).toBe(false)
+    expect(areLibraryViewsEqual(parseDefaultLibraryView(null), DEFAULT_LIBRARY_VIEW)).toBe(true)
   })
 })

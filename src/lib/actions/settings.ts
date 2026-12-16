@@ -15,12 +15,42 @@ import {
   normalizeRating,
   normalizeTextInput,
 } from "@/lib/validation"
+import { Prisma } from "@generated/prisma/client"
 import type { PlaythroughStatus } from "@generated/prisma/enums"
+import {
+  DEFAULT_LIBRARY_VIEW,
+  areLibraryViewsEqual,
+  parseDefaultLibraryView,
+  type DefaultLibraryView,
+} from "@/lib/library-filter"
 
 // Default stores/plans are provisioned exclusively by `prisma/seed.ts`
 // (run via `npm run db:seed` locally or the dex-init container in Docker).
 // Do not seed at request time: writing during GET renders breaks caching
 // and races across concurrent requests.
+
+export async function saveDefaultLibraryView(rawView: DefaultLibraryView) {
+  try {
+    const authResult = await requireActionUser()
+    if (!authResult.ok) return { success: false as const, error: authResult.error }
+
+    const view = parseDefaultLibraryView(rawView)
+    await prisma.user.update({
+      where: { id: authResult.user.id },
+      data: {
+        defaultLibraryView: areLibraryViewsEqual(view, DEFAULT_LIBRARY_VIEW)
+          ? Prisma.DbNull
+          : (view as unknown as Prisma.InputJsonValue),
+      },
+    })
+
+    revalidateSettingsPaths(authResult.user.id)
+    return { success: true as const, data: view }
+  } catch (error) {
+    console.error("[settings] save default library view error:", error)
+    return { success: false as const, error: "Erro ao gardar a vista predeterminada." }
+  }
+}
 
 // ==================== Custom Platforms ====================
 

@@ -1,8 +1,10 @@
 import type { OwnershipStatus, PlaythroughStatus } from "@generated/prisma/enums"
 import {
+  OWNERSHIP_ORDER,
+  STATUS_ORDER,
   computeAverageRating,
-  extractYear,
   getEffectiveStatus,
+  getPlaythroughPlayedYears,
   sortAlphabetically,
   type LibraryStatusKey,
 } from "@/lib/game-utils"
@@ -37,23 +39,32 @@ export interface LibraryEntryWithDetails {
   }[]
 }
 
-export type SortOption =
-  | "updated_desc"
-  | "title_asc"
-  | "title_desc"
-  | "rating_desc"
-  | "igdb_desc"
-  | "release_desc"
-  | "release_asc"
-  | "price_desc"
-  | "price_asc"
+export const SORT_OPTIONS = [
+  "updated_desc",
+  "title_asc",
+  "title_desc",
+  "rating_desc",
+  "igdb_desc",
+  "release_desc",
+  "release_asc",
+  "price_desc",
+  "price_asc",
+] as const
 
-export type GroupByOption =
-  | "none"
-  | "my_rating"
-  | "igdb_rating"
-  | "platform"
-  | "year_played"
+export type SortOption = (typeof SORT_OPTIONS)[number]
+
+export const GROUP_BY_OPTIONS = [
+  "none",
+  "my_rating",
+  "igdb_rating",
+  "platform",
+  "year_played",
+] as const
+
+export type GroupByOption = (typeof GROUP_BY_OPTIONS)[number]
+
+export const LIBRARY_VIEW_MODES = ["poster", "list"] as const
+export type LibraryViewMode = (typeof LIBRARY_VIEW_MODES)[number]
 
 export const ALL = "ALL"
 export const ANY_PLAN = "ANY_PLAN"
@@ -71,6 +82,10 @@ export interface LibraryFilters {
   groupBy: GroupByOption
 }
 
+export interface DefaultLibraryView extends Omit<LibraryFilters, "query"> {
+  viewMode: LibraryViewMode
+}
+
 export const DEFAULT_FILTERS: LibraryFilters = {
   query: "",
   status: ALL,
@@ -82,6 +97,98 @@ export const DEFAULT_FILTERS: LibraryFilters = {
   onlyWithPrice: false,
   sortBy: "updated_desc",
   groupBy: "none",
+}
+
+export const DEFAULT_LIBRARY_VIEW: DefaultLibraryView = {
+  status: DEFAULT_FILTERS.status,
+  platform: DEFAULT_FILTERS.platform,
+  store: DEFAULT_FILTERS.store,
+  plan: DEFAULT_FILTERS.plan,
+  ownership: DEFAULT_FILTERS.ownership,
+  favoritesOnly: DEFAULT_FILTERS.favoritesOnly,
+  onlyWithPrice: DEFAULT_FILTERS.onlyWithPrice,
+  sortBy: DEFAULT_FILTERS.sortBy,
+  groupBy: DEFAULT_FILTERS.groupBy,
+  viewMode: "poster",
+}
+
+const VALID_STATUS_SET = new Set<string>([ALL, ...STATUS_ORDER])
+const VALID_OWNERSHIP_SET = new Set<string>([ALL, ...OWNERSHIP_ORDER])
+const VALID_SORT_SET = new Set<string>(SORT_OPTIONS)
+const VALID_GROUP_SET = new Set<string>(GROUP_BY_OPTIONS)
+const VALID_VIEW_MODE_SET = new Set<string>(LIBRARY_VIEW_MODES)
+const MAX_FILTER_STRING_LEN = 120
+
+function parseFilterString(raw: unknown, allowAnyPlan = false): string {
+  if (typeof raw !== "string") return ALL
+  const trimmed = raw.trim()
+  if (!trimmed || trimmed === ALL || trimmed.length > MAX_FILTER_STRING_LEN) return ALL
+  if (allowAnyPlan && trimmed === ANY_PLAN) return ANY_PLAN
+  return trimmed
+}
+
+/**
+ * Validates and normalizes an untrusted/persisted default library view payload,
+ * falling back to `DEFAULT_LIBRARY_VIEW` for any missing or invalid field.
+ */
+export function parseDefaultLibraryView(raw: unknown): DefaultLibraryView {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return { ...DEFAULT_LIBRARY_VIEW }
+  }
+  const obj = raw as Record<string, unknown>
+
+  const status =
+    typeof obj.status === "string" && VALID_STATUS_SET.has(obj.status)
+      ? (obj.status as LibraryStatusKey | typeof ALL)
+      : DEFAULT_LIBRARY_VIEW.status
+
+  const ownership =
+    typeof obj.ownership === "string" && VALID_OWNERSHIP_SET.has(obj.ownership)
+      ? (obj.ownership as OwnershipStatus | typeof ALL)
+      : DEFAULT_LIBRARY_VIEW.ownership
+
+  const sortBy =
+    typeof obj.sortBy === "string" && VALID_SORT_SET.has(obj.sortBy)
+      ? (obj.sortBy as SortOption)
+      : DEFAULT_LIBRARY_VIEW.sortBy
+
+  const groupBy =
+    typeof obj.groupBy === "string" && VALID_GROUP_SET.has(obj.groupBy)
+      ? (obj.groupBy as GroupByOption)
+      : DEFAULT_LIBRARY_VIEW.groupBy
+
+  const viewMode =
+    typeof obj.viewMode === "string" && VALID_VIEW_MODE_SET.has(obj.viewMode)
+      ? (obj.viewMode as LibraryViewMode)
+      : DEFAULT_LIBRARY_VIEW.viewMode
+
+  return {
+    status,
+    platform: parseFilterString(obj.platform),
+    store: parseFilterString(obj.store),
+    plan: parseFilterString(obj.plan, true),
+    ownership,
+    favoritesOnly: typeof obj.favoritesOnly === "boolean" ? obj.favoritesOnly : DEFAULT_LIBRARY_VIEW.favoritesOnly,
+    onlyWithPrice: typeof obj.onlyWithPrice === "boolean" ? obj.onlyWithPrice : DEFAULT_LIBRARY_VIEW.onlyWithPrice,
+    sortBy,
+    groupBy,
+    viewMode,
+  }
+}
+
+export function areLibraryViewsEqual(a: DefaultLibraryView, b: DefaultLibraryView): boolean {
+  return (
+    a.status === b.status &&
+    a.platform === b.platform &&
+    a.store === b.store &&
+    a.plan === b.plan &&
+    a.ownership === b.ownership &&
+    a.favoritesOnly === b.favoritesOnly &&
+    a.onlyWithPrice === b.onlyWithPrice &&
+    a.sortBy === b.sortBy &&
+    a.groupBy === b.groupBy &&
+    a.viewMode === b.viewMode
+  )
 }
 
 /** Number of non-default "extra" filters (those living in the Máis filtros tray). */
@@ -201,13 +308,15 @@ export function entryPlatforms(e: LibraryEntryWithDetails): string[] {
   return Array.from(platforms)
 }
 
-export function entryPlayedYears(e: LibraryEntryWithDetails): number[] {
+export function entryPlayedYears(
+  e: LibraryEntryWithDetails,
+  currentYear?: number
+): number[] {
   const years = new Set<number>()
   for (const p of e.playthroughs) {
-    const startY = extractYear(p.startDate)
-    const endY = extractYear(p.endDate)
-    if (startY != null) years.add(startY)
-    if (endY != null) years.add(endY)
+    for (const y of getPlaythroughPlayedYears(p, currentYear)) {
+      years.add(y)
+    }
   }
   return Array.from(years).sort((a, b) => b - a)
 }
@@ -215,7 +324,7 @@ export function entryPlayedYears(e: LibraryEntryWithDetails): number[] {
 export function groupEntries(
   entries: LibraryEntryWithDetails[],
   groupBy: Exclude<GroupByOption, "none">,
-  options?: { platformFilter?: string }
+  options?: { platformFilter?: string; currentYear?: number }
 ): LibraryGroup[] {
   const buckets = new Map<string, LibraryGroup>()
   const addToBucket = (
@@ -273,7 +382,7 @@ export function groupEntries(
       }
 
       case "year_played": {
-        const years = entryPlayedYears(entry)
+        const years = entryPlayedYears(entry, options?.currentYear)
         if (years.length > 0) {
           for (const year of years) {
             addToBucket(`year-${year}`, { kind: "year_played", numericValue: year, label: String(year) }, entry)

@@ -9,9 +9,11 @@ import {
   STATUS_ORDER,
   computeAverageRating,
   computeDurationDays,
+  extractYear,
   formatCurrency,
   formatDisplayDate,
   getEffectiveStatus,
+  getPlaythroughPlayedYears,
   getShortPlatformName,
 } from "@/lib/game-utils"
 import { SectionHeader } from "@/components/ui/SectionHeader"
@@ -45,9 +47,12 @@ export interface StatsEntry {
 
 function extractYearFromPlaythrough(p: StatsPlaythrough): string[] {
   const years = new Set<string>()
-  for (const d of [p.endDate, p.startDate, p.purchaseDate, p.saleDate]) {
-    const m = d?.match(/\b(19|20)\d{2}\b/)
-    if (m) years.add(m[0])
+  for (const y of getPlaythroughPlayedYears(p)) {
+    years.add(String(y))
+  }
+  for (const d of [p.purchaseDate, p.saleDate]) {
+    const y = extractYear(d)
+    if (y != null) years.add(String(y))
   }
   years.add(String(new Date(p.updatedAt).getFullYear()))
   return Array.from(years)

@@ -2,7 +2,12 @@ import { prisma } from "@/lib/prisma"
 import { requireAuthenticatedUser } from "@/lib/auth-user"
 import { GAME_CARD_SELECT } from "@/lib/prisma-selects"
 import { STATUS_ORDER, type LibraryStatusKey } from "@/lib/game-utils"
-import { ALL, type LibraryEntryWithDetails } from "@/lib/library-filter"
+import {
+  ALL,
+  parseDefaultLibraryView,
+  type DefaultLibraryView,
+  type LibraryEntryWithDetails,
+} from "@/lib/library-filter"
 import { PageContainer } from "@/components/ui/PageShell"
 import { LibraryFilter } from "./LibraryFilter"
 
@@ -20,14 +25,26 @@ export default async function LibraryPage({
     searchParams,
   ])
 
+  const savedDefaultView = parseDefaultLibraryView(user.defaultLibraryView)
+
   const rawStatus = resolvedParams.status?.toUpperCase()
-  const initialStatus: LibraryStatusKey | typeof ALL =
+  const statusOverride =
     rawStatus && VALID_STATUS_TABS.has(rawStatus)
       ? (rawStatus as LibraryStatusKey | typeof ALL)
-      : ALL
+      : undefined
 
-  const initialPlatform = resolvedParams.platform?.trim() || ALL
-  const initialFavoritesOnly = resolvedParams.favorite === "1" || resolvedParams.favorite === "true"
+  const platformOverride = resolvedParams.platform?.trim() || undefined
+  const favoritesOverride =
+    resolvedParams.favorite !== undefined
+      ? resolvedParams.favorite === "1" || resolvedParams.favorite === "true"
+      : undefined
+
+  const initialView: DefaultLibraryView = {
+    ...savedDefaultView,
+    ...(statusOverride !== undefined ? { status: statusOverride } : {}),
+    ...(platformOverride !== undefined ? { platform: platformOverride } : {}),
+    ...(favoritesOverride !== undefined ? { favoritesOnly: favoritesOverride } : {}),
+  }
 
   const entries: LibraryEntryWithDetails[] = await prisma.libraryEntry.findMany({
     where: { userId: user.id },
@@ -61,12 +78,7 @@ export default async function LibraryPage({
 
   return (
     <PageContainer>
-      <LibraryFilter
-        entries={entries}
-        initialStatus={initialStatus}
-        initialPlatform={initialPlatform}
-        initialFavoritesOnly={initialFavoritesOnly}
-      />
+      <LibraryFilter entries={entries} initialView={initialView} />
     </PageContainer>
   )
 }

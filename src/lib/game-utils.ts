@@ -207,6 +207,46 @@ export function extractYear(dateStr?: string | null): number | null {
   return match ? Number(match[0]) : null
 }
 
+const MAX_PLAYED_YEAR_SPAN = 100
+
+/**
+ * Returns every calendar year a playthrough was played (ascending, unique).
+ * - When both `startDate` and `endDate` have years (`startY <= endY`), includes every year in `[startY, endY]`.
+ * - When `status` is `PLAYING` (or its sub-status `CASUAL`) with a `startDate` and no `endDate`,
+ *   assumes the game was played continuously from `startY` through `currentYear`.
+ */
+export function getPlaythroughPlayedYears(
+  playthrough: {
+    status?: PlaythroughStatus | LibraryStatusKey
+    startDate?: string | null
+    endDate?: string | null
+  },
+  currentYear: number = new Date().getFullYear()
+): number[] {
+  const startY = extractYear(playthrough.startDate)
+  const endY = extractYear(playthrough.endDate)
+  const years = new Set<number>()
+
+  if (startY != null) {
+    const isOngoing =
+      endY == null && (playthrough.status === "PLAYING" || playthrough.status === "CASUAL")
+    const rangeEnd = endY ?? (isOngoing && currentYear >= startY ? currentYear : startY)
+
+    if (rangeEnd >= startY && rangeEnd - startY <= MAX_PLAYED_YEAR_SPAN) {
+      for (let y = startY; y <= rangeEnd; y++) {
+        years.add(y)
+      }
+    } else {
+      years.add(startY)
+      if (endY != null) years.add(endY)
+    }
+  } else if (endY != null) {
+    years.add(endY)
+  }
+
+  return Array.from(years).sort((a, b) => a - b)
+}
+
 /**
  * Formats a compact year range for playthrough switcher pills:
  * - Same year: "2024"

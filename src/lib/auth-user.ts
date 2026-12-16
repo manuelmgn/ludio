@@ -27,6 +27,7 @@ export const getAuthenticatedUser = cache(async () => {
       avatarUrl: true,
       theme: true,
       language: true,
+      defaultLibraryView: true,
       createdAt: true,
     },
   })
