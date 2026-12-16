@@ -83,6 +83,7 @@ export default async function GamePage({ params, searchParams }: GamePageProps) 
             includedInPlan: true,
             planId: true,
             plan: { select: { name: true } },
+            otherAcquisition: true,
             createdAt: true,
             updatedAt: true,
             journalEntries: {
@@ -146,6 +147,7 @@ export default async function GamePage({ params, searchParams }: GamePageProps) 
       saleDate: pt.saleDate,
       includedInPlan: pt.includedInPlan,
       planId: pt.planId,
+      otherAcquisition: pt.otherAcquisition,
       journalEntries: pt.journalEntries.map((j) => ({
         id: j.id,
         title: j.title,
@@ -164,6 +166,7 @@ export default async function GamePage({ params, searchParams }: GamePageProps) 
       platform: pt.platform,
       includedInPlan: pt.includedInPlan,
       planName: pt.plan?.name ?? null,
+      otherAcquisition: pt.otherAcquisition,
       purchasePrice: pt.purchasePrice,
       purchaseStoreName: pt.purchaseStore?.name ?? null,
       purchaseDate: pt.purchaseDate,

@@ -7,15 +7,17 @@ import { revalidateLibraryGame } from "@/lib/revalidate"
 import { companionConnections, resolveCompanionIds } from "@/lib/playthrough-companions"
 import { deleteLocalUpload } from "@/lib/storage"
 import {
+  isOtherAcquisitionType,
   isOwnershipStatus,
   isPlaythroughStatus,
   MAX_ENTITY_NAME_LENGTH,
+  normalizeOtherAcquisition,
   normalizePartialDateString,
   normalizePrice,
   normalizeRating,
   normalizeTextInput,
 } from "@/lib/validation"
-import type { OwnershipStatus, PlaythroughStatus } from "@generated/prisma/enums"
+import type { OtherAcquisitionType, OwnershipStatus, PlaythroughStatus } from "@generated/prisma/enums"
 
 export interface ActionResponse {
   success: boolean
@@ -40,6 +42,8 @@ export interface AddGameData {
   // Subscription plan
   includedInPlan?: boolean
   planId?: string
+  // Other non-purchase acquisition
+  otherAcquisition?: OtherAcquisitionType | null
   companions?: string[]
 }
 
@@ -126,9 +130,15 @@ export async function addGameToLibrary(gameId: string, data: AddGameData): Promi
     const normalizedReview = normalizeTextInput(data.publicReview)
     const normalizedRating = normalizeRating(data.rating)
 
+    if (data.otherAcquisition != null && !isOtherAcquisitionType(data.otherAcquisition)) {
+      return { success: false, error: "Tipo de adquisición non válido." }
+    }
+
     const includedInPlan = Boolean(data.includedInPlan)
-    const purchaseStoreId = includedInPlan ? null : toNullableString(data.purchaseStoreId)
-    const saleStoreId = includedInPlan ? null : toNullableString(data.saleStoreId)
+    const otherAcquisition = includedInPlan ? null : normalizeOtherAcquisition(data.otherAcquisition)
+    const isNonPurchase = includedInPlan || otherAcquisition !== null
+    const purchaseStoreId = isNonPurchase ? null : toNullableString(data.purchaseStoreId)
+    const saleStoreId = isNonPurchase ? null : toNullableString(data.saleStoreId)
     const planId = includedInPlan ? toNullableString(data.planId) : null
 
     const ownershipOk = await validateStoreAndPlanOwnership(
@@ -185,14 +195,15 @@ export async function addGameToLibrary(gameId: string, data: AddGameData): Promi
           endDate: normalizePartialDateString(data.endDate),
           rating: normalizedRating,
           review: normalizedReview,
-          purchasePrice: includedInPlan ? null : normalizePrice(data.purchasePrice),
+          purchasePrice: isNonPurchase ? null : normalizePrice(data.purchasePrice),
           purchaseStoreId,
-          purchaseDate: includedInPlan ? null : normalizePartialDateString(data.purchaseDate),
-          salePrice: includedInPlan ? null : normalizePrice(data.salePrice),
+          purchaseDate: isNonPurchase ? null : normalizePartialDateString(data.purchaseDate),
+          salePrice: isNonPurchase ? null : normalizePrice(data.salePrice),
           saleStoreId,
-          saleDate: includedInPlan ? null : normalizePartialDateString(data.saleDate),
+          saleDate: isNonPurchase ? null : normalizePartialDateString(data.saleDate),
           includedInPlan,
           planId,
+          otherAcquisition,
           ...(companionIds.length > 0
             ? { companions: { create: companionConnections(companionIds) } }
             : {}),
@@ -325,6 +336,7 @@ export interface UpdatePlaythroughData {
   saleDate?: string | null
   includedInPlan?: boolean
   planId?: string | null
+  otherAcquisition?: OtherAcquisitionType | null
   companions?: string[]
 }
 
@@ -343,12 +355,16 @@ export async function updatePlaythrough(
     if (!isPlaythroughStatus(data.status)) {
       return { success: false, error: "Estado non válido." }
     }
+    if (data.otherAcquisition != null && !isOtherAcquisitionType(data.otherAcquisition)) {
+      return { success: false, error: "Tipo de adquisición non válido." }
+    }
 
     const playthrough = await prisma.playthrough.findUnique({
       where: { id: playthroughId },
       select: {
         id: true,
         includedInPlan: true,
+        otherAcquisition: true,
         purchaseStoreId: true,
         saleStoreId: true,
         planId: true,
@@ -375,13 +391,19 @@ export async function updatePlaythrough(
 
     const nextIncludedInPlan =
       data.includedInPlan !== undefined ? data.includedInPlan : playthrough.includedInPlan
+    const nextOtherAcquisition = nextIncludedInPlan
+      ? null
+      : data.otherAcquisition !== undefined
+        ? normalizeOtherAcquisition(data.otherAcquisition)
+        : playthrough.otherAcquisition
+    const isNonPurchase = nextIncludedInPlan || nextOtherAcquisition !== null
 
-    const nextPurchaseStoreId = nextIncludedInPlan
+    const nextPurchaseStoreId = isNonPurchase
       ? null
       : data.purchaseStoreId !== undefined
         ? toNullableString(data.purchaseStoreId)
         : playthrough.purchaseStoreId
-    const nextSaleStoreId = nextIncludedInPlan
+    const nextSaleStoreId = isNonPurchase
       ? null
       : data.saleStoreId !== undefined
         ? toNullableString(data.saleStoreId)
@@ -426,24 +448,25 @@ export async function updatePlaythrough(
         review: data.review !== undefined ? normalizeTextInput(data.review) : playthrough.review,
         includedInPlan: nextIncludedInPlan,
         planId: nextPlanId,
-        purchasePrice: nextIncludedInPlan
+        otherAcquisition: nextOtherAcquisition,
+        purchasePrice: isNonPurchase
           ? null
           : data.purchasePrice !== undefined
             ? normalizePrice(data.purchasePrice)
             : playthrough.purchasePrice,
         purchaseStoreId: nextPurchaseStoreId,
-        purchaseDate: nextIncludedInPlan
+        purchaseDate: isNonPurchase
           ? null
           : data.purchaseDate !== undefined
             ? normalizePartialDateString(data.purchaseDate)
             : playthrough.purchaseDate,
-        salePrice: nextIncludedInPlan
+        salePrice: isNonPurchase
           ? null
           : data.salePrice !== undefined
             ? normalizePrice(data.salePrice)
             : playthrough.salePrice,
         saleStoreId: nextSaleStoreId,
-        saleDate: nextIncludedInPlan
+        saleDate: isNonPurchase
           ? null
           : data.saleDate !== undefined
             ? normalizePartialDateString(data.saleDate)

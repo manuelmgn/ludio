@@ -52,7 +52,7 @@ export function SegmentedControl<T extends string>({
             className={cn(
               "inline-flex items-center justify-center gap-1.5 rounded-[8px] font-semibold transition-colors cursor-pointer",
               size === "sm" ? "px-2.5 py-1 text-xs" : "px-3.5 py-1.5 text-[13px] min-h-[32px]",
-              fullWidth && "flex-1",
+              fullWidth && "flex-1 min-w-0",
               active ? "bg-surface-highest text-foreground" : "text-muted hover:text-foreground"
             )}
           >

@@ -1,7 +1,8 @@
 "use client"
 
 import { useState } from "react"
-import { Layers } from "lucide-react"
+import { Layers, Package } from "lucide-react"
+import type { OtherAcquisitionType } from "@generated/prisma/enums"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { formatCurrency, formatDisplayDate, formatNetCost, getShortPlatformName } from "@/lib/game-utils"
 import { cn } from "@/components/ui/GlassPanel"
@@ -15,6 +16,7 @@ export interface EconomyPlaythroughItem {
   platform: string
   includedInPlan: boolean
   planName: string | null
+  otherAcquisition?: OtherAcquisitionType | null
   purchasePrice: number | null
   purchaseStoreName: string | null
   purchaseDate: string | null
@@ -46,12 +48,18 @@ export function EconomySection({ items }: { items: EconomyPlaythroughItem[] }) {
   const [modalOpen, setModalOpen] = useState(false)
 
   const relevant = items.filter(
-    (p) => p.includedInPlan || p.purchasePrice != null || p.salePrice != null
+    (p) => p.includedInPlan || p.otherAcquisition != null || p.purchasePrice != null || p.salePrice != null
   )
   if (relevant.length === 0) return null
 
-  const purchases = relevant.filter((p) => !p.includedInPlan && (p.purchasePrice != null || p.salePrice != null))
+  const purchases = relevant.filter(
+    (p) => !p.includedInPlan && p.otherAcquisition == null && (p.purchasePrice != null || p.salePrice != null)
+  )
   const planOnly = purchases.length === 0 ? relevant.filter((p) => p.includedInPlan) : []
+  const otherOnly =
+    purchases.length === 0 && planOnly.length === 0
+      ? relevant.filter((p) => p.otherAcquisition != null)
+      : []
 
   const totalInvested = purchases.reduce((acc, p) => acc + (p.purchasePrice ?? 0), 0)
   const totalRecovered = purchases.reduce((acc, p) => acc + (p.salePrice ?? 0), 0)
@@ -69,6 +77,22 @@ export function EconomySection({ items }: { items: EconomyPlaythroughItem[] }) {
               <span className="inline-flex items-center justify-end gap-1.5 text-primary-text font-medium">
                 <Layers className="w-3.5 h-3.5" aria-hidden="true" />
                 {planOnly[0].planName || t("included_in_plan_badge")}
+              </span>
+            }
+          />
+        </InsetList>
+      )}
+
+      {otherOnly.length > 0 && (
+        <InsetList>
+          <InsetRow
+            label={t("acquisition_other_tab")}
+            value={
+              <span className="inline-flex items-center justify-end gap-1.5 text-primary-text font-medium">
+                <Package className="w-3.5 h-3.5" aria-hidden="true" />
+                {otherOnly[0].otherAcquisition === "BORROWED"
+                  ? t("ownership_borrowed")
+                  : t("ownership_downloaded")}
               </span>
             }
           />

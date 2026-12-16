@@ -1,12 +1,15 @@
 "use client"
 
 import { useId, useState } from "react"
-import { Euro, Layers, Plus } from "lucide-react"
+import { Euro, Layers, Package, Plus } from "lucide-react"
+import type { OtherAcquisitionType } from "@generated/prisma/enums"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { sortByNameAlphabetically } from "@/lib/game-utils"
 import { SegmentedControl } from "@/components/ui/SegmentedControl"
 import { FieldLabel } from "@/components/ui/FieldLabel"
 import { DateInput } from "@/components/ui/DateInput"
+
+export type AcquisitionMode = "price" | "plan" | "other"
 
 export interface NamedOption {
   id: string
@@ -15,6 +18,7 @@ export interface NamedOption {
 
 export interface PlaythroughAcquisitionDefaults {
   planId?: string | null
+  otherAcquisition?: OtherAcquisitionType | null
   purchasePrice?: number | null
   purchaseStoreId?: string | null
   purchaseDate?: string | null
@@ -25,6 +29,7 @@ export interface PlaythroughAcquisitionDefaults {
 
 export interface PlaythroughAcquisitionValues {
   planId: string
+  otherAcquisition: OtherAcquisitionType | ""
   purchasePrice: string
   purchaseStoreId: string
   purchaseDate: string
@@ -34,8 +39,8 @@ export interface PlaythroughAcquisitionValues {
 }
 
 interface PlaythroughAcquisitionFieldsProps {
-  mode: "price" | "plan"
-  onModeChange: (mode: "price" | "plan") => void
+  mode: AcquisitionMode
+  onModeChange: (mode: AcquisitionMode) => void
   stores: NamedOption[]
   plans: NamedOption[]
   /** Uncontrolled initial values (used by FormData-based forms like AddToLibraryModal). */
@@ -133,8 +138,8 @@ export function PlaythroughAcquisitionFields({
             value: "price",
             label: (
               <>
-                <Euro className={isStacked ? "w-3 h-3" : "w-3.5 h-3.5"} aria-hidden="true" />
-                <span>{t("acquisition_price_tab")}</span>
+                <Euro className={isStacked ? "w-3 h-3 shrink-0" : "w-3.5 h-3.5 shrink-0"} aria-hidden="true" />
+                <span className="truncate">{t("acquisition_price_tab")}</span>
               </>
             ),
           },
@@ -142,8 +147,17 @@ export function PlaythroughAcquisitionFields({
             value: "plan",
             label: (
               <>
-                <Layers className={isStacked ? "w-3 h-3" : "w-3.5 h-3.5"} aria-hidden="true" />
-                <span>{t("acquisition_plan_tab")}</span>
+                <Layers className={isStacked ? "w-3 h-3 shrink-0" : "w-3.5 h-3.5 shrink-0"} aria-hidden="true" />
+                <span className="truncate">{t("acquisition_plan_tab")}</span>
+              </>
+            ),
+          },
+          {
+            value: "other",
+            label: (
+              <>
+                <Package className={isStacked ? "w-3 h-3 shrink-0" : "w-3.5 h-3.5 shrink-0"} aria-hidden="true" />
+                <span className="truncate">{t("acquisition_other_tab")}</span>
               </>
             ),
           },
@@ -174,6 +188,29 @@ export function PlaythroughAcquisitionFields({
           </select>
           <p className="text-[11px] text-zinc-400 leading-relaxed">
             {t("plan_included_hint")}
+          </p>
+        </div>
+      ) : mode === "other" ? (
+        <div className="flex flex-col gap-1.5">
+          <FieldLabel htmlFor={`${fieldId}-other`}>{t("other_acquisition_label")}</FieldLabel>
+          <select
+            id={`${fieldId}-other`}
+            name="otherAcquisition"
+            {...(isControlled
+              ? {
+                  value: values.otherAcquisition || "DOWNLOADED",
+                  onChange: (e) =>
+                    onChange?.("otherAcquisition", e.target.value as OtherAcquisitionType),
+                }
+              : { defaultValue: defaults?.otherAcquisition || "DOWNLOADED" })}
+            disabled={disabled}
+            className={inputClassName}
+          >
+            <option value="DOWNLOADED">{t("ownership_downloaded")}</option>
+            <option value="BORROWED">{t("ownership_borrowed")}</option>
+          </select>
+          <p className="text-[11px] text-zinc-400 leading-relaxed">
+            {t("other_acquisition_hint")}
           </p>
         </div>
       ) : !isPurchaseVisible && !isSaleVisible ? (

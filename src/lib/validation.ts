@@ -1,8 +1,9 @@
-import { OwnershipStatus, PrivacyLevel, PlaythroughStatus } from "@generated/prisma/enums"
+import { OtherAcquisitionType, OwnershipStatus, PrivacyLevel, PlaythroughStatus } from "@generated/prisma/enums"
 
 export const PLAYTHROUGH_STATUSES = Object.values(PlaythroughStatus) as string[]
 export const PRIVACY_LEVELS = Object.values(PrivacyLevel) as string[]
 export const OWNERSHIP_STATUSES = Object.values(OwnershipStatus) as string[]
+export const OTHER_ACQUISITION_TYPES = Object.values(OtherAcquisitionType) as string[]
 
 export const USERNAME_REGEX = /^[a-zA-Z0-9_-]{3,20}$/
 export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -82,6 +83,14 @@ export function isPrivacyLevel(value: unknown): value is PrivacyLevel {
 
 export function isOwnershipStatus(value: unknown): value is OwnershipStatus {
   return typeof value === "string" && OWNERSHIP_STATUSES.includes(value)
+}
+
+export function isOtherAcquisitionType(value: unknown): value is OtherAcquisitionType {
+  return typeof value === "string" && OTHER_ACQUISITION_TYPES.includes(value)
+}
+
+export function normalizeOtherAcquisition(value: unknown): OtherAcquisitionType | null {
+  return isOtherAcquisitionType(value) ? value : null
 }
 
 /** Parses any unknown/FormData value into a safe PrivacyLevel, defaulting to PRIVATE. */

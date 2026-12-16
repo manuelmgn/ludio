@@ -73,4 +73,24 @@ describe("PlaythroughAcquisitionFields", () => {
     expect(html).not.toContain("border-amber-300/60 text-amber-300")
     expect(html).not.toContain("border-emerald-300/60 text-emerald-300")
   })
+
+  it("renders the Outros tab and dropdown with Descargado and Préstamo options", () => {
+    const html = renderToStaticMarkup(
+      <LanguageProvider initialLanguage="gl">
+        <PlaythroughAcquisitionFields
+          {...baseProps}
+          mode="other"
+          defaults={{ otherAcquisition: "BORROWED" }}
+        />
+      </LanguageProvider>
+    )
+
+    expect(html).toContain("Outros")
+    expect(html).toContain('name="otherAcquisition"')
+    expect(html).toContain('value="DOWNLOADED"')
+    expect(html).toContain("Descargado")
+    expect(html).toContain('value="BORROWED"')
+    expect(html).toContain("Préstamo")
+    expect(html).not.toContain('name="purchasePrice"')
+  })
 })

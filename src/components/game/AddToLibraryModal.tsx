@@ -20,7 +20,8 @@ import { Select } from "@/components/ui/Select"
 import { FieldLabel } from "@/components/ui/FieldLabel"
 import { AlertBanner } from "@/components/ui/AlertBanner"
 import { StarRatingInput } from "@/components/ui/StarRatingInput"
-import { PlaythroughAcquisitionFields } from "@/components/game/PlaythroughAcquisitionFields"
+import type { OtherAcquisitionType } from "@generated/prisma/enums"
+import { PlaythroughAcquisitionFields, type AcquisitionMode } from "@/components/game/PlaythroughAcquisitionFields"
 import { CompanionInput } from "@/components/game/CompanionInput"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { cn } from "@/components/ui/GlassPanel"
@@ -68,7 +69,7 @@ export function AddToLibraryModal({
   const [reviewText, setReviewText] = useState("")
   const [companions, setCompanions] = useState<string[]>([])
   const [showPricing, setShowPricing] = useState(false)
-  const [acquisitionMode, setAcquisitionMode] = useState<"price" | "plan">("price")
+  const [acquisitionMode, setAcquisitionMode] = useState<AcquisitionMode>("price")
   const [error, setError] = useState<string | null>(null)
 
   const allPlatforms = sortAlphabetically(
@@ -101,7 +102,10 @@ export function AddToLibraryModal({
     const publicReview = status === "COMPLETED" || status === "INFINITE" ? reviewText.trim() : ""
 
     const isPlan = !isWishlist && showPricing && acquisitionMode === "plan"
+    const isOther = !isWishlist && showPricing && acquisitionMode === "other"
+    const isNonPurchase = isWishlist || isPlan || isOther
     const planId = (formData.get("planId") as string)?.trim()
+    const otherAcquisition = (formData.get("otherAcquisition") as OtherAcquisitionType | null) || "DOWNLOADED"
 
     const purchasePriceStr = (formData.get("purchasePrice") as string)?.trim() ?? ""
     const purchaseStoreId = (formData.get("purchaseStoreId") as string)?.trim()
@@ -120,9 +124,9 @@ export function AddToLibraryModal({
     }
 
     const parsedPurchase =
-      isWishlist || isPlan ? { valid: true as const, value: null } : parseOptionalPrice(purchasePriceStr)
+      isNonPurchase ? { valid: true as const, value: null } : parseOptionalPrice(purchasePriceStr)
     const parsedSale =
-      isWishlist || isPlan ? { valid: true as const, value: null } : parseOptionalPrice(salePriceStr)
+      isNonPurchase ? { valid: true as const, value: null } : parseOptionalPrice(salePriceStr)
 
     if (!parsedPurchase.valid || !parsedSale.valid) {
       setError(t("playthrough_price_invalid"))
@@ -139,13 +143,14 @@ export function AddToLibraryModal({
           rating: !isWishlist && selectedRating > 0 ? selectedRating : undefined,
           publicReview: publicReview || undefined,
           purchasePrice: parsedPurchase.value ?? undefined,
-          purchaseStoreId: !isWishlist && !isPlan ? purchaseStoreId || undefined : undefined,
-          purchaseDate: !isWishlist && !isPlan ? purchaseDate || undefined : undefined,
+          purchaseStoreId: !isNonPurchase ? purchaseStoreId || undefined : undefined,
+          purchaseDate: !isNonPurchase ? purchaseDate || undefined : undefined,
           salePrice: parsedSale.value ?? undefined,
-          saleStoreId: !isWishlist && !isPlan ? saleStoreId || undefined : undefined,
-          saleDate: !isWishlist && !isPlan ? saleDate || undefined : undefined,
+          saleStoreId: !isNonPurchase ? saleStoreId || undefined : undefined,
+          saleDate: !isNonPurchase ? saleDate || undefined : undefined,
           includedInPlan: isPlan,
           planId: isPlan ? planId || undefined : undefined,
+          otherAcquisition: isOther ? otherAcquisition : undefined,
           companions: isWishlist ? undefined : companions,
         })
 

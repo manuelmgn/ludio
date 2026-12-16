@@ -513,5 +513,8 @@
   "toast_region_label": "Notificacións",
   "autosave_saving": "Gardando cambios...",
   "autosave_saved": "Cambios gardados",
-  "autosave_error": "Non se puideron gardar os cambios."
+  "autosave_error": "Non se puideron gardar os cambios.",
+  "acquisition_other_tab": "Outros",
+  "other_acquisition_label": "Tipo de adquisición",
+  "other_acquisition_hint": "Marcarase como obtido sen contabilizar prezo de compra."
 }

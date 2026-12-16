@@ -48,6 +48,11 @@ enum OwnershipStatus {
   SUBSCRIPTION
 }
 
+enum OtherAcquisitionType {
+  DOWNLOADED
+  BORROWED
+}
+
 model User {
   id           String  @id @default(uuid())
   email        String  @unique
@@ -173,6 +178,9 @@ model Playthrough {
   includedInPlan Boolean @default(false)
   planId         String?
   plan           Plan?   @relation(fields: [planId], references: [id], onDelete: SetNull)
+
+  // Other non-purchase acquisition (alternative to purchase pricing / plan)
+  otherAcquisition OtherAcquisitionType?
 
   journalEntries PlaythroughJournalEntry[]
   companions     PlaythroughCompanion[]

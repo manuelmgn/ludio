@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import Image from "next/image"
 import { Feather, Loader2, Maximize2 } from "lucide-react"
-import type { PlaythroughStatus } from "@generated/prisma/enums"
+import type { OtherAcquisitionType, PlaythroughStatus } from "@generated/prisma/enums"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { useToast } from "@/contexts/ToastContext"
 import {
@@ -42,6 +42,7 @@ import { MarkdownEditor } from "@/components/markdown/MarkdownEditor"
 import { MarkdownRenderer } from "@/components/markdown/MarkdownRenderer"
 import {
   PlaythroughAcquisitionFields,
+  type AcquisitionMode,
   type PlaythroughAcquisitionValues,
 } from "@/components/game/PlaythroughAcquisitionFields"
 import { CompanionInput } from "@/components/game/CompanionInput"
@@ -74,6 +75,7 @@ export interface FullPlaythroughData {
   saleDate: string | null
   includedInPlan: boolean
   planId: string | null
+  otherAcquisition: OtherAcquisitionType | null
   journalEntries: PlaythroughJournalItem[]
 }
 
@@ -96,7 +98,7 @@ interface DetailsDraft extends PlaythroughAcquisitionValues {
   startDate: string
   endDate: string
   companions: string[]
-  acquisitionMode: "price" | "plan"
+  acquisitionMode: AcquisitionMode
 }
 
 const AUTOSAVE_DEBOUNCE_MS = 650
@@ -109,8 +111,13 @@ function createInitialDraft(playthrough: FullPlaythroughData): DetailsDraft {
     startDate: playthrough.startDate ?? "",
     endDate: playthrough.endDate ?? "",
     companions: playthrough.companions,
-    acquisitionMode: playthrough.includedInPlan ? "plan" : "price",
+    acquisitionMode: playthrough.includedInPlan
+      ? "plan"
+      : playthrough.otherAcquisition
+        ? "other"
+        : "price",
     planId: playthrough.planId ?? "",
+    otherAcquisition: playthrough.otherAcquisition ?? "",
     purchasePrice: playthrough.purchasePrice != null ? String(playthrough.purchasePrice) : "",
     purchaseStoreId: playthrough.purchaseStoreId ?? "",
     purchaseDate: playthrough.purchaseDate ?? "",
@@ -180,10 +187,12 @@ export function PlaythroughModal({
       }
 
       const isPlan = target.acquisitionMode === "plan"
-      const parsedPurchase = isPlan
+      const isOther = target.acquisitionMode === "other"
+      const isNonPurchase = isPlan || isOther
+      const parsedPurchase = isNonPurchase
         ? { valid: true as const, value: null }
         : parseOptionalPrice(target.purchasePrice)
-      const parsedSale = isPlan
+      const parsedSale = isNonPurchase
         ? { valid: true as const, value: null }
         : parseOptionalPrice(target.salePrice)
 
@@ -213,12 +222,13 @@ export function PlaythroughModal({
           companions: target.companions,
           includedInPlan: isPlan,
           planId: isPlan ? target.planId || null : null,
-          purchasePrice: isPlan ? null : parsedPurchase.value,
-          purchaseStoreId: isPlan ? null : target.purchaseStoreId || null,
-          purchaseDate: isPlan ? null : target.purchaseDate || null,
-          salePrice: isPlan ? null : parsedSale.value,
-          saleStoreId: isPlan ? null : target.saleStoreId || null,
-          saleDate: isPlan ? null : target.saleDate || null,
+          otherAcquisition: isOther ? (target.otherAcquisition || "DOWNLOADED") : null,
+          purchasePrice: isNonPurchase ? null : parsedPurchase.value,
+          purchaseStoreId: isNonPurchase ? null : target.purchaseStoreId || null,
+          purchaseDate: isNonPurchase ? null : target.purchaseDate || null,
+          salePrice: isNonPurchase ? null : parsedSale.value,
+          saleStoreId: isNonPurchase ? null : target.saleStoreId || null,
+          saleDate: isNonPurchase ? null : target.saleDate || null,
         })
 
         if (seq !== saveSeqRef.current) return
@@ -301,7 +311,10 @@ export function PlaythroughModal({
       value: PlaythroughAcquisitionValues[K]
     ) => {
       const immediate =
-        field === "planId" || field === "purchaseStoreId" || field === "saleStoreId"
+        field === "planId" ||
+        field === "otherAcquisition" ||
+        field === "purchaseStoreId" ||
+        field === "saleStoreId"
       updateDraft({ [field]: value } as Partial<DetailsDraft>, { immediate })
     },
     [updateDraft]
@@ -649,7 +662,15 @@ export function PlaythroughModal({
         <PlaythroughAcquisitionFields
           mode={draft.acquisitionMode}
           onModeChange={(nextMode) =>
-            updateDraft({ acquisitionMode: nextMode }, { immediate: true })
+            updateDraft(
+              {
+                acquisitionMode: nextMode,
+                ...(nextMode === "other" && !draft.otherAcquisition
+                  ? { otherAcquisition: "DOWNLOADED" as OtherAcquisitionType }
+                  : {}),
+              },
+              { immediate: true }
+            )
           }
           stores={stores}
           plans={plans}
@@ -658,6 +679,7 @@ export function PlaythroughModal({
           inputClassName={selectInputClass}
           values={{
             planId: draft.planId,
+            otherAcquisition: draft.otherAcquisition,
             purchasePrice: draft.purchasePrice,
             purchaseStoreId: draft.purchaseStoreId,
             purchaseDate: draft.purchaseDate,
