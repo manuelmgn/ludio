@@ -3,7 +3,8 @@
 import { useState } from "react"
 import { Layers } from "lucide-react"
 import { useLanguage } from "@/contexts/LanguageContext"
-import { formatCurrency, formatDisplayDate, getShortPlatformName } from "@/lib/game-utils"
+import { formatCurrency, formatDisplayDate, formatNetCost, getShortPlatformName } from "@/lib/game-utils"
+import { cn } from "@/components/ui/GlassPanel"
 import { SectionHeader } from "@/components/ui/SectionHeader"
 import { InsetList, InsetRow } from "@/components/ui/InsetList"
 import { Modal } from "@/components/ui/Modal"
@@ -20,6 +21,23 @@ export interface EconomyPlaythroughItem {
   salePrice: number | null
   saleStoreName: string | null
   saleDate: string | null
+}
+
+function NetCostValue({
+  amount,
+  language,
+  className,
+}: {
+  amount: number
+  language: "gl" | "pt"
+  className?: string
+}) {
+  const isProfit = Math.round(amount * 100) < 0
+  return (
+    <span className={cn("font-mono font-semibold tabular-nums", isProfit && "text-[#6ce58b]", className)}>
+      {formatNetCost(amount, language)}
+    </span>
+  )
 }
 
 /** Adaptive Economy card: inline detail for 1 purchase; summary + breakdown modal for 2+. */
@@ -88,11 +106,7 @@ export function EconomySection({ items }: { items: EconomyPlaythroughItem[] }) {
           {purchases[0].salePrice != null && (
             <InsetRow
               label={t("game_economy_net")}
-              value={
-                <span className="font-mono font-semibold tabular-nums">
-                  {formatCurrency(totalNet, language)}
-                </span>
-              }
+              value={<NetCostValue amount={totalNet} language={language} />}
             />
           )}
         </InsetList>
@@ -117,7 +131,7 @@ export function EconomySection({ items }: { items: EconomyPlaythroughItem[] }) {
             )}
             <InsetRow
               label={t("game_economy_net")}
-              value={<span className="font-mono font-semibold tabular-nums">{formatCurrency(totalNet, language)}</span>}
+              value={<NetCostValue amount={totalNet} language={language} />}
             />
             <InsetRow
               value={<span className="text-primary-text font-medium">{t("game_economy_detail")}</span>}
@@ -173,11 +187,7 @@ export function EconomySection({ items }: { items: EconomyPlaythroughItem[] }) {
                     )}
                     <InsetRow
                       label={t("game_economy_net")}
-                      value={
-                        <span className="font-mono font-semibold tabular-nums">
-                          {formatCurrency(net, language)}
-                        </span>
-                      }
+                      value={<NetCostValue amount={net} language={language} />}
                     />
                   </InsetList>
                 )
@@ -186,11 +196,7 @@ export function EconomySection({ items }: { items: EconomyPlaythroughItem[] }) {
               <InsetList>
                 <InsetRow
                   label={t("game_economy_total_net")}
-                  value={
-                    <span className="font-mono font-bold text-base tabular-nums">
-                      {formatCurrency(totalNet, language)}
-                    </span>
-                  }
+                  value={<NetCostValue amount={totalNet} language={language} className="font-bold text-base" />}
                 />
               </InsetList>
             </div>

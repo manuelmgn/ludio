@@ -201,4 +201,13 @@ describe("status taxonomy & derived values", () => {
     expect(formatDisplayDate("2023-05-12", true)).toBe("12/05/2023")
     expect(formatDisplayDate("2023")).toBe("2023")
   })
+
+  it("formats net cost with + and celebration emoji when negative (profit)", async () => {
+    const { formatCurrency, formatNetCost } = await import("./game-utils")
+    expect(formatNetCost(15, "gl")).toBe(formatCurrency(15, "gl"))
+    expect(formatNetCost(0, "gl")).toBe(formatCurrency(0, "gl"))
+    expect(formatNetCost(-0.001, "gl")).toBe(formatCurrency(0, "gl"))
+    expect(formatNetCost(-10.5, "gl")).toBe(`+${formatCurrency(10.5, "gl")} 🎉`)
+    expect(formatNetCost(-10.5, "pt")).toBe(`+${formatCurrency(10.5, "pt")} 🎉`)
+  })
 })

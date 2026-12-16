@@ -277,6 +277,18 @@ export function formatCurrency(amount: number, lang: "gl" | "pt" = "gl"): string
 }
 
 /**
+ * Formats a game's net cost (invested − recovered).
+ * A negative net cost means a net profit, so it renders with a leading `+` and `🎉`.
+ */
+export function formatNetCost(amount: number, lang: "gl" | "pt" = "gl"): string {
+  const roundedCents = Math.round(amount * 100)
+  if (roundedCents < 0) {
+    return `+${formatCurrency(Math.abs(roundedCents) / 100, lang)} 🎉`
+  }
+  return formatCurrency(roundedCents === 0 ? 0 : roundedCents / 100, lang)
+}
+
+/**
  * Swaps the IGDB image size segment (e.g. t_cover_big → t_cover_small) so small
  * thumbnails don't download full-size artwork upstream. Returns null for null.
  */
