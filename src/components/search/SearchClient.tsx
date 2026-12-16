@@ -35,7 +35,10 @@ interface ExploreGame {
   igdbRating: number | null
 }
 
+export type SearchMode = "search" | "explore"
+
 interface SearchClientProps {
+  mode?: SearchMode
   initialLibraryIds: string[]
   exploreGames: ExploreGame[]
   customPlatforms: string[]
@@ -57,6 +60,7 @@ function normalizeClientKey(term: string): string {
 }
 
 export function SearchClient({
+  mode = "search",
   initialLibraryIds,
   exploreGames,
   customPlatforms,
@@ -68,6 +72,8 @@ export function SearchClient({
   const router = useRouter()
   const searchParams = useSearchParams()
   const urlQ = searchParams?.get("q") || ""
+  const isExplore = mode === "explore"
+  const basePath = isExplore ? "/explore" : "/search"
 
   const [query, setQuery] = useState(urlQ)
   const [typeFilter, setTypeFilter] = useState<TypeOption>("all")
@@ -208,7 +214,7 @@ export function SearchClient({
     setQuery(trimmed)
     setTypeFilter("all")
     setPlatformFilter("all")
-    router.replace(`/search?q=${encodeURIComponent(trimmed)}`, { scroll: false })
+    router.replace(`${basePath}?q=${encodeURIComponent(trimmed)}`, { scroll: false })
     void executeSearch(trimmed, { saveRecent: true, force: true })
   }
 
@@ -224,7 +230,7 @@ export function SearchClient({
     setCatalogHits([])
     setTypeFilter("all")
     setPlatformFilter("all")
-    router.replace("/search", { scroll: false })
+    router.replace(basePath, { scroll: false })
   }
 
   const availablePlatforms = useMemo(() => {
@@ -284,7 +290,7 @@ export function SearchClient({
     <div className="flex flex-col gap-6">
       <header>
         <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-          {t("search")}
+          {t(isExplore ? "explore" : "search")}
         </h1>
       </header>
 

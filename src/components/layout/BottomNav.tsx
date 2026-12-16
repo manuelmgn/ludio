@@ -23,7 +23,7 @@ export function BottomNav() {
     { href: "/settings", label: t("settings"), icon: Settings },
   ]
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href))
-  const searchActive = pathname.startsWith("/search")
+  const searchActive = pathname.startsWith("/search") || pathname.startsWith("/explore")
 
   return (
     <nav

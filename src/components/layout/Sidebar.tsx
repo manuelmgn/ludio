@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname, useSearchParams } from "next/navigation"
-import { BarChart3, Home, Library, Settings, type LucideIcon } from "lucide-react"
+import { BarChart3, Compass, Home, Library, Settings, type LucideIcon } from "lucide-react"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { BrandLogo } from "@/components/ui/BrandLogo"
 import { Avatar } from "@/components/ui/Avatar"
@@ -77,6 +77,7 @@ export function Sidebar({ user, counts }: SidebarProps) {
         <div className="flex flex-col gap-0.5">
           <NavItem href="/" label={t("home")} icon={Home} active={isActive("/")} />
           <NavItem href="/library" label={t("library")} icon={Library} active={onLibrary && !activeStatus} count={counts.total} />
+          <NavItem href="/explore" label={t("explore")} icon={Compass} active={isActive("/explore")} />
           <NavItem href="/stats" label={t("nav_stats")} icon={BarChart3} active={isActive("/stats")} />
         </div>
 

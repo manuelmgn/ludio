@@ -13,6 +13,7 @@
   "logout": "Pechar sesión",
   "library": "Biblioteca",
   "search": "Buscar",
+  "explore": "Explora",
   "search_placeholder": "Buscar un xogo (ex: Chrono Trigger, Zelda, Metroid)...",
   "search_empty": "Non se atoparon resultados.",
   "search_hint": "Escribe o nome dun xogo para buscalo.",
