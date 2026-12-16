@@ -1,4 +1,5 @@
-export type MarkdownAction = "heading" | "bold" | "italic" | "list" | "quote"
+export type HeadingLevel = 1 | 2 | 3 | 4
+export type MarkdownAction = "h1" | "h2" | "h3" | "h4" | "heading" | "bold" | "italic" | "list" | "quote"
 
 export interface TextEdit {
   value: string
@@ -41,6 +42,26 @@ function prefixLines(value: string, start: number, end: number, prefix: string):
   }
 }
 
+const HEADING_PREFIX_RE = /^#{1,6}\s+/
+
+function applyHeading(value: string, start: number, end: number, level: HeadingLevel): TextEdit {
+  const prefix = `${"#".repeat(level)} `
+  const lineStart = value.lastIndexOf("\n", start - 1) + 1
+  const nextBreak = value.indexOf("\n", end)
+  const lineEnd = nextBreak === -1 ? value.length : nextBreak
+  const block = value.slice(lineStart, lineEnd)
+  const lines = block.split("\n")
+  const allTarget = lines.every((l) => l.startsWith(prefix))
+  const next = lines
+    .map((l) => (allTarget ? l.slice(prefix.length) : prefix + l.replace(HEADING_PREFIX_RE, "")))
+    .join("\n")
+  return {
+    value: value.slice(0, lineStart) + next + value.slice(lineEnd),
+    selectionStart: lineStart,
+    selectionEnd: lineStart + next.length,
+  }
+}
+
 /** Pure text transformation behind the Bear-style toolbar (testable without a DOM). */
 export function applyMarkdownAction(
   action: MarkdownAction,
@@ -53,8 +74,15 @@ export function applyMarkdownAction(
       return wrap(value, selectionStart, selectionEnd, "**")
     case "italic":
       return wrap(value, selectionStart, selectionEnd, "*")
+    case "h1":
+      return applyHeading(value, selectionStart, selectionEnd, 1)
+    case "h2":
     case "heading":
-      return prefixLines(value, selectionStart, selectionEnd, "## ")
+      return applyHeading(value, selectionStart, selectionEnd, 2)
+    case "h3":
+      return applyHeading(value, selectionStart, selectionEnd, 3)
+    case "h4":
+      return applyHeading(value, selectionStart, selectionEnd, 4)
     case "list":
       return prefixLines(value, selectionStart, selectionEnd, "- ")
     case "quote":

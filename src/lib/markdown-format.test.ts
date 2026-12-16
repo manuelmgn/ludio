@@ -15,8 +15,16 @@ describe("applyMarkdownAction", () => {
     expect(applyMarkdownAction("list", on.value, 0, on.value.length).value).toBe("a\nb")
   })
 
-  it("adds a heading to the current line", () => {
+  it("adds, switches, and toggles headings from H1 through H4", () => {
     expect(applyMarkdownAction("heading", "x\ntitulo", 4, 4).value).toBe("x\n## titulo")
+    const h1 = applyMarkdownAction("h1", "titulo", 0, 6)
+    expect(h1.value).toBe("# titulo")
+    const h4 = applyMarkdownAction("h4", h1.value, 0, h1.value.length)
+    expect(h4.value).toBe("#### titulo")
+    const h3 = applyMarkdownAction("h3", h4.value, 0, h4.value.length)
+    expect(h3.value).toBe("### titulo")
+    const off = applyMarkdownAction("h3", h3.value, 0, h3.value.length)
+    expect(off.value).toBe("titulo")
   })
 })
 

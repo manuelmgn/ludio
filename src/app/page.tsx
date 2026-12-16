@@ -20,6 +20,7 @@ import { buttonVariants } from "@/components/ui/Button"
 import { BrandLogo } from "@/components/ui/BrandLogo"
 import { Avatar } from "@/components/ui/Avatar"
 import { ResumePlaythroughButton } from "@/components/game/ResumePlaythroughButton"
+import { MarkdownRenderer } from "@/components/markdown/MarkdownRenderer"
 
 export const dynamic = "force-dynamic"
 
@@ -356,38 +357,52 @@ export default async function HomePage() {
             </section>
 
             {latestJournal && (
-              <section className="lg:col-span-2">
-                <SectionHeader>{t("home_latest_note")}</SectionHeader>
-                <Link
-                  href={`/games/${latestJournal.playthrough.libraryEntry.game.id}`}
-                  transitionTypes={["nav-forward"]}
-                  className="block rounded-2xl bg-surface border border-separator p-4 hover:bg-surface-elevated hover:border-separator-strong transition-colors h-[calc(100%-1.75rem)]"
-                >
-                  <div className="flex items-center gap-2 mb-2.5">
-                    <Sparkles className="w-3.5 h-3.5 text-primary-text shrink-0" aria-hidden="true" />
-                    <span className="font-display font-semibold text-sm truncate">
-                      {latestJournal.playthrough.libraryEntry.game.title}
-                    </span>
-                  </div>
-                  {latestJournal.title && (
-                    <p className="font-display font-bold text-sm text-foreground mb-1">
-                      {latestJournal.title}
-                    </p>
-                  )}
-                  <p className="text-sm text-muted leading-relaxed line-clamp-4 italic">
-                    &ldquo;{latestJournal.content.replace(/!\[[^\]]*\]\([^)]+\)/g, "").trim() || "..."}&rdquo;
-                  </p>
-                  <div className="mt-3 pt-2.5 border-t border-separator flex items-center justify-between text-xs text-label-tertiary">
-                    <span className="font-mono">
-                      {getShortPlatformName(latestJournal.playthrough.platform)} ·{" "}
-                      {formatRelativeTime(latestJournal.createdAt, language)}
-                    </span>
-                    <span className="text-primary-text font-medium inline-flex items-center gap-0.5">
-                      {t("home_open_sheet")}
-                      <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
-                    </span>
-                  </div>
-                </Link>
+              <section className="lg:col-span-2 lg:relative lg:min-h-[280px]">
+                <div className="flex flex-col lg:absolute lg:inset-0">
+                  <SectionHeader>{t("home_latest_note")}</SectionHeader>
+                  <Link
+                    href={`/games/${latestJournal.playthrough.libraryEntry.game.id}`}
+                    transitionTypes={["nav-forward"]}
+                    className="group flex flex-col flex-1 min-h-0 rounded-2xl bg-surface border border-separator p-4 hover:bg-surface-elevated hover:border-separator-strong transition-colors"
+                  >
+                    <div className="flex items-center gap-2 mb-2 shrink-0">
+                      <Sparkles className="w-3.5 h-3.5 text-primary-text shrink-0" aria-hidden="true" />
+                      <span className="font-display font-semibold text-sm truncate">
+                        {latestJournal.playthrough.libraryEntry.game.title}
+                      </span>
+                    </div>
+                    {latestJournal.title && (
+                      <p className="font-display font-bold text-sm text-foreground mb-1.5 shrink-0">
+                        {latestJournal.title}
+                      </p>
+                    )}
+                    <div className="relative flex-1 min-h-0 overflow-hidden max-h-48 lg:max-h-none">
+                      {latestJournal.content.trim() ? (
+                        <MarkdownRenderer
+                          source={latestJournal.content}
+                          variant="preview"
+                          className="pb-6"
+                        />
+                      ) : (
+                        <p className="text-sm text-muted italic">...</p>
+                      )}
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-x-0 bottom-0 h-7 bg-gradient-to-t from-surface group-hover:from-surface-elevated to-transparent transition-colors"
+                      />
+                    </div>
+                    <div className="mt-3 pt-2.5 border-t border-separator flex items-center justify-between text-xs text-label-tertiary shrink-0">
+                      <span className="font-mono">
+                        {getShortPlatformName(latestJournal.playthrough.platform)} ·{" "}
+                        {formatRelativeTime(latestJournal.createdAt, language)}
+                      </span>
+                      <span className="text-primary-text font-medium inline-flex items-center gap-0.5">
+                        {t("home_open_sheet")}
+                        <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+                      </span>
+                    </div>
+                  </Link>
+                </div>
               </section>
             )}
           </div>
