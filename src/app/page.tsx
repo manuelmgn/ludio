@@ -18,6 +18,7 @@ import { GameCover } from "@/components/ui/GameCover"
 import { StatusBadge } from "@/components/ui/StatusBadge"
 import { buttonVariants } from "@/components/ui/Button"
 import { BrandLogo } from "@/components/ui/BrandLogo"
+import { Avatar } from "@/components/ui/Avatar"
 import { ResumePlaythroughButton } from "@/components/game/ResumePlaythroughButton"
 
 export const dynamic = "force-dynamic"
@@ -141,9 +142,17 @@ export default async function HomePage() {
           <div className="md:hidden">
             <BrandLogo size="sm" />
           </div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-            {t("home_greeting")}, {displayName}
-          </h1>
+          <div className="flex items-center gap-3">
+            <Avatar
+              name={displayName}
+              src={user.avatarUrl}
+              size={40}
+              className="hidden md:inline-flex"
+            />
+            <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+              {t("home_greeting")}, {displayName}
+            </h1>
+          </div>
         </div>
         <Link
           href="/search"

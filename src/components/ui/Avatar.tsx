@@ -7,22 +7,29 @@ interface AvatarProps {
   className?: string
 }
 
-/** Round user avatar with initials fallback (Sidebar footer, Settings profile). */
+const ALPHA_IMAGE_RE = /\.(?:png|webp|gif|avif)(?:[?#].*)?$/i
+
+/** User avatar with initials fallback; alpha-capable formats blend directly without a circular mask or background. */
 export function Avatar({ name, src, size = 32, className }: AvatarProps) {
   const initials = name.trim().slice(0, 2).toUpperCase() || "?"
-  const isPng = src ? /\.png(?:[?#].*)?$/i.test(src) : false
+  const supportsAlpha = src ? ALPHA_IMAGE_RE.test(src) : false
   return (
     <span
       className={cn(
-        "inline-flex items-center justify-center shrink-0 overflow-hidden rounded-full text-primary-text font-status font-semibold",
-        !isPng && "bg-primary-tint",
+        "inline-flex items-center justify-center shrink-0 text-primary-text font-status font-semibold",
+        supportsAlpha ? "bg-transparent" : "overflow-hidden rounded-full",
+        !src && "bg-primary-tint",
         className
       )}
       style={{ width: size, height: size, fontSize: Math.max(10, Math.round(size * 0.38)) }}
     >
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt="" className="w-full h-full object-cover" />
+        <img
+          src={src}
+          alt=""
+          className={cn("w-full h-full", supportsAlpha ? "object-contain" : "object-cover")}
+        />
       ) : (
         initials
       )}

@@ -8,18 +8,29 @@ function renderAvatar(src?: string | null) {
 }
 
 describe("Avatar", () => {
-  it.each(["/uploads/avatar.png", "/uploads/avatar.PNG?v=2"])(
-    "omits the container background for PNG image %s",
-    (src) => {
-      expect(renderAvatar(src)).not.toContain("bg-primary-tint")
-    }
-  )
-
-  it("keeps the container background for non-PNG images", () => {
-    expect(renderAvatar("/uploads/avatar.jpg")).toContain("bg-primary-tint")
+  it.each([
+    "/uploads/avatar.png",
+    "/uploads/avatar.PNG?v=2",
+    "/uploads/avatar.webp",
+    "/uploads/avatar.gif",
+    "/uploads/avatar.avif",
+  ])("renders alpha-capable image %s without background or circular clipping", (src) => {
+    const html = renderAvatar(src)
+    expect(html).not.toContain("bg-primary-tint")
+    expect(html).not.toContain("rounded-full")
+    expect(html).toContain("object-contain")
   })
 
-  it("keeps the container background for the initials fallback", () => {
-    expect(renderAvatar(null)).toContain("bg-primary-tint")
+  it("keeps circular cover framing without initials background for JPEG images", () => {
+    const html = renderAvatar("/uploads/avatar.jpg")
+    expect(html).not.toContain("bg-primary-tint")
+    expect(html).toContain("rounded-full")
+    expect(html).toContain("object-cover")
+  })
+
+  it("keeps circular framing and tint background for the initials fallback", () => {
+    const html = renderAvatar(null)
+    expect(html).toContain("bg-primary-tint")
+    expect(html).toContain("rounded-full")
   })
 })
