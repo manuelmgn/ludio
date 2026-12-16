@@ -284,8 +284,12 @@ export function LibraryFilter({
     enableCoverTransition = true
   ) => {
     const latest = entry.playthroughs[0]
+    const relevant =
+      group?.kind === "platform" && group.label
+        ? entry.playthroughs.find((p) => p.platform?.trim() === group.label) ?? latest
+        : latest
     const platformLabel =
-      group?.kind === "platform" && group.label ? group.label : latest?.platform ?? null
+      group?.kind === "platform" && group.label ? group.label : relevant?.platform ?? null
     return (
       <GameCard
         key={group ? `${group.key}-${entry.game.id}` : entry.game.id}
@@ -299,7 +303,7 @@ export function LibraryFilter({
         status={getEffectiveStatus(entry.playthroughs)}
         isFavorite={entry.isFavorite}
         platform={platformLabel}
-        planName={latest?.includedInPlan ? latest.plan?.name ?? null : null}
+        planName={relevant?.includedInPlan ? relevant.plan?.name ?? null : null}
         deferRender={cardIndex >= 12}
         enableCoverTransition={enableCoverTransition}
       />
