@@ -1,6 +1,7 @@
 "use server"
 
 import { prisma } from "@/lib/prisma"
+import { syncGameMetadataIfMissing } from "@/lib/api/games"
 import { requireActionUser } from "@/lib/action-helpers"
 import { revalidateLibraryGame } from "@/lib/revalidate"
 import { companionConnections, resolveCompanionIds } from "@/lib/playthrough-companions"
@@ -108,10 +109,16 @@ export async function addGameToLibrary(gameId: string, data: AddGameData): Promi
       return { success: false, error: "Estado non válido." }
     }
 
-    const game = await prisma.game.findUnique({
+    let game = await prisma.game.findUnique({
       where: { id: gameId },
       select: { id: true },
     })
+    if (!game && /^\d+$/.test(gameId)) {
+      const synced = await syncGameMetadataIfMissing(gameId)
+      if (synced) {
+        game = { id: synced.id }
+      }
+    }
     if (!game) {
       return { success: false, error: "O xogo non existe no catálogo." }
     }

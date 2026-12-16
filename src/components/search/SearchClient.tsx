@@ -15,6 +15,7 @@ import {
 } from "lucide-react"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { searchUnified, type SearchGameItem, type UnifiedLibraryHit } from "@/lib/api/games"
+import type { ExploreGameItem } from "@/lib/queries/explore-games"
 import { sortAlphabetically } from "@/lib/game-utils"
 import { FilterDropdown, type FilterOption } from "@/components/ui/FilterDropdown"
 import { GameCard } from "@/components/ui/GameCard"
@@ -27,24 +28,31 @@ import { AddToLibraryModal, type PlanOption, type StoreOption } from "@/componen
 type SortOption = "relevance" | "rating_desc" | "release_desc" | "release_asc" | "title_asc"
 type TypeOption = "all" | "main" | "dlc" | "remake"
 
-interface ExploreGame {
-  id: string
-  title: string
-  coverUrl: string | null
-  firstReleaseDate: Date | string | null
-  igdbRating: number | null
-}
-
 export type SearchMode = "search" | "explore"
 
 interface SearchClientProps {
   mode?: SearchMode
   initialLibraryIds: string[]
-  exploreGames: ExploreGame[]
+  trendingGames: ExploreGameItem[]
+  nearbyReleases: ExploreGameItem[]
+  relatedGames: ExploreGameItem[]
   customPlatforms: string[]
   companionSuggestions: string[]
   stores: StoreOption[]
   plans: PlanOption[]
+}
+
+function getResponsiveCardClass(index: number, half: boolean): string | undefined {
+  if (half) {
+    // 2 on mobile (<sm), 4 on tablet (sm..lg), 6 on desktop (lg+)
+    if (index >= 4) return "hidden lg:block"
+    if (index >= 2) return "hidden sm:block"
+    return undefined
+  }
+  // 4 on mobile (<sm), 8 on tablet (sm..lg), 12 on desktop (lg+)
+  if (index >= 8) return "hidden lg:block"
+  if (index >= 4) return "hidden sm:block"
+  return undefined
 }
 
 const DEBOUNCE_MS = 320
@@ -62,7 +70,9 @@ function normalizeClientKey(term: string): string {
 export function SearchClient({
   mode = "search",
   initialLibraryIds,
-  exploreGames,
+  trendingGames,
+  nearbyReleases,
+  relatedGames,
   customPlatforms,
   companionSuggestions,
   stores,
@@ -286,6 +296,37 @@ export function SearchClient({
     { value: "title_asc", label: t("sort_title") },
   ]
 
+  const renderCoverAction = (game: {
+    id: string
+    title: string
+    releaseYear: number | null
+  }) =>
+    libraryIds.has(game.id) ? (
+      <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-md bg-black/75 backdrop-blur-md px-1.5 py-0.5 text-[10px] font-status font-semibold text-[#6ce58b]">
+        <Check className="w-3 h-3" aria-hidden="true" />
+        {t("search_in_library_badge")}
+      </span>
+    ) : (
+      <button
+        type="button"
+        onClick={(e) => {
+          e.preventDefault()
+          e.stopPropagation()
+          setQuickAddGame(game)
+        }}
+        aria-label={`${t("add_game")} ${game.title}`}
+        className="absolute bottom-2 right-2 w-7 h-7 rounded-full bg-primary text-white hover:bg-primary-hover flex items-center justify-center shadow-md cursor-pointer"
+      >
+        <Plus className="w-4 h-4" aria-hidden="true" />
+      </button>
+    )
+
+  const discoverSections: { key: string; title: string; games: ExploreGameItem[]; half?: boolean }[] = [
+    { key: "trending", title: t("search_trending"), games: trendingGames },
+    { key: "nearby", title: t("search_nearby_releases"), games: nearbyReleases },
+    { key: "related", title: t("search_related_recent"), games: relatedGames, half: true },
+  ]
+
   return (
     <div className="flex flex-col gap-6">
       <header>
@@ -405,53 +446,35 @@ export function SearchClient({
             </section>
           )}
 
-          {exploreGames.length > 0 && (
-            <section>
-              <SectionHeader>{t("search_explore")}</SectionHeader>
-              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-4">
-                {exploreGames.map((game) => {
-                  const inLib = libraryIds.has(game.id)
-                  return (
-                    <GameCard
-                      key={game.id}
-                      id={game.id}
-                      title={game.title}
-                      coverUrl={game.coverUrl}
-                      firstReleaseDate={game.firstReleaseDate}
-                      rating={game.igdbRating}
-                      coverAction={
-                        inLib ? (
-                          <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-md bg-black/75 backdrop-blur-md px-1.5 py-0.5 text-[10px] font-status font-semibold text-[#6ce58b]">
-                            <Check className="w-3 h-3" aria-hidden="true" />
-                            {t("search_in_library_badge")}
-                          </span>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.preventDefault()
-                              e.stopPropagation()
-                              setQuickAddGame({
-                                id: game.id,
-                                title: game.title,
-                                releaseYear: game.firstReleaseDate
-                                  ? new Date(game.firstReleaseDate).getFullYear()
-                                  : null,
-                              })
-                            }}
-                            aria-label={`${t("add_game")} ${game.title}`}
-                            className="absolute bottom-2 right-2 w-7 h-7 rounded-full bg-primary text-white hover:bg-primary-hover flex items-center justify-center shadow-md cursor-pointer"
-                          >
-                            <Plus className="w-4 h-4" aria-hidden="true" />
-                          </button>
-                        )
-                      }
-                    />
-                  )
-                })}
-              </div>
-            </section>
-          )}
+          {discoverSections.map(({ key, title, games, half = false }) => {
+            const visibleGames = games.slice(0, half ? 6 : 12)
+            if (visibleGames.length === 0) return null
+            return (
+              <section key={key}>
+                <SectionHeader>{title}</SectionHeader>
+                <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-4">
+                  {visibleGames.map((game, index) => (
+                    <div key={game.id} className={getResponsiveCardClass(index, half)}>
+                      <GameCard
+                        id={game.id}
+                        title={game.title}
+                        coverUrl={game.coverUrl}
+                        firstReleaseDate={game.firstReleaseDate}
+                        rating={game.igdbRating}
+                        coverAction={renderCoverAction({
+                          id: game.id,
+                          title: game.title,
+                          releaseYear: game.firstReleaseDate
+                            ? new Date(game.firstReleaseDate).getFullYear()
+                            : null,
+                        })}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )
+          })}
         </div>
       )}
 
@@ -483,45 +506,22 @@ export function SearchClient({
             <section>
               <SectionHeader>{t("search_catalog_title")}</SectionHeader>
               <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-4">
-                {filteredCatalog.map((game) => {
-                  const inLib = libraryIds.has(game.id)
-                  return (
-                    <GameCard
-                      key={game.id}
-                      id={game.id}
-                      title={game.title}
-                      coverUrl={game.coverUrl}
-                      releaseYear={game.releaseYear}
-                      rating={game.rating}
-                      gameType={game.gameType}
-                      coverAction={
-                        inLib ? (
-                          <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-md bg-black/75 backdrop-blur-md px-1.5 py-0.5 text-[10px] font-status font-semibold text-[#6ce58b]">
-                            <Check className="w-3 h-3" aria-hidden="true" />
-                            {t("search_in_library_badge")}
-                          </span>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.preventDefault()
-                              e.stopPropagation()
-                              setQuickAddGame({
-                                id: game.id,
-                                title: game.title,
-                                releaseYear: game.releaseYear,
-                              })
-                            }}
-                            aria-label={`${t("add_game")} ${game.title}`}
-                            className="absolute bottom-2 right-2 w-7 h-7 rounded-full bg-primary text-white hover:bg-primary-hover flex items-center justify-center shadow-md cursor-pointer"
-                          >
-                            <Plus className="w-4 h-4" aria-hidden="true" />
-                          </button>
-                        )
-                      }
-                    />
-                  )
-                })}
+                {filteredCatalog.map((game) => (
+                  <GameCard
+                    key={game.id}
+                    id={game.id}
+                    title={game.title}
+                    coverUrl={game.coverUrl}
+                    releaseYear={game.releaseYear}
+                    rating={game.rating}
+                    gameType={game.gameType}
+                    coverAction={renderCoverAction({
+                      id: game.id,
+                      title: game.title,
+                      releaseYear: game.releaseYear,
+                    })}
+                  />
+                ))}
               </div>
             </section>
           ) : (

@@ -20,15 +20,20 @@ const prismaMock = vi.hoisted(() => ({
 }))
 
 vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }))
+vi.mock("@/lib/api/games", () => ({
+  syncGameMetadataIfMissing: vi.fn(),
+}))
 vi.mock("@/lib/auth-user", () => ({
   getAuthenticatedUser: vi.fn(),
 }))
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), updateTag: vi.fn() }))
 
 import { getAuthenticatedUser } from "@/lib/auth-user"
+import { syncGameMetadataIfMissing } from "@/lib/api/games"
 import { addGameToLibrary, updatePlaythrough, updateLibraryReview } from "./library"
 
 const authUserMock = vi.mocked(getAuthenticatedUser)
+const syncGameMock = vi.mocked(syncGameMetadataIfMissing)
 
 const baseData = {
   status: "PLAYING" as const,
@@ -85,6 +90,15 @@ describe("addGameToLibrary", () => {
     const res = await addGameToLibrary("game-404", baseData)
     expect(res.success).toBe(false)
     expect(res.error).toContain("catálogo")
+    expect(syncGameMock).not.toHaveBeenCalled()
+  })
+
+  it("syncs missing numeric IGDB games before adding to library", async () => {
+    prismaMock.game.findUnique.mockResolvedValue(null)
+    syncGameMock.mockResolvedValue({ id: "12345" } as never)
+    const res = await addGameToLibrary("12345", baseData)
+    expect(syncGameMock).toHaveBeenCalledWith("12345")
+    expect(res.success).toBe(true)
   })
 
   it("rejects an invalid status instead of trusting the client", async () => {
