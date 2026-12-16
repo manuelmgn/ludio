@@ -391,6 +391,7 @@ export function PlaythroughModal({
   const handleRatingChange = async (next: number) => {
     const prev = rating
     setRating(next)
+    const seq = ++saveSeqRef.current
     showToast({
       id: autosaveToastId,
       status: "loading",
@@ -402,6 +403,7 @@ export function PlaythroughModal({
         gameId,
         next > 0 ? next : null
       )
+      if (seq !== saveSeqRef.current) return
       if (res.success) {
         showToast({
           id: autosaveToastId,
@@ -418,6 +420,7 @@ export function PlaythroughModal({
         })
       }
     } catch {
+      if (seq !== saveSeqRef.current) return
       setRating(prev)
       showToast({
         id: autosaveToastId,
@@ -428,6 +431,11 @@ export function PlaythroughModal({
   }
 
   const handleDeletePlaythrough = () => {
+    if (saveTimerRef.current) {
+      clearTimeout(saveTimerRef.current)
+      saveTimerRef.current = null
+    }
+    saveSeqRef.current += 1
     startTransition(async () => {
       const res = await deletePlaythrough(playthrough.id, gameId)
       if (res.success) {
