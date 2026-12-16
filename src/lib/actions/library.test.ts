@@ -44,6 +44,7 @@ function mockOwnedPlaythrough() {
   prismaMock.playthrough.findUnique.mockResolvedValue({
     id: "pt-1",
     includedInPlan: false,
+    otherAcquisition: null,
     purchaseStoreId: null,
     saleStoreId: null,
     planId: null,
@@ -236,6 +237,36 @@ describe("updatePlaythrough", () => {
       deleteMany: {},
       create: [],
     })
+  })
+
+  it("saves otherAcquisition and clears purchase/sale/plan fields", async () => {
+    mockOwnedPlaythrough()
+    const res = await updatePlaythrough("pt-1", "game-1", {
+      status: "PLAYING",
+      platform: "PC",
+      includedInPlan: false,
+      otherAcquisition: "BORROWED",
+      purchasePrice: 50,
+      salePrice: 20,
+    })
+    expect(res.success).toBe(true)
+    const updateData = prismaMock.playthrough.update.mock.calls[0][0].data
+    expect(updateData.otherAcquisition).toBe("BORROWED")
+    expect(updateData.includedInPlan).toBe(false)
+    expect(updateData.planId).toBeNull()
+    expect(updateData.purchasePrice).toBeNull()
+    expect(updateData.salePrice).toBeNull()
+  })
+
+  it("rejects invalid otherAcquisition values", async () => {
+    mockOwnedPlaythrough()
+    const res = await updatePlaythrough("pt-1", "game-1", {
+      status: "PLAYING",
+      platform: "PC",
+      otherAcquisition: "INVALID" as never,
+    })
+    expect(res.success).toBe(false)
+    expect(prismaMock.playthrough.update).not.toHaveBeenCalled()
   })
 })
 

@@ -66,3 +66,11 @@ export const OwnershipStatus = {
 } as const
 
 export type OwnershipStatus = (typeof OwnershipStatus)[keyof typeof OwnershipStatus]
+
+
+export const OtherAcquisitionType = {
+  DOWNLOADED: 'DOWNLOADED',
+  BORROWED: 'BORROWED'
+} as const
+
+export type OtherAcquisitionType = (typeof OtherAcquisitionType)[keyof typeof OtherAcquisitionType]

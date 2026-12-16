@@ -55,6 +55,7 @@ export type PlaythroughMinAggregateOutputType = {
   saleDate: string | null
   includedInPlan: boolean | null
   planId: string | null
+  otherAcquisition: $Enums.OtherAcquisitionType | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -76,6 +77,7 @@ export type PlaythroughMaxAggregateOutputType = {
   saleDate: string | null
   includedInPlan: boolean | null
   planId: string | null
+  otherAcquisition: $Enums.OtherAcquisitionType | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -97,6 +99,7 @@ export type PlaythroughCountAggregateOutputType = {
   saleDate: number
   includedInPlan: number
   planId: number
+  otherAcquisition: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -132,6 +135,7 @@ export type PlaythroughMinAggregateInputType = {
   saleDate?: true
   includedInPlan?: true
   planId?: true
+  otherAcquisition?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -153,6 +157,7 @@ export type PlaythroughMaxAggregateInputType = {
   saleDate?: true
   includedInPlan?: true
   planId?: true
+  otherAcquisition?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -174,6 +179,7 @@ export type PlaythroughCountAggregateInputType = {
   saleDate?: true
   includedInPlan?: true
   planId?: true
+  otherAcquisition?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -282,6 +288,7 @@ export type PlaythroughGroupByOutputType = {
   saleDate: string | null
   includedInPlan: boolean
   planId: string | null
+  otherAcquisition: $Enums.OtherAcquisitionType | null
   createdAt: Date
   updatedAt: Date
   _count: PlaythroughCountAggregateOutputType | null
@@ -326,6 +333,7 @@ export type PlaythroughWhereInput = {
   saleDate?: Prisma.StringNullableFilter<"Playthrough"> | string | null
   includedInPlan?: Prisma.BoolFilter<"Playthrough"> | boolean
   planId?: Prisma.StringNullableFilter<"Playthrough"> | string | null
+  otherAcquisition?: Prisma.EnumOtherAcquisitionTypeNullableFilter<"Playthrough"> | $Enums.OtherAcquisitionType | null
   createdAt?: Prisma.DateTimeFilter<"Playthrough"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Playthrough"> | Date | string
   libraryEntry?: Prisma.XOR<Prisma.LibraryEntryScalarRelationFilter, Prisma.LibraryEntryWhereInput>
@@ -353,6 +361,7 @@ export type PlaythroughOrderByWithRelationInput = {
   saleDate?: Prisma.SortOrderInput | Prisma.SortOrder
   includedInPlan?: Prisma.SortOrder
   planId?: Prisma.SortOrderInput | Prisma.SortOrder
+  otherAcquisition?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   libraryEntry?: Prisma.LibraryEntryOrderByWithRelationInput
@@ -383,6 +392,7 @@ export type PlaythroughWhereUniqueInput = Prisma.AtLeast<{
   saleDate?: Prisma.StringNullableFilter<"Playthrough"> | string | null
   includedInPlan?: Prisma.BoolFilter<"Playthrough"> | boolean
   planId?: Prisma.StringNullableFilter<"Playthrough"> | string | null
+  otherAcquisition?: Prisma.EnumOtherAcquisitionTypeNullableFilter<"Playthrough"> | $Enums.OtherAcquisitionType | null
   createdAt?: Prisma.DateTimeFilter<"Playthrough"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Playthrough"> | Date | string
   libraryEntry?: Prisma.XOR<Prisma.LibraryEntryScalarRelationFilter, Prisma.LibraryEntryWhereInput>
@@ -410,6 +420,7 @@ export type PlaythroughOrderByWithAggregationInput = {
   saleDate?: Prisma.SortOrderInput | Prisma.SortOrder
   includedInPlan?: Prisma.SortOrder
   planId?: Prisma.SortOrderInput | Prisma.SortOrder
+  otherAcquisition?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.PlaythroughCountOrderByAggregateInput
@@ -439,6 +450,7 @@ export type PlaythroughScalarWhereWithAggregatesInput = {
   saleDate?: Prisma.StringNullableWithAggregatesFilter<"Playthrough"> | string | null
   includedInPlan?: Prisma.BoolWithAggregatesFilter<"Playthrough"> | boolean
   planId?: Prisma.StringNullableWithAggregatesFilter<"Playthrough"> | string | null
+  otherAcquisition?: Prisma.EnumOtherAcquisitionTypeNullableWithAggregatesFilter<"Playthrough"> | $Enums.OtherAcquisitionType | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Playthrough"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Playthrough"> | Date | string
 }
@@ -456,6 +468,7 @@ export type PlaythroughCreateInput = {
   salePrice?: number | null
   saleDate?: string | null
   includedInPlan?: boolean
+  otherAcquisition?: $Enums.OtherAcquisitionType | null
   createdAt?: Date | string
   updatedAt?: Date | string
   libraryEntry: Prisma.LibraryEntryCreateNestedOneWithoutPlaythroughsInput
@@ -483,6 +496,7 @@ export type PlaythroughUncheckedCreateInput = {
   saleDate?: string | null
   includedInPlan?: boolean
   planId?: string | null
+  otherAcquisition?: $Enums.OtherAcquisitionType | null
   createdAt?: Date | string
   updatedAt?: Date | string
   journalEntries?: Prisma.PlaythroughJournalEntryUncheckedCreateNestedManyWithoutPlaythroughInput
@@ -502,6 +516,7 @@ export type PlaythroughUpdateInput = {
   salePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   includedInPlan?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  otherAcquisition?: Prisma.NullableEnumOtherAcquisitionTypeFieldUpdateOperationsInput | $Enums.OtherAcquisitionType | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   libraryEntry?: Prisma.LibraryEntryUpdateOneRequiredWithoutPlaythroughsNestedInput
@@ -529,6 +544,7 @@ export type PlaythroughUncheckedUpdateInput = {
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   includedInPlan?: Prisma.BoolFieldUpdateOperationsInput | boolean
   planId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  otherAcquisition?: Prisma.NullableEnumOtherAcquisitionTypeFieldUpdateOperationsInput | $Enums.OtherAcquisitionType | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   journalEntries?: Prisma.PlaythroughJournalEntryUncheckedUpdateManyWithoutPlaythroughNestedInput
@@ -552,6 +568,7 @@ export type PlaythroughCreateManyInput = {
   saleDate?: string | null
   includedInPlan?: boolean
   planId?: string | null
+  otherAcquisition?: $Enums.OtherAcquisitionType | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -569,6 +586,7 @@ export type PlaythroughUpdateManyMutationInput = {
   salePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   includedInPlan?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  otherAcquisition?: Prisma.NullableEnumOtherAcquisitionTypeFieldUpdateOperationsInput | $Enums.OtherAcquisitionType | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -590,6 +608,7 @@ export type PlaythroughUncheckedUpdateManyInput = {
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   includedInPlan?: Prisma.BoolFieldUpdateOperationsInput | boolean
   planId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  otherAcquisition?: Prisma.NullableEnumOtherAcquisitionTypeFieldUpdateOperationsInput | $Enums.OtherAcquisitionType | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -621,6 +640,7 @@ export type PlaythroughCountOrderByAggregateInput = {
   saleDate?: Prisma.SortOrder
   includedInPlan?: Prisma.SortOrder
   planId?: Prisma.SortOrder
+  otherAcquisition?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -648,6 +668,7 @@ export type PlaythroughMaxOrderByAggregateInput = {
   saleDate?: Prisma.SortOrder
   includedInPlan?: Prisma.SortOrder
   planId?: Prisma.SortOrder
+  otherAcquisition?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -669,6 +690,7 @@ export type PlaythroughMinOrderByAggregateInput = {
   saleDate?: Prisma.SortOrder
   includedInPlan?: Prisma.SortOrder
   planId?: Prisma.SortOrder
+  otherAcquisition?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -736,6 +758,10 @@ export type NullableFloatFieldUpdateOperationsInput = {
   decrement?: number
   multiply?: number
   divide?: number
+}
+
+export type NullableEnumOtherAcquisitionTypeFieldUpdateOperationsInput = {
+  set?: $Enums.OtherAcquisitionType | null
 }
 
 export type PlaythroughCreateNestedOneWithoutJournalEntriesInput = {
@@ -905,6 +931,7 @@ export type PlaythroughCreateWithoutLibraryEntryInput = {
   salePrice?: number | null
   saleDate?: string | null
   includedInPlan?: boolean
+  otherAcquisition?: $Enums.OtherAcquisitionType | null
   createdAt?: Date | string
   updatedAt?: Date | string
   purchaseStore?: Prisma.StoreCreateNestedOneWithoutPurchasePlaythroughsInput
@@ -930,6 +957,7 @@ export type PlaythroughUncheckedCreateWithoutLibraryEntryInput = {
   saleDate?: string | null
   includedInPlan?: boolean
   planId?: string | null
+  otherAcquisition?: $Enums.OtherAcquisitionType | null
   createdAt?: Date | string
   updatedAt?: Date | string
   journalEntries?: Prisma.PlaythroughJournalEntryUncheckedCreateNestedManyWithoutPlaythroughInput
@@ -982,6 +1010,7 @@ export type PlaythroughScalarWhereInput = {
   saleDate?: Prisma.StringNullableFilter<"Playthrough"> | string | null
   includedInPlan?: Prisma.BoolFilter<"Playthrough"> | boolean
   planId?: Prisma.StringNullableFilter<"Playthrough"> | string | null
+  otherAcquisition?: Prisma.EnumOtherAcquisitionTypeNullableFilter<"Playthrough"> | $Enums.OtherAcquisitionType | null
   createdAt?: Prisma.DateTimeFilter<"Playthrough"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Playthrough"> | Date | string
 }
@@ -999,6 +1028,7 @@ export type PlaythroughCreateWithoutJournalEntriesInput = {
   salePrice?: number | null
   saleDate?: string | null
   includedInPlan?: boolean
+  otherAcquisition?: $Enums.OtherAcquisitionType | null
   createdAt?: Date | string
   updatedAt?: Date | string
   libraryEntry: Prisma.LibraryEntryCreateNestedOneWithoutPlaythroughsInput
@@ -1025,6 +1055,7 @@ export type PlaythroughUncheckedCreateWithoutJournalEntriesInput = {
   saleDate?: string | null
   includedInPlan?: boolean
   planId?: string | null
+  otherAcquisition?: $Enums.OtherAcquisitionType | null
   createdAt?: Date | string
   updatedAt?: Date | string
   companions?: Prisma.PlaythroughCompanionUncheckedCreateNestedManyWithoutPlaythroughInput
@@ -1059,6 +1090,7 @@ export type PlaythroughUpdateWithoutJournalEntriesInput = {
   salePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   includedInPlan?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  otherAcquisition?: Prisma.NullableEnumOtherAcquisitionTypeFieldUpdateOperationsInput | $Enums.OtherAcquisitionType | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   libraryEntry?: Prisma.LibraryEntryUpdateOneRequiredWithoutPlaythroughsNestedInput
@@ -1085,6 +1117,7 @@ export type PlaythroughUncheckedUpdateWithoutJournalEntriesInput = {
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   includedInPlan?: Prisma.BoolFieldUpdateOperationsInput | boolean
   planId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  otherAcquisition?: Prisma.NullableEnumOtherAcquisitionTypeFieldUpdateOperationsInput | $Enums.OtherAcquisitionType | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   companions?: Prisma.PlaythroughCompanionUncheckedUpdateManyWithoutPlaythroughNestedInput
@@ -1103,6 +1136,7 @@ export type PlaythroughCreateWithoutPurchaseStoreInput = {
   salePrice?: number | null
   saleDate?: string | null
   includedInPlan?: boolean
+  otherAcquisition?: $Enums.OtherAcquisitionType | null
   createdAt?: Date | string
   updatedAt?: Date | string
   libraryEntry: Prisma.LibraryEntryCreateNestedOneWithoutPlaythroughsInput
@@ -1128,6 +1162,7 @@ export type PlaythroughUncheckedCreateWithoutPurchaseStoreInput = {
   saleDate?: string | null
   includedInPlan?: boolean
   planId?: string | null
+  otherAcquisition?: $Enums.OtherAcquisitionType | null
   createdAt?: Date | string
   updatedAt?: Date | string
   journalEntries?: Prisma.PlaythroughJournalEntryUncheckedCreateNestedManyWithoutPlaythroughInput
@@ -1157,6 +1192,7 @@ export type PlaythroughCreateWithoutSaleStoreInput = {
   salePrice?: number | null
   saleDate?: string | null
   includedInPlan?: boolean
+  otherAcquisition?: $Enums.OtherAcquisitionType | null
   createdAt?: Date | string
   updatedAt?: Date | string
   libraryEntry: Prisma.LibraryEntryCreateNestedOneWithoutPlaythroughsInput
@@ -1182,6 +1218,7 @@ export type PlaythroughUncheckedCreateWithoutSaleStoreInput = {
   saleDate?: string | null
   includedInPlan?: boolean
   planId?: string | null
+  otherAcquisition?: $Enums.OtherAcquisitionType | null
   createdAt?: Date | string
   updatedAt?: Date | string
   journalEntries?: Prisma.PlaythroughJournalEntryUncheckedCreateNestedManyWithoutPlaythroughInput
@@ -1243,6 +1280,7 @@ export type PlaythroughCreateWithoutPlanInput = {
   salePrice?: number | null
   saleDate?: string | null
   includedInPlan?: boolean
+  otherAcquisition?: $Enums.OtherAcquisitionType | null
   createdAt?: Date | string
   updatedAt?: Date | string
   libraryEntry: Prisma.LibraryEntryCreateNestedOneWithoutPlaythroughsInput
@@ -1268,6 +1306,7 @@ export type PlaythroughUncheckedCreateWithoutPlanInput = {
   saleStoreId?: string | null
   saleDate?: string | null
   includedInPlan?: boolean
+  otherAcquisition?: $Enums.OtherAcquisitionType | null
   createdAt?: Date | string
   updatedAt?: Date | string
   journalEntries?: Prisma.PlaythroughJournalEntryUncheckedCreateNestedManyWithoutPlaythroughInput
@@ -1313,6 +1352,7 @@ export type PlaythroughCreateWithoutCompanionsInput = {
   salePrice?: number | null
   saleDate?: string | null
   includedInPlan?: boolean
+  otherAcquisition?: $Enums.OtherAcquisitionType | null
   createdAt?: Date | string
   updatedAt?: Date | string
   libraryEntry: Prisma.LibraryEntryCreateNestedOneWithoutPlaythroughsInput
@@ -1339,6 +1379,7 @@ export type PlaythroughUncheckedCreateWithoutCompanionsInput = {
   saleDate?: string | null
   includedInPlan?: boolean
   planId?: string | null
+  otherAcquisition?: $Enums.OtherAcquisitionType | null
   createdAt?: Date | string
   updatedAt?: Date | string
   journalEntries?: Prisma.PlaythroughJournalEntryUncheckedCreateNestedManyWithoutPlaythroughInput
@@ -1373,6 +1414,7 @@ export type PlaythroughUpdateWithoutCompanionsInput = {
   salePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   includedInPlan?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  otherAcquisition?: Prisma.NullableEnumOtherAcquisitionTypeFieldUpdateOperationsInput | $Enums.OtherAcquisitionType | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   libraryEntry?: Prisma.LibraryEntryUpdateOneRequiredWithoutPlaythroughsNestedInput
@@ -1399,6 +1441,7 @@ export type PlaythroughUncheckedUpdateWithoutCompanionsInput = {
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   includedInPlan?: Prisma.BoolFieldUpdateOperationsInput | boolean
   planId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  otherAcquisition?: Prisma.NullableEnumOtherAcquisitionTypeFieldUpdateOperationsInput | $Enums.OtherAcquisitionType | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   journalEntries?: Prisma.PlaythroughJournalEntryUncheckedUpdateManyWithoutPlaythroughNestedInput
@@ -1420,6 +1463,7 @@ export type PlaythroughCreateManyLibraryEntryInput = {
   saleDate?: string | null
   includedInPlan?: boolean
   planId?: string | null
+  otherAcquisition?: $Enums.OtherAcquisitionType | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -1437,6 +1481,7 @@ export type PlaythroughUpdateWithoutLibraryEntryInput = {
   salePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   includedInPlan?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  otherAcquisition?: Prisma.NullableEnumOtherAcquisitionTypeFieldUpdateOperationsInput | $Enums.OtherAcquisitionType | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   purchaseStore?: Prisma.StoreUpdateOneWithoutPurchasePlaythroughsNestedInput
@@ -1462,6 +1507,7 @@ export type PlaythroughUncheckedUpdateWithoutLibraryEntryInput = {
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   includedInPlan?: Prisma.BoolFieldUpdateOperationsInput | boolean
   planId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  otherAcquisition?: Prisma.NullableEnumOtherAcquisitionTypeFieldUpdateOperationsInput | $Enums.OtherAcquisitionType | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   journalEntries?: Prisma.PlaythroughJournalEntryUncheckedUpdateManyWithoutPlaythroughNestedInput
@@ -1484,6 +1530,7 @@ export type PlaythroughUncheckedUpdateManyWithoutLibraryEntryInput = {
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   includedInPlan?: Prisma.BoolFieldUpdateOperationsInput | boolean
   planId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  otherAcquisition?: Prisma.NullableEnumOtherAcquisitionTypeFieldUpdateOperationsInput | $Enums.OtherAcquisitionType | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -1504,6 +1551,7 @@ export type PlaythroughCreateManyPurchaseStoreInput = {
   saleDate?: string | null
   includedInPlan?: boolean
   planId?: string | null
+  otherAcquisition?: $Enums.OtherAcquisitionType | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -1524,6 +1572,7 @@ export type PlaythroughCreateManySaleStoreInput = {
   saleDate?: string | null
   includedInPlan?: boolean
   planId?: string | null
+  otherAcquisition?: $Enums.OtherAcquisitionType | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -1541,6 +1590,7 @@ export type PlaythroughUpdateWithoutPurchaseStoreInput = {
   salePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   includedInPlan?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  otherAcquisition?: Prisma.NullableEnumOtherAcquisitionTypeFieldUpdateOperationsInput | $Enums.OtherAcquisitionType | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   libraryEntry?: Prisma.LibraryEntryUpdateOneRequiredWithoutPlaythroughsNestedInput
@@ -1566,6 +1616,7 @@ export type PlaythroughUncheckedUpdateWithoutPurchaseStoreInput = {
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   includedInPlan?: Prisma.BoolFieldUpdateOperationsInput | boolean
   planId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  otherAcquisition?: Prisma.NullableEnumOtherAcquisitionTypeFieldUpdateOperationsInput | $Enums.OtherAcquisitionType | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   journalEntries?: Prisma.PlaythroughJournalEntryUncheckedUpdateManyWithoutPlaythroughNestedInput
@@ -1588,6 +1639,7 @@ export type PlaythroughUncheckedUpdateManyWithoutPurchaseStoreInput = {
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   includedInPlan?: Prisma.BoolFieldUpdateOperationsInput | boolean
   planId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  otherAcquisition?: Prisma.NullableEnumOtherAcquisitionTypeFieldUpdateOperationsInput | $Enums.OtherAcquisitionType | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -1605,6 +1657,7 @@ export type PlaythroughUpdateWithoutSaleStoreInput = {
   salePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   includedInPlan?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  otherAcquisition?: Prisma.NullableEnumOtherAcquisitionTypeFieldUpdateOperationsInput | $Enums.OtherAcquisitionType | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   libraryEntry?: Prisma.LibraryEntryUpdateOneRequiredWithoutPlaythroughsNestedInput
@@ -1630,6 +1683,7 @@ export type PlaythroughUncheckedUpdateWithoutSaleStoreInput = {
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   includedInPlan?: Prisma.BoolFieldUpdateOperationsInput | boolean
   planId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  otherAcquisition?: Prisma.NullableEnumOtherAcquisitionTypeFieldUpdateOperationsInput | $Enums.OtherAcquisitionType | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   journalEntries?: Prisma.PlaythroughJournalEntryUncheckedUpdateManyWithoutPlaythroughNestedInput
@@ -1652,6 +1706,7 @@ export type PlaythroughUncheckedUpdateManyWithoutSaleStoreInput = {
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   includedInPlan?: Prisma.BoolFieldUpdateOperationsInput | boolean
   planId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  otherAcquisition?: Prisma.NullableEnumOtherAcquisitionTypeFieldUpdateOperationsInput | $Enums.OtherAcquisitionType | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -1672,6 +1727,7 @@ export type PlaythroughCreateManyPlanInput = {
   saleStoreId?: string | null
   saleDate?: string | null
   includedInPlan?: boolean
+  otherAcquisition?: $Enums.OtherAcquisitionType | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -1689,6 +1745,7 @@ export type PlaythroughUpdateWithoutPlanInput = {
   salePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   includedInPlan?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  otherAcquisition?: Prisma.NullableEnumOtherAcquisitionTypeFieldUpdateOperationsInput | $Enums.OtherAcquisitionType | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   libraryEntry?: Prisma.LibraryEntryUpdateOneRequiredWithoutPlaythroughsNestedInput
@@ -1714,6 +1771,7 @@ export type PlaythroughUncheckedUpdateWithoutPlanInput = {
   saleStoreId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   includedInPlan?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  otherAcquisition?: Prisma.NullableEnumOtherAcquisitionTypeFieldUpdateOperationsInput | $Enums.OtherAcquisitionType | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   journalEntries?: Prisma.PlaythroughJournalEntryUncheckedUpdateManyWithoutPlaythroughNestedInput
@@ -1736,6 +1794,7 @@ export type PlaythroughUncheckedUpdateManyWithoutPlanInput = {
   saleStoreId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   includedInPlan?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  otherAcquisition?: Prisma.NullableEnumOtherAcquisitionTypeFieldUpdateOperationsInput | $Enums.OtherAcquisitionType | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -1797,6 +1856,7 @@ export type PlaythroughSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   saleDate?: boolean
   includedInPlan?: boolean
   planId?: boolean
+  otherAcquisition?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   libraryEntry?: boolean | Prisma.LibraryEntryDefaultArgs<ExtArgs>
@@ -1825,6 +1885,7 @@ export type PlaythroughSelectCreateManyAndReturn<ExtArgs extends runtime.Types.E
   saleDate?: boolean
   includedInPlan?: boolean
   planId?: boolean
+  otherAcquisition?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   libraryEntry?: boolean | Prisma.LibraryEntryDefaultArgs<ExtArgs>
@@ -1850,6 +1911,7 @@ export type PlaythroughSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.E
   saleDate?: boolean
   includedInPlan?: boolean
   planId?: boolean
+  otherAcquisition?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   libraryEntry?: boolean | Prisma.LibraryEntryDefaultArgs<ExtArgs>
@@ -1875,11 +1937,12 @@ export type PlaythroughSelectScalar = {
   saleDate?: boolean
   includedInPlan?: boolean
   planId?: boolean
+  otherAcquisition?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type PlaythroughOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "libraryEntryId" | "status" | "platform" | "startDate" | "endDate" | "rating" | "review" | "purchasePrice" | "purchaseStoreId" | "purchaseDate" | "salePrice" | "saleStoreId" | "saleDate" | "includedInPlan" | "planId" | "createdAt" | "updatedAt", ExtArgs["result"]["playthrough"]>
+export type PlaythroughOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "libraryEntryId" | "status" | "platform" | "startDate" | "endDate" | "rating" | "review" | "purchasePrice" | "purchaseStoreId" | "purchaseDate" | "salePrice" | "saleStoreId" | "saleDate" | "includedInPlan" | "planId" | "otherAcquisition" | "createdAt" | "updatedAt", ExtArgs["result"]["playthrough"]>
 export type PlaythroughInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   libraryEntry?: boolean | Prisma.LibraryEntryDefaultArgs<ExtArgs>
   purchaseStore?: boolean | Prisma.Playthrough$purchaseStoreArgs<ExtArgs>
@@ -1929,6 +1992,7 @@ export type $PlaythroughPayload<ExtArgs extends runtime.Types.Extensions.Interna
     saleDate: string | null
     includedInPlan: boolean
     planId: string | null
+    otherAcquisition: $Enums.OtherAcquisitionType | null
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["playthrough"]>
@@ -2376,6 +2440,7 @@ export interface PlaythroughFieldRefs {
   readonly saleDate: Prisma.FieldRef<"Playthrough", 'String'>
   readonly includedInPlan: Prisma.FieldRef<"Playthrough", 'Boolean'>
   readonly planId: Prisma.FieldRef<"Playthrough", 'String'>
+  readonly otherAcquisition: Prisma.FieldRef<"Playthrough", 'OtherAcquisitionType'>
   readonly createdAt: Prisma.FieldRef<"Playthrough", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Playthrough", 'DateTime'>
 }

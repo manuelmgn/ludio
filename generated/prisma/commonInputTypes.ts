@@ -261,6 +261,13 @@ export type FloatNullableFilter<$PrismaModel = never> = {
   not?: Prisma.NestedFloatNullableFilter<$PrismaModel> | number | null
 }
 
+export type EnumOtherAcquisitionTypeNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.OtherAcquisitionType | Prisma.EnumOtherAcquisitionTypeFieldRefInput<$PrismaModel> | null
+  in?: $Enums.OtherAcquisitionType[] | Prisma.ListEnumOtherAcquisitionTypeFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.OtherAcquisitionType[] | Prisma.ListEnumOtherAcquisitionTypeFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumOtherAcquisitionTypeNullableFilter<$PrismaModel> | $Enums.OtherAcquisitionType | null
+}
+
 export type EnumPlaythroughStatusWithAggregatesFilter<$PrismaModel = never> = {
   equals?: $Enums.PlaythroughStatus | Prisma.EnumPlaythroughStatusFieldRefInput<$PrismaModel>
   in?: $Enums.PlaythroughStatus[] | Prisma.ListEnumPlaythroughStatusFieldRefInput<$PrismaModel>
@@ -285,6 +292,16 @@ export type FloatNullableWithAggregatesFilter<$PrismaModel = never> = {
   _sum?: Prisma.NestedFloatNullableFilter<$PrismaModel>
   _min?: Prisma.NestedFloatNullableFilter<$PrismaModel>
   _max?: Prisma.NestedFloatNullableFilter<$PrismaModel>
+}
+
+export type EnumOtherAcquisitionTypeNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.OtherAcquisitionType | Prisma.EnumOtherAcquisitionTypeFieldRefInput<$PrismaModel> | null
+  in?: $Enums.OtherAcquisitionType[] | Prisma.ListEnumOtherAcquisitionTypeFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.OtherAcquisitionType[] | Prisma.ListEnumOtherAcquisitionTypeFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumOtherAcquisitionTypeNullableWithAggregatesFilter<$PrismaModel> | $Enums.OtherAcquisitionType | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumOtherAcquisitionTypeNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumOtherAcquisitionTypeNullableFilter<$PrismaModel>
 }
 
 export type EnumPrivacyLevelFilter<$PrismaModel = never> = {
@@ -580,6 +597,13 @@ export type NestedEnumPlaythroughStatusFilter<$PrismaModel = never> = {
   not?: Prisma.NestedEnumPlaythroughStatusFilter<$PrismaModel> | $Enums.PlaythroughStatus
 }
 
+export type NestedEnumOtherAcquisitionTypeNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.OtherAcquisitionType | Prisma.EnumOtherAcquisitionTypeFieldRefInput<$PrismaModel> | null
+  in?: $Enums.OtherAcquisitionType[] | Prisma.ListEnumOtherAcquisitionTypeFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.OtherAcquisitionType[] | Prisma.ListEnumOtherAcquisitionTypeFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumOtherAcquisitionTypeNullableFilter<$PrismaModel> | $Enums.OtherAcquisitionType | null
+}
+
 export type NestedEnumPlaythroughStatusWithAggregatesFilter<$PrismaModel = never> = {
   equals?: $Enums.PlaythroughStatus | Prisma.EnumPlaythroughStatusFieldRefInput<$PrismaModel>
   in?: $Enums.PlaythroughStatus[] | Prisma.ListEnumPlaythroughStatusFieldRefInput<$PrismaModel>
@@ -604,6 +628,16 @@ export type NestedFloatNullableWithAggregatesFilter<$PrismaModel = never> = {
   _sum?: Prisma.NestedFloatNullableFilter<$PrismaModel>
   _min?: Prisma.NestedFloatNullableFilter<$PrismaModel>
   _max?: Prisma.NestedFloatNullableFilter<$PrismaModel>
+}
+
+export type NestedEnumOtherAcquisitionTypeNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.OtherAcquisitionType | Prisma.EnumOtherAcquisitionTypeFieldRefInput<$PrismaModel> | null
+  in?: $Enums.OtherAcquisitionType[] | Prisma.ListEnumOtherAcquisitionTypeFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.OtherAcquisitionType[] | Prisma.ListEnumOtherAcquisitionTypeFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumOtherAcquisitionTypeNullableWithAggregatesFilter<$PrismaModel> | $Enums.OtherAcquisitionType | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumOtherAcquisitionTypeNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumOtherAcquisitionTypeNullableFilter<$PrismaModel>
 }
 
 export type NestedEnumPrivacyLevelFilter<$PrismaModel = never> = {

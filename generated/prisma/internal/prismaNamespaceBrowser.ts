@@ -175,6 +175,7 @@ export const PlaythroughScalarFieldEnum = {
   saleDate: 'saleDate',
   includedInPlan: 'includedInPlan',
   planId: 'planId',
+  otherAcquisition: 'otherAcquisition',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const

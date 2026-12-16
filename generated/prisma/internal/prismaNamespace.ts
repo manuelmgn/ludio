@@ -1967,6 +1967,7 @@ export const PlaythroughScalarFieldEnum = {
   saleDate: 'saleDate',
   includedInPlan: 'includedInPlan',
   planId: 'planId',
+  otherAcquisition: 'otherAcquisition',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -2301,6 +2302,20 @@ export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, '
  * Reference to a field of type 'Float[]'
  */
 export type ListFloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float[]'>
+    
+
+
+/**
+ * Reference to a field of type 'OtherAcquisitionType'
+ */
+export type EnumOtherAcquisitionTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'OtherAcquisitionType'>
+    
+
+
+/**
+ * Reference to a field of type 'OtherAcquisitionType[]'
+ */
+export type ListEnumOtherAcquisitionTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'OtherAcquisitionType[]'>
     
 
 
