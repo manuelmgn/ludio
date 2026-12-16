@@ -39,13 +39,13 @@
 
   --ease-fluid: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-exit: cubic-bezier(0.4, 0, 1, 1);
-  --duration-route-exit: 110ms;
-  --duration-route-enter: 200ms;
-  --duration-route-overlap: 35ms;
-  --duration-route-move: 240ms;
-  --duration-cover-morph: 300ms;
-  --duration-overlay: 220ms;
-  --duration-popover: 160ms;
+  --duration-route-exit: 140ms;
+  --duration-route-enter: 240ms;
+  --duration-route-overlap: 40ms;
+  --duration-route-move: 280ms;
+  --duration-cover-morph: 340ms;
+  --duration-overlay: 240ms;
+  --duration-popover: 180ms;
 
   --scrollbar-thumb: #48484a;
   --scrollbar-track: #141417;
@@ -232,40 +232,79 @@ body {
   animation: none;
 }
 
-/* Unified View Transition keyframes (compositor-only: opacity + translate) */
-@keyframes vt-fade {
+/* Unified View Transition keyframes (explicit transform: translate3d + opacity for Safari/WebKit) */
+@keyframes vt-page-out {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, -8px, 0);
+  }
+}
+
+@keyframes vt-page-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes vt-forward-out {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(-40px, 0, 0);
+  }
+}
+
+@keyframes vt-forward-in {
+  from {
+    opacity: 0;
+    transform: translate3d(40px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes vt-back-out {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(40px, 0, 0);
+  }
+}
+
+@keyframes vt-back-in {
+  from {
+    opacity: 0;
+    transform: translate3d(-40px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes vt-skeleton-in {
   from {
     opacity: 0;
   }
   to {
     opacity: 1;
-  }
-}
-
-@keyframes vt-lift-in {
-  from {
-    translate: 0 5px;
-  }
-  to {
-    translate: 0 0;
-  }
-}
-
-@keyframes vt-drop-out {
-  from {
-    translate: 0 0;
-  }
-  to {
-    translate: 0 -3px;
-  }
-}
-
-@keyframes vt-slide-x {
-  from {
-    translate: var(--vt-slide-offset, 20px) 0;
-  }
-  to {
-    translate: 0 0;
   }
 }
 
@@ -280,14 +319,14 @@ body {
 
 @media (prefers-reduced-motion: no-preference) {
   /* Shared-element morphing for game covers (list/grid/home <-> detail) */
-  ::view-transition-group(.game-cover-morph) {
+  ::view-transition-group(*.game-cover-morph) {
     animation-duration: var(--duration-cover-morph);
     animation-timing-function: var(--ease-fluid);
     z-index: 50;
   }
 
-  ::view-transition-old(.game-cover-morph),
-  ::view-transition-new(.game-cover-morph) {
+  ::view-transition-old(*.game-cover-morph),
+  ::view-transition-new(*.game-cover-morph) {
     height: 100%;
     object-fit: cover;
     border-radius: 0.75rem;
@@ -296,63 +335,47 @@ body {
   }
 
   /* Peer navigation: slight overlap prevents a dark flash while keeping old & new crisp */
-  ::view-transition-old(.page-transition) {
+  ::view-transition-old(*.page-transition) {
     mix-blend-mode: normal;
-    animation:
-      var(--duration-route-exit) var(--ease-exit) both vt-fade reverse,
-      var(--duration-route-exit) var(--ease-exit) both vt-drop-out;
+    animation: vt-page-out var(--duration-route-exit) var(--ease-exit) both;
   }
 
-  ::view-transition-new(.page-transition) {
+  ::view-transition-new(*.page-transition) {
     mix-blend-mode: normal;
-    animation:
-      var(--duration-route-enter) var(--ease-fluid) var(--duration-route-overlap) both vt-fade,
-      var(--duration-route-move) var(--ease-fluid) var(--duration-route-overlap) both vt-lift-in;
+    animation: vt-page-in var(--duration-route-enter) var(--ease-fluid) var(--duration-route-overlap) both;
   }
 
   /* Directional forward navigation (drilling deeper: list -> detail) */
-  ::view-transition-old(.nav-forward) {
+  ::view-transition-old(*.nav-forward) {
     mix-blend-mode: normal;
-    --vt-slide-offset: -20px;
-    animation:
-      var(--duration-route-exit) var(--ease-exit) both vt-fade reverse,
-      var(--duration-route-move) var(--ease-fluid) both vt-slide-x reverse;
+    animation: vt-forward-out var(--duration-route-exit) var(--ease-exit) both;
   }
 
-  ::view-transition-new(.nav-forward) {
+  ::view-transition-new(*.nav-forward) {
     mix-blend-mode: normal;
-    --vt-slide-offset: 24px;
-    animation:
-      var(--duration-route-enter) var(--ease-fluid) var(--duration-route-overlap) both vt-fade,
-      var(--duration-route-move) var(--ease-fluid) both vt-slide-x;
+    animation: vt-forward-in var(--duration-route-move) var(--ease-fluid) var(--duration-route-overlap) both;
   }
 
   /* Directional back navigation (returning to parent view) */
-  ::view-transition-old(.nav-back) {
+  ::view-transition-old(*.nav-back) {
     mix-blend-mode: normal;
-    --vt-slide-offset: 20px;
-    animation:
-      var(--duration-route-exit) var(--ease-exit) both vt-fade reverse,
-      var(--duration-route-move) var(--ease-fluid) both vt-slide-x reverse;
+    animation: vt-back-out var(--duration-route-exit) var(--ease-exit) both;
   }
 
-  ::view-transition-new(.nav-back) {
+  ::view-transition-new(*.nav-back) {
     mix-blend-mode: normal;
-    --vt-slide-offset: -24px;
-    animation:
-      var(--duration-route-enter) var(--ease-fluid) var(--duration-route-overlap) both vt-fade,
-      var(--duration-route-move) var(--ease-fluid) both vt-slide-x;
+    animation: vt-back-in var(--duration-route-move) var(--ease-fluid) var(--duration-route-overlap) both;
   }
 
   /* Smooth Suspense skeleton entry & exit without introducing a second rhythm */
-  ::view-transition-new(.skeleton-enter) {
+  ::view-transition-new(*.skeleton-enter) {
     mix-blend-mode: normal;
-    animation: 150ms var(--ease-fluid) both vt-fade;
+    animation: vt-skeleton-in 160ms var(--ease-fluid) both;
   }
 
-  ::view-transition-old(.skeleton-exit) {
+  ::view-transition-old(*.skeleton-exit) {
     mix-blend-mode: normal;
-    animation: var(--duration-route-exit) var(--ease-exit) both vt-skeleton-out;
+    animation: vt-skeleton-out var(--duration-route-exit) var(--ease-exit) both;
   }
 }
 
@@ -516,75 +539,41 @@ dialog::backdrop {
   contain-intrinsic-size: auto none auto 280px;
 }
 
-/* Native top-layer modal dialogs & lightbox: entry/exit transitions + backdrop + scroll containment */
+/* Native top-layer modal dialogs & lightbox: Safari-reliable entry/exit transitions + backdrop */
 dialog.dex-modal,
 dialog.dex-lightbox {
   opacity: 0;
-  transition-property: opacity, transform, translate, display, overlay;
+  transition-property: opacity, transform;
   transition-duration: var(--duration-overlay);
   transition-timing-function: var(--ease-fluid);
-  transition-behavior: allow-discrete;
 }
 
 @media (prefers-reduced-motion: no-preference) {
   dialog.dex-modal[data-variant="dialog"],
   dialog.dex-lightbox {
-    transform: scale(0.96);
-    translate: 0 8px;
+    transform: translate3d(0, 12px, 0) scale(0.95);
   }
 
   dialog.dex-modal[data-variant="sheet"] {
-    translate: 0 28px;
+    transform: translate3d(0, 32px, 0);
   }
 
   @media (min-width: 768px) {
     dialog.dex-modal[data-variant="sheet"] {
-      transform: scale(0.96);
-      translate: 0 8px;
+      transform: translate3d(0, 12px, 0) scale(0.95);
     }
   }
 }
 
-dialog.dex-modal[open]:not([data-closing]),
-dialog.dex-lightbox[open]:not([data-closing]) {
+dialog.dex-modal[open][data-entered]:not([data-closing]),
+dialog.dex-lightbox[open][data-entered]:not([data-closing]) {
   opacity: 1;
-
-  @starting-style {
-    opacity: 0;
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    transform: scale(1);
-    translate: 0 0;
-
-    @starting-style {
-      transform: scale(0.96);
-      translate: 0 8px;
-    }
-  }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  dialog.dex-modal[data-variant="fullscreen"][open]:not([data-closing]) {
-    transform: none;
-    translate: 0 0;
-
-    @starting-style {
-      transform: none;
-      translate: 0 0;
-    }
-  }
-
-  @media (max-width: 767px) {
-    dialog.dex-modal[data-variant="sheet"][open]:not([data-closing]) {
-      transform: none;
-      translate: 0 0;
-
-      @starting-style {
-        transform: none;
-        translate: 0 28px;
-      }
-    }
+  dialog.dex-modal[open][data-entered]:not([data-closing]),
+  dialog.dex-lightbox[open][data-entered]:not([data-closing]) {
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
@@ -598,10 +587,9 @@ dialog.dex-lightbox::backdrop {
   opacity: 0;
   overflow: hidden;
   overscroll-behavior: contain;
-  transition-property: opacity, display, overlay;
+  transition-property: opacity;
   transition-duration: var(--duration-overlay);
   transition-timing-function: var(--ease-fluid);
-  transition-behavior: allow-discrete;
 }
 
 dialog.dex-modal::backdrop {
@@ -616,13 +604,9 @@ dialog.dex-lightbox::backdrop {
   -webkit-backdrop-filter: blur(24px);
 }
 
-dialog.dex-modal[open]:not([data-closing])::backdrop,
-dialog.dex-lightbox[open]:not([data-closing])::backdrop {
+dialog.dex-modal[open][data-entered]:not([data-closing])::backdrop,
+dialog.dex-lightbox[open][data-entered]:not([data-closing])::backdrop {
   opacity: 1;
-
-  @starting-style {
-    opacity: 0;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -634,51 +618,49 @@ dialog.dex-lightbox[open]:not([data-closing])::backdrop {
   }
 }
 
-/* Compositor-only entry animation for dropdowns, popovers, and floating status banners */
-.popover-enter {
-  opacity: 1;
-  transition-property: opacity, transform, translate;
-  transition-duration: var(--duration-popover);
-  transition-timing-function: var(--ease-fluid);
+/* Compositor-only mount animations for dropdowns, popovers, and floating status banners
+   (keyframes fire reliably on newly-mounted React nodes in Safari/WebKit) */
+@keyframes popover-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
 
-  @starting-style {
+@keyframes popover-fade-in {
+  from {
     opacity: 0;
   }
-
-  @media (prefers-reduced-motion: no-preference) {
-    transform: scale(1);
-    translate: 0 0;
-
-    @starting-style {
-      transform: scale(0.97);
-      translate: 0 -4px;
-    }
+  to {
+    opacity: 1;
   }
+}
 
-  @media (prefers-reduced-motion: reduce) {
-    transition-duration: 100ms;
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.popover-enter {
+  animation: popover-fade-in 100ms var(--ease-fluid) both;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: popover-in var(--duration-popover) var(--ease-fluid) both;
   }
 }
 
 .toast-enter {
-  opacity: 1;
-  transition-property: opacity, translate;
-  transition-duration: 200ms;
-  transition-timing-function: var(--ease-fluid);
-
-  @starting-style {
-    opacity: 0;
-  }
-
+  animation: popover-fade-in 100ms var(--ease-fluid) both;
   @media (prefers-reduced-motion: no-preference) {
-    translate: 0 0;
-
-    @starting-style {
-      translate: 0 8px;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    transition-duration: 100ms;
+    animation: toast-in 220ms var(--ease-fluid) both;
   }
 }

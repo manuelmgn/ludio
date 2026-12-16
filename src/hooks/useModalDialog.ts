@@ -83,6 +83,7 @@ export function useModalDialog({
     }
 
     dialog.removeAttribute("data-closing")
+    dialog.removeAttribute("data-entered")
     dialog.close()
     closingRef.current = false
 
@@ -108,6 +109,19 @@ export function useModalDialog({
 
       if (!dialog.open && typeof dialog.showModal === "function") {
         dialog.showModal()
+      }
+
+      // Flush closed styles and promote to `data-entered` on the next frame so
+      // Safari/WebKit always plays the entry transition on newly-mounted dialogs.
+      dialog.getBoundingClientRect()
+      const rafId = window.requestAnimationFrame(() => {
+        if (dialog.isConnected && dialog.open && !dialog.hasAttribute("data-closing")) {
+          dialog.setAttribute("data-entered", "")
+        }
+      })
+
+      return () => {
+        window.cancelAnimationFrame(rafId)
       }
     } else if (dialog.open) {
       void finishClose(false)
