@@ -1,11 +1,12 @@
 "use client"
 
-import { useState, useTransition } from "react"
+import { useCallback, useEffect, useRef, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import Image from "next/image"
 import { Feather, Loader2, Maximize2 } from "lucide-react"
 import type { PlaythroughStatus } from "@generated/prisma/enums"
 import { useLanguage } from "@/contexts/LanguageContext"
+import { useToast } from "@/contexts/ToastContext"
 import {
   LIBRARY_STATUS_META,
   PLAYTHROUGH_STATUS_ORDER,
@@ -39,7 +40,10 @@ import { StatusBadge } from "@/components/ui/StatusBadge"
 import { SectionHeader } from "@/components/ui/SectionHeader"
 import { MarkdownEditor } from "@/components/markdown/MarkdownEditor"
 import { MarkdownRenderer } from "@/components/markdown/MarkdownRenderer"
-import { PlaythroughAcquisitionFields } from "@/components/game/PlaythroughAcquisitionFields"
+import {
+  PlaythroughAcquisitionFields,
+  type PlaythroughAcquisitionValues,
+} from "@/components/game/PlaythroughAcquisitionFields"
 import { CompanionInput } from "@/components/game/CompanionInput"
 import type { PlanOption, StoreOption } from "@/components/game/AddToLibraryModal"
 
@@ -85,6 +89,37 @@ interface PlaythroughModalProps {
   plans: PlanOption[]
 }
 
+interface DetailsDraft extends PlaythroughAcquisitionValues {
+  opinion: string
+  status: PlaythroughStatus
+  platform: string
+  startDate: string
+  endDate: string
+  companions: string[]
+  acquisitionMode: "price" | "plan"
+}
+
+const AUTOSAVE_DEBOUNCE_MS = 650
+
+function createInitialDraft(playthrough: FullPlaythroughData): DetailsDraft {
+  return {
+    opinion: playthrough.review ?? "",
+    status: playthrough.status,
+    platform: playthrough.platform,
+    startDate: playthrough.startDate ?? "",
+    endDate: playthrough.endDate ?? "",
+    companions: playthrough.companions,
+    acquisitionMode: playthrough.includedInPlan ? "plan" : "price",
+    planId: playthrough.planId ?? "",
+    purchasePrice: playthrough.purchasePrice != null ? String(playthrough.purchasePrice) : "",
+    purchaseStoreId: playthrough.purchaseStoreId ?? "",
+    purchaseDate: playthrough.purchaseDate ?? "",
+    salePrice: playthrough.salePrice != null ? String(playthrough.salePrice) : "",
+    saleStoreId: playthrough.saleStoreId ?? "",
+    saleDate: playthrough.saleDate ?? "",
+  }
+}
+
 export function PlaythroughModal({
   open,
   onClose,
@@ -97,10 +132,13 @@ export function PlaythroughModal({
   plans,
 }: PlaythroughModalProps) {
   const { t } = useLanguage()
+  const { showToast } = useToast()
   const router = useRouter()
   const [mobileTab, setMobileTab] = useState<"journal" | "details">("journal")
   const [isPending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
+
+  const autosaveToastId = `playthrough-autosave-${playthrough.id}`
 
   // Journal composer state
   const [entries, setEntries] = useState<PlaythroughJournalItem[]>(playthrough.journalEntries)
@@ -117,18 +155,156 @@ export function PlaythroughModal({
 
   // Playthrough details & rating state
   const [rating, setRating] = useState<number>(playthrough.rating ?? 0)
-  const [opinion, setOpinion] = useState<string>(playthrough.review ?? "")
-  const [status, setStatus] = useState<PlaythroughStatus>(playthrough.status)
-  const [platform, setPlatform] = useState<string>(playthrough.platform)
-  const [startDate, setStartDate] = useState<string>(playthrough.startDate ?? "")
-  const [endDate, setEndDate] = useState<string>(playthrough.endDate ?? "")
-  const [companions, setCompanions] = useState<string[]>(playthrough.companions)
-  const [acquisitionMode, setAcquisitionMode] = useState<"price" | "plan">(
-    playthrough.includedInPlan ? "plan" : "price"
-  )
+  const [draft, setDraft] = useState<DetailsDraft>(() => createInitialDraft(playthrough))
+  const draftRef = useRef<DetailsDraft>(draft)
+  const lastSavedSnapshotRef = useRef<string>(JSON.stringify(draft))
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const saveSeqRef = useRef(0)
 
   const allPlatforms = sortAlphabetically(
     Array.from(new Set([...STANDARD_PLATFORMS, ...customPlatforms, playthrough.platform]))
+  )
+
+  const persistDraft = useCallback(
+    async (target: DetailsDraft) => {
+      const snapshot = JSON.stringify(target)
+      if (snapshot === lastSavedSnapshotRef.current) return
+
+      if (!isValidDateRange(target.startDate, target.endDate)) {
+        showToast({
+          id: autosaveToastId,
+          status: "error",
+          message: t("playthrough_date_order_error"),
+        })
+        return
+      }
+
+      const isPlan = target.acquisitionMode === "plan"
+      const parsedPurchase = isPlan
+        ? { valid: true as const, value: null }
+        : parseOptionalPrice(target.purchasePrice)
+      const parsedSale = isPlan
+        ? { valid: true as const, value: null }
+        : parseOptionalPrice(target.salePrice)
+
+      if (!parsedPurchase.valid || !parsedSale.valid) {
+        showToast({
+          id: autosaveToastId,
+          status: "error",
+          message: t("playthrough_price_invalid"),
+        })
+        return
+      }
+
+      const seq = ++saveSeqRef.current
+      showToast({
+        id: autosaveToastId,
+        status: "loading",
+        message: t("autosave_saving"),
+      })
+
+      try {
+        const res = await updatePlaythrough(playthrough.id, gameId, {
+          status: target.status,
+          platform: target.platform,
+          startDate: target.startDate || null,
+          endDate: target.endDate || null,
+          review: target.opinion,
+          companions: target.companions,
+          includedInPlan: isPlan,
+          planId: isPlan ? target.planId || null : null,
+          purchasePrice: isPlan ? null : parsedPurchase.value,
+          purchaseStoreId: isPlan ? null : target.purchaseStoreId || null,
+          purchaseDate: isPlan ? null : target.purchaseDate || null,
+          salePrice: isPlan ? null : parsedSale.value,
+          saleStoreId: isPlan ? null : target.saleStoreId || null,
+          saleDate: isPlan ? null : target.saleDate || null,
+        })
+
+        if (seq !== saveSeqRef.current) return
+
+        if (res.success) {
+          lastSavedSnapshotRef.current = snapshot
+          showToast({
+            id: autosaveToastId,
+            status: "success",
+            message: t("autosave_saved"),
+          })
+          router.refresh()
+        } else {
+          showToast({
+            id: autosaveToastId,
+            status: "error",
+            message: res.error || t("autosave_error"),
+          })
+        }
+      } catch {
+        if (seq !== saveSeqRef.current) return
+        showToast({
+          id: autosaveToastId,
+          status: "error",
+          message: t("autosave_error"),
+        })
+      }
+    },
+    [autosaveToastId, gameId, playthrough.id, router, showToast, t]
+  )
+
+  const updateDraft = useCallback(
+    (patch: Partial<DetailsDraft>, options?: { immediate?: boolean }) => {
+      const next: DetailsDraft = { ...draftRef.current, ...patch }
+      draftRef.current = next
+      setDraft(next)
+
+      if (saveTimerRef.current) {
+        clearTimeout(saveTimerRef.current)
+        saveTimerRef.current = null
+      }
+
+      if (options?.immediate) {
+        void persistDraft(next)
+      } else {
+        saveTimerRef.current = setTimeout(() => {
+          saveTimerRef.current = null
+          void persistDraft(draftRef.current)
+        }, AUTOSAVE_DEBOUNCE_MS)
+      }
+    },
+    [persistDraft]
+  )
+
+  const flushPendingSave = useCallback(() => {
+    if (saveTimerRef.current) {
+      clearTimeout(saveTimerRef.current)
+      saveTimerRef.current = null
+      void persistDraft(draftRef.current)
+    }
+  }, [persistDraft])
+
+  useEffect(() => {
+    return () => {
+      if (saveTimerRef.current) {
+        clearTimeout(saveTimerRef.current)
+        saveTimerRef.current = null
+      }
+    }
+  }, [])
+
+  const handleClose = useCallback(() => {
+    flushPendingSave()
+    onClose()
+  }, [flushPendingSave, onClose])
+
+  const handleAcquisitionFieldChange = useCallback(
+    <K extends keyof PlaythroughAcquisitionValues>(
+      field: K,
+      value: PlaythroughAcquisitionValues[K]
+    ) => {
+      const immediate =
+        field === "planId" || field === "purchaseStoreId" || field === "saleStoreId"
+      updateDraft({ [field]: value } as Partial<DetailsDraft>, { immediate })
+    },
+    [updateDraft]
   )
 
   const uploadInlineImage = async (file: File): Promise<string | null> => {
@@ -212,74 +388,43 @@ export function PlaythroughModal({
     })
   }
 
-  const handleRatingChange = (next: number) => {
+  const handleRatingChange = async (next: number) => {
     const prev = rating
     setRating(next)
-    startTransition(async () => {
+    showToast({
+      id: autosaveToastId,
+      status: "loading",
+      message: t("autosave_saving"),
+    })
+    try {
       const res = await updatePlaythroughRating(
         playthrough.id,
         gameId,
         next > 0 ? next : null
       )
       if (res.success) {
+        showToast({
+          id: autosaveToastId,
+          status: "success",
+          message: t("autosave_saved"),
+        })
         router.refresh()
       } else {
         setRating(prev)
-        setError(res.error || "Erro ao gardar a valoración.")
+        showToast({
+          id: autosaveToastId,
+          status: "error",
+          message: res.error || t("autosave_error"),
+        })
       }
-    })
-  }
-
-  const handleSaveDetails = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    setError(null)
-    if (!isValidDateRange(startDate, endDate)) {
-      setError(t("playthrough_date_order_error"))
-      return
+    } catch {
+      setRating(prev)
+      showToast({
+        id: autosaveToastId,
+        status: "error",
+        message: t("autosave_error"),
+      })
     }
-    const fd = new FormData(e.currentTarget)
-    const isPlan = acquisitionMode === "plan"
-    const parsedPurchase = isPlan
-      ? { valid: true as const, value: null }
-      : parseOptionalPrice((fd.get("purchasePrice") as string) ?? "")
-    const parsedSale = isPlan
-      ? { valid: true as const, value: null }
-      : parseOptionalPrice((fd.get("salePrice") as string) ?? "")
-
-    if (!parsedPurchase.valid || !parsedSale.valid) {
-      setError(t("playthrough_price_invalid"))
-      return
-    }
-
-    startTransition(async () => {
-      const [detailsRes, ratingRes] = await Promise.all([
-        updatePlaythrough(playthrough.id, gameId, {
-          status,
-          platform,
-          startDate: startDate || undefined,
-          endDate: endDate || undefined,
-          companions,
-          includedInPlan: isPlan,
-          planId: isPlan ? (fd.get("planId") as string) || undefined : undefined,
-          purchasePrice: parsedPurchase.value ?? undefined,
-          purchaseStoreId: !isPlan ? (fd.get("purchaseStoreId") as string) || undefined : undefined,
-          purchaseDate: !isPlan ? (fd.get("purchaseDate") as string) || undefined : undefined,
-          salePrice: parsedSale.value ?? undefined,
-          saleStoreId: !isPlan ? (fd.get("saleStoreId") as string) || undefined : undefined,
-          saleDate: !isPlan ? (fd.get("saleDate") as string) || undefined : undefined,
-        }),
-        opinion !== (playthrough.review ?? "")
-          ? updatePlaythroughRating(playthrough.id, gameId, rating > 0 ? rating : null, opinion)
-          : Promise.resolve({ success: true } as { success: boolean; error?: string }),
-      ])
-
-      if (detailsRes.success && ratingRes.success) {
-        router.refresh()
-        onClose()
-      } else {
-        setError(detailsRes.error || ratingRes.error || "Erro ao gardar os cambios.")
-      }
-    })
   }
 
   const handleDeletePlaythrough = () => {
@@ -416,14 +561,15 @@ export function PlaythroughModal({
   )
 
   const detailsColumn = (
-    <form onSubmit={handleSaveDetails} className="flex flex-col gap-5">
+    <div className="flex flex-col gap-5">
       <section>
         <SectionHeader>{t("game_rating_title")}</SectionHeader>
         <div className="rounded-2xl bg-surface border border-separator p-4 flex flex-col gap-3">
           <StarRatingInput value={rating} onChange={handleRatingChange} disabled={isPending} showValue />
           <textarea
-            value={opinion}
-            onChange={(e) => setOpinion(e.target.value)}
+            value={draft.opinion}
+            onChange={(e) => updateDraft({ opinion: e.target.value })}
+            onBlur={flushPendingSave}
             rows={2}
             placeholder={t("journal_opinion_placeholder")}
             className="w-full rounded-xl bg-surface-grouped px-3 py-2 text-sm text-foreground placeholder:text-label-tertiary focus:outline-2 focus:outline-primary resize-none"
@@ -431,25 +577,30 @@ export function PlaythroughModal({
         </div>
       </section>
 
-      <section className="flex flex-col gap-3 rounded-2xl bg-surface border border-separator p-4">
+      {/* Card 1: Status, Platform, Dates, Companions */}
+      <div className="flex flex-col gap-3 rounded-2xl bg-surface border border-separator p-4">
         <Select
           label={t("status_label")}
-          value={status}
+          value={draft.status}
           disabled={isPending}
-          onChange={(e) => setStatus(e.target.value as PlaythroughStatus)}
+          onChange={(e) =>
+            updateDraft({ status: e.target.value as PlaythroughStatus }, { immediate: true })
+          }
         >
           {PLAYTHROUGH_STATUS_ORDER.map((s) => (
             <option key={s} value={s}>
-              {LIBRARY_STATUS_META[s].parent ? `↳ ${t(LIBRARY_STATUS_META[s].i18nKey)}` : t(LIBRARY_STATUS_META[s].i18nKey)}
+              {LIBRARY_STATUS_META[s].parent
+                ? `↳ ${t(LIBRARY_STATUS_META[s].i18nKey)}`
+                : t(LIBRARY_STATUS_META[s].i18nKey)}
             </option>
           ))}
         </Select>
 
         <Select
           label={t("platform_label")}
-          value={platform}
+          value={draft.platform}
           disabled={isPending}
-          onChange={(e) => setPlatform(e.target.value)}
+          onChange={(e) => updateDraft({ platform: e.target.value }, { immediate: true })}
         >
           {allPlatforms.map((p) => (
             <option key={p} value={p}>
@@ -461,51 +612,55 @@ export function PlaythroughModal({
         <div className="grid grid-cols-2 gap-2.5">
           <DateInput
             label={t("start_date_label")}
-            value={startDate}
-            onChange={setStartDate}
+            value={draft.startDate}
+            onChange={(iso) => updateDraft({ startDate: iso })}
+            onBlur={flushPendingSave}
             allowPartial
             disabled={isPending}
           />
           <DateInput
             label={t("end_date_label")}
-            value={endDate}
-            onChange={setEndDate}
+            value={draft.endDate}
+            onChange={(iso) => updateDraft({ endDate: iso })}
+            onBlur={flushPendingSave}
             allowPartial
             disabled={isPending}
           />
         </div>
 
         <CompanionInput
-          value={companions}
+          value={draft.companions}
           suggestions={companionSuggestions}
-          onChange={setCompanions}
+          onChange={(next) => updateDraft({ companions: next }, { immediate: true })}
           disabled={isPending}
         />
+      </div>
 
+      {/* Card 2: Purchase, Sale, Plan */}
+      <div className="flex flex-col gap-3 rounded-2xl bg-surface border border-separator p-4">
         <PlaythroughAcquisitionFields
-          mode={acquisitionMode}
-          onModeChange={setAcquisitionMode}
+          mode={draft.acquisitionMode}
+          onModeChange={(nextMode) =>
+            updateDraft({ acquisitionMode: nextMode }, { immediate: true })
+          }
           stores={stores}
           plans={plans}
           layout="stacked"
           disabled={isPending}
           inputClassName={selectInputClass}
-          defaults={{
-            planId: playthrough.planId,
-            purchasePrice: playthrough.purchasePrice,
-            purchaseStoreId: playthrough.purchaseStoreId,
-            purchaseDate: playthrough.purchaseDate,
-            salePrice: playthrough.salePrice,
-            saleStoreId: playthrough.saleStoreId,
-            saleDate: playthrough.saleDate,
+          values={{
+            planId: draft.planId,
+            purchasePrice: draft.purchasePrice,
+            purchaseStoreId: draft.purchaseStoreId,
+            purchaseDate: draft.purchaseDate,
+            salePrice: draft.salePrice,
+            saleStoreId: draft.saleStoreId,
+            saleDate: draft.saleDate,
           }}
+          onChange={handleAcquisitionFieldChange}
+          onBlur={flushPendingSave}
         />
-
-        <Button type="submit" disabled={isPending} className="w-full mt-1">
-          {isPending && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
-          <span>{t("journal_save_changes")}</span>
-        </Button>
-      </section>
+      </div>
 
       <div className="flex justify-center pt-1">
         <ConfirmDeleteInline
@@ -515,23 +670,23 @@ export function PlaythroughModal({
           onConfirm={handleDeletePlaythrough}
         />
       </div>
-    </form>
+    </div>
   )
 
   return (
     <>
       <Modal
         open={open}
-        onClose={onClose}
+        onClose={handleClose}
         variant="sheet"
         widthClassName="max-w-5xl"
         title={
           <span className="flex items-center justify-center md:justify-start gap-2 min-w-0">
             <span className="font-mono text-sm text-muted">#{playthrough.number}</span>
             <span className="truncate">{gameTitle}</span>
-            <StatusBadge status={status} size="xs" className="hidden sm:inline-flex" />
+            <StatusBadge status={draft.status} size="xs" className="hidden sm:inline-flex" />
             <span className="hidden sm:inline font-mono text-xs text-muted font-normal">
-              {getShortPlatformName(platform)}
+              {getShortPlatformName(draft.platform)}
             </span>
           </span>
         }

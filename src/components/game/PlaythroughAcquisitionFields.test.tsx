@@ -1,0 +1,76 @@
+import { renderToStaticMarkup } from "react-dom/server"
+import { describe, expect, it, vi } from "vitest"
+import { LanguageProvider } from "@/contexts/LanguageContext"
+import { PlaythroughAcquisitionFields } from "./PlaythroughAcquisitionFields"
+
+const baseProps = {
+  mode: "price" as const,
+  onModeChange: vi.fn(),
+  stores: [{ id: "s1", name: "Steam" }],
+  plans: [{ id: "p1", name: "Game Pass" }],
+  layout: "stacked" as const,
+  inputClassName: "input-test",
+}
+
+describe("PlaythroughAcquisitionFields", () => {
+  it("shows yellow Compra and green Venda buttons when neither has info", () => {
+    const html = renderToStaticMarkup(
+      <LanguageProvider initialLanguage="gl">
+        <PlaythroughAcquisitionFields {...baseProps} defaults={{}} />
+      </LanguageProvider>
+    )
+
+    expect(html).toContain("border-amber-300/60 text-amber-300")
+    expect(html).toContain("border-emerald-300/60 text-emerald-300")
+    expect(html).toContain("Compra")
+    expect(html).toContain("Venda")
+    expect(html).not.toContain('name="purchasePrice"')
+    expect(html).not.toContain('name="salePrice"')
+  })
+
+  it("shows purchase fields and green Venda button when only purchase has info", () => {
+    const html = renderToStaticMarkup(
+      <LanguageProvider initialLanguage="gl">
+        <PlaythroughAcquisitionFields
+          {...baseProps}
+          defaults={{ purchasePrice: 29.99 }}
+        />
+      </LanguageProvider>
+    )
+
+    expect(html).toContain('name="purchasePrice"')
+    expect(html).not.toContain('name="salePrice"')
+    expect(html).toContain("border-emerald-300/60 text-emerald-300")
+  })
+
+  it("shows yellow Compra button and sale fields when only sale has info", () => {
+    const html = renderToStaticMarkup(
+      <LanguageProvider initialLanguage="gl">
+        <PlaythroughAcquisitionFields
+          {...baseProps}
+          defaults={{ salePrice: 15 }}
+        />
+      </LanguageProvider>
+    )
+
+    expect(html).not.toContain('name="purchasePrice"')
+    expect(html).toContain('name="salePrice"')
+    expect(html).toContain("border-amber-300/60 text-amber-300")
+  })
+
+  it("shows both purchase and sale fields when both have info", () => {
+    const html = renderToStaticMarkup(
+      <LanguageProvider initialLanguage="gl">
+        <PlaythroughAcquisitionFields
+          {...baseProps}
+          defaults={{ purchasePrice: 40, salePrice: 25 }}
+        />
+      </LanguageProvider>
+    )
+
+    expect(html).toContain('name="purchasePrice"')
+    expect(html).toContain('name="salePrice"')
+    expect(html).not.toContain("border-amber-300/60 text-amber-300")
+    expect(html).not.toContain("border-emerald-300/60 text-emerald-300")
+  })
+})

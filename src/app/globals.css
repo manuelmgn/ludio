@@ -664,3 +664,20 @@ dialog.dex-lightbox[open][data-entered]:not([data-closing])::backdrop {
     animation: toast-in 220ms var(--ease-fluid) both;
   }
 }
+
+/* Override user-agent [popover] centering for the top-layer toast viewport */
+[popover].dex-toast-viewport {
+  margin: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  overflow: visible;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+}
+
+[popover].dex-toast-viewport:not(:popover-open) {
+  display: none;
+}

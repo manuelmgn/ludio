@@ -509,5 +509,9 @@
   "group_year_played": "Ano xogado",
   "group_no_platform": "Sen plataforma",
   "group_no_year": "Sen ano",
-  "group_no_igdb_rating": "Sen valoración de IGDB"
+  "group_no_igdb_rating": "Sen valoración de IGDB",
+  "toast_region_label": "Notificacións",
+  "autosave_saving": "Gardando cambios...",
+  "autosave_saved": "Cambios gardados",
+  "autosave_error": "Non se puideron gardar os cambios."
 }

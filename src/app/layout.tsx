@@ -6,6 +6,7 @@ import { getAuthenticatedUser } from "@/lib/auth-user"
 import { getServerI18n } from "@/lib/i18n-server"
 import { LanguageProvider } from "@/contexts/LanguageContext"
 import { PwaProvider } from "@/contexts/PwaContext"
+import { ToastProvider } from "@/contexts/ToastContext"
 import { Sidebar } from "@/components/layout/Sidebar"
 import { BottomNav } from "@/components/layout/BottomNav"
 import { NavigationProgress } from "@/components/layout/NavigationProgress"
@@ -209,10 +210,11 @@ export default async function RootLayout({
           className="md:hidden fixed top-0 inset-x-0 h-[env(safe-area-inset-top,0px)] bg-background z-50 pointer-events-none"
         />
         <LanguageProvider initialLanguage={language}>
-          <PwaProvider
-            playingCount={counts?.byStatus?.PLAYING ?? 0}
-            isAuthenticated={isAuthenticated}
-          >
+          <ToastProvider>
+            <PwaProvider
+              playingCount={counts?.byStatus?.PLAYING ?? 0}
+              isAuthenticated={isAuthenticated}
+            >
             <a
               href="#main-content"
               className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[80] focus:rounded-xl focus:bg-primary focus:px-4 focus:py-2.5 focus:text-sm focus:font-medium focus:text-white focus:shadow-lg"
@@ -245,7 +247,8 @@ export default async function RootLayout({
             <PullToRefresh />
             <OfflineStatusPill />
             <UpdateAvailableBanner />
-          </PwaProvider>
+            </PwaProvider>
+          </ToastProvider>
         </LanguageProvider>
       </body>
     </html>
