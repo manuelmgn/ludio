@@ -595,38 +595,33 @@ dialog.dex-lightbox:modal {
 
 dialog.dex-modal::backdrop,
 dialog.dex-lightbox::backdrop {
-  background-color: rgba(0, 0, 0, 0);
-  backdrop-filter: blur(0px);
-  -webkit-backdrop-filter: blur(0px);
+  opacity: 0;
   overflow: hidden;
   overscroll-behavior: contain;
-  transition-property: background-color, backdrop-filter, -webkit-backdrop-filter, display, overlay;
+  transition-property: opacity, display, overlay;
   transition-duration: var(--duration-overlay);
   transition-timing-function: var(--ease-fluid);
   transition-behavior: allow-discrete;
 }
 
-dialog.dex-modal[open]:not([data-closing])::backdrop {
+dialog.dex-modal::backdrop {
   background-color: rgba(0, 0, 0, 0.65);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
-
-  @starting-style {
-    background-color: rgba(0, 0, 0, 0);
-    backdrop-filter: blur(0px);
-    -webkit-backdrop-filter: blur(0px);
-  }
 }
 
-dialog.dex-lightbox[open]:not([data-closing])::backdrop {
+dialog.dex-lightbox::backdrop {
   background-color: rgba(0, 0, 0, 0.85);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
+}
+
+dialog.dex-modal[open]:not([data-closing])::backdrop,
+dialog.dex-lightbox[open]:not([data-closing])::backdrop {
+  opacity: 1;
 
   @starting-style {
-    background-color: rgba(0, 0, 0, 0);
-    backdrop-filter: blur(0px);
-    -webkit-backdrop-filter: blur(0px);
+    opacity: 0;
   }
 }
 

@@ -25,7 +25,10 @@ async function waitForDialogExit(dialog: HTMLDialogElement): Promise<void> {
   if (typeof dialog.getAnimations !== "function") return
   // Force a style flush so transitions triggered by `data-closing` are registered
   dialog.getBoundingClientRect()
-  const animations = dialog.getAnimations({ subtree: true })
+  // Only await animations on the dialog itself and its ::backdrop (ignore descendant spinners)
+  const animations = dialog
+    .getAnimations({ subtree: true })
+    .filter((a) => (a.effect as KeyframeEffect | null)?.target === dialog)
   if (animations.length === 0) return
 
   await Promise.race([
@@ -73,8 +76,8 @@ export function useModalDialog({
     dialog.setAttribute("data-closing", "")
     await waitForDialogExit(dialog)
 
-    // Re-opened mid-exit: abort closing
-    if (!dialog.hasAttribute("data-closing")) {
+    // Unmounted or re-opened mid-exit: abort closing
+    if (!dialog.isConnected || !dialog.hasAttribute("data-closing")) {
       closingRef.current = false
       return
     }
