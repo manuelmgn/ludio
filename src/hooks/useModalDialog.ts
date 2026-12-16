@@ -111,17 +111,21 @@ export function useModalDialog({
         dialog.showModal()
       }
 
-      // Flush closed styles and promote to `data-entered` on the next frame so
-      // Safari/WebKit always plays the entry transition on newly-mounted dialogs.
+      // Flush closed styles and wait a full paint before promoting to `data-entered`
+      // so Safari/WebKit never coalesces the initial opacity:0 frame with the open state.
       dialog.getBoundingClientRect()
+      let innerRafId = 0
       const rafId = window.requestAnimationFrame(() => {
-        if (dialog.isConnected && dialog.open && !dialog.hasAttribute("data-closing")) {
-          dialog.setAttribute("data-entered", "")
-        }
+        innerRafId = window.requestAnimationFrame(() => {
+          if (dialog.isConnected && dialog.open && !dialog.hasAttribute("data-closing")) {
+            dialog.setAttribute("data-entered", "")
+          }
+        })
       })
 
       return () => {
         window.cancelAnimationFrame(rafId)
+        window.cancelAnimationFrame(innerRafId)
       }
     } else if (dialog.open) {
       void finishClose(false)
