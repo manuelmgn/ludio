@@ -25,6 +25,8 @@ export interface LibraryEntryWithDetails {
     platform?: string
     startDate?: string | null
     endDate?: string | null
+    createdAt?: Date | string | null
+    updatedAt?: Date | string | null
     rating?: number | null
     purchasePrice?: number | null
     salePrice?: number | null

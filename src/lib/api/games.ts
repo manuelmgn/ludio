@@ -4,7 +4,11 @@ import { after } from "next/server"
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
 import { rateLimitError, UNAUTHENTICATED_ERROR } from "@/lib/action-helpers"
-import type { LibraryStatusKey } from "@/lib/game-utils"
+import {
+  getEffectiveStatus,
+  getPrimaryPlaythrough,
+  type LibraryStatusKey,
+} from "@/lib/game-utils"
 import { mapIGDBGameType, type GameType } from "@/lib/game-types"
 import { getIGDBToken, queryIGDB } from "@/lib/igdb-client"
 import {
@@ -85,7 +89,7 @@ export async function searchUnified(
     const libraryIds = new Set<string>()
     const library: UnifiedLibraryHit[] = libraryEntries.map((entry) => {
       libraryIds.add(entry.game.id)
-      const latest = entry.playthroughs[0]
+      const primary = getPrimaryPlaythrough(entry.playthroughs)
       return {
         id: entry.game.id,
         title: entry.game.title,
@@ -94,8 +98,8 @@ export async function searchUnified(
           ? entry.game.firstReleaseDate.getFullYear()
           : null,
         rating: entry.rating ?? null,
-        status: latest ? latest.status : "WISH",
-        platform: latest?.platform ?? null,
+        status: getEffectiveStatus(entry.playthroughs),
+        platform: primary?.platform ?? null,
       }
     })
 

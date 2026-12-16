@@ -116,10 +116,69 @@ describe("status taxonomy & derived values", () => {
     for (const key of STATUS_ORDER) expect(LIBRARY_STATUS_META[key].label).toBeTruthy()
   })
 
-  it("derives effective status", async () => {
-    const { getEffectiveStatus } = await import("./game-utils")
+  it("derives effective status by priority order", async () => {
+    const { getEffectiveStatus, STATUS_PRIORITY_ORDER } = await import("./game-utils")
+    expect(STATUS_PRIORITY_ORDER).toEqual([
+      "PLAYING",
+      "CASUAL",
+      "ON_HOLD",
+      "COMPLETED",
+      "INFINITE",
+      "ABANDONED",
+      "NOT_STARTED",
+      "WISH",
+    ])
     expect(getEffectiveStatus([])).toBe("WISH")
     expect(getEffectiveStatus([{ status: "CASUAL" }])).toBe("CASUAL")
+    // Completed beats a newer abandoned playthrough
+    expect(getEffectiveStatus([{ status: "ABANDONED" }, { status: "COMPLETED" }])).toBe("COMPLETED")
+    // Playing beats casual, on_hold, completed
+    expect(
+      getEffectiveStatus([{ status: "COMPLETED" }, { status: "CASUAL" }, { status: "PLAYING" }])
+    ).toBe("PLAYING")
+    // Casual beats on_hold and completed
+    expect(getEffectiveStatus([{ status: "COMPLETED" }, { status: "CASUAL" }])).toBe("CASUAL")
+    // On hold beats completed
+    expect(getEffectiveStatus([{ status: "COMPLETED" }, { status: "ON_HOLD" }])).toBe("ON_HOLD")
+    // Completed beats infinite
+    expect(getEffectiveStatus([{ status: "INFINITE" }, { status: "COMPLETED" }])).toBe("COMPLETED")
+    // Infinite beats abandoned
+    expect(getEffectiveStatus([{ status: "ABANDONED" }, { status: "INFINITE" }])).toBe("INFINITE")
+    // Abandoned beats not started
+    expect(getEffectiveStatus([{ status: "NOT_STARTED" }, { status: "ABANDONED" }])).toBe("ABANDONED")
+  })
+
+  it("sorts playthroughs chronologically by date (#1 oldest -> #N newest)", async () => {
+    const { sortPlaythroughsChronologically, getPrimaryPlaythrough } = await import("./game-utils")
+    // Example from spec: add 2020, then 2016, then 2023 -> order is 2016 (#1), 2020 (#2), 2023 (#3)
+    const pts = [
+      { id: "a", startDate: "2020", status: "COMPLETED" as const, createdAt: "2026-01-01T00:00:00Z" },
+      { id: "b", startDate: "2016", status: "COMPLETED" as const, createdAt: "2026-01-02T00:00:00Z" },
+      { id: "c", startDate: "2023", status: "ABANDONED" as const, createdAt: "2026-01-03T00:00:00Z" },
+    ]
+    const sorted = sortPlaythroughsChronologically(pts)
+    expect(sorted.map((p) => p.id)).toEqual(["b", "a", "c"])
+    // Does not mutate input
+    expect(pts.map((p) => p.id)).toEqual(["a", "b", "c"])
+
+    // Primary playthrough picks highest-priority status (COMPLETED) and most recent among them (2020)
+    expect(getPrimaryPlaythrough(pts)?.id).toBe("a")
+  })
+
+  it("handles partial dates, endDate fallback, and createdAt fallback when sorting", async () => {
+    const { sortPlaythroughsChronologically } = await import("./game-utils")
+    const pts = [
+      { id: "undated", startDate: null, endDate: null, createdAt: "2025-05-01T00:00:00Z" },
+      { id: "full", startDate: "2020-06-15", endDate: null, createdAt: "2026-01-01T00:00:00Z" },
+      { id: "year", startDate: "2020", endDate: null, createdAt: "2026-01-02T00:00:00Z" },
+      { id: "end-only", startDate: null, endDate: "2019-11", createdAt: "2026-01-03T00:00:00Z" },
+    ]
+    expect(sortPlaythroughsChronologically(pts).map((p) => p.id)).toEqual([
+      "end-only",
+      "year",
+      "full",
+      "undated",
+    ])
   })
 
   it("averages playthrough ratings with legacy fallback", async () => {

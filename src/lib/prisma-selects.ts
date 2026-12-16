@@ -7,12 +7,15 @@ export const GAME_CARD_SELECT = {
   igdbRating: true,
 } as const
 
-/** Minimal Playthrough query for deriving a library entry's latest status & platform. */
+/** Minimal Playthrough query for deriving a library entry's effective status & primary platform. */
 export const LATEST_PLAYTHROUGH_SELECT = {
-  take: 1,
   orderBy: { updatedAt: "desc" as const },
   select: {
     status: true,
     platform: true,
+    startDate: true,
+    endDate: true,
+    createdAt: true,
+    updatedAt: true,
   },
 } as const

@@ -50,6 +50,8 @@ export default async function LibraryPage({
           saleStore: { select: { name: true } },
           includedInPlan: true,
           plan: { select: { name: true } },
+          createdAt: true,
+          updatedAt: true,
         },
         orderBy: { updatedAt: "desc" },
       },

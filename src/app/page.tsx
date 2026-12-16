@@ -8,6 +8,7 @@ import {
   computeAverageRating,
   formatRelativeTime,
   getEffectiveStatus,
+  getPrimaryPlaythrough,
   getShortPlatformName,
 } from "@/lib/game-utils"
 import { PageContainer, EmptyState } from "@/components/ui/PageShell"
@@ -47,6 +48,7 @@ export default async function HomePage() {
             status: true,
             platform: true,
             rating: true,
+            startDate: true,
             endDate: true,
             purchaseDate: true,
             purchasePrice: true,
@@ -90,7 +92,7 @@ export default async function HomePage() {
 
   // Paused games (only shown if any exist)
   const pausedEntries = entries
-    .filter((e) => getEffectiveStatus(e.playthroughs) === "ON_HOLD" && e.playthroughs[0])
+    .filter((e) => getEffectiveStatus(e.playthroughs) === "ON_HOLD" && getPrimaryPlaythrough(e.playthroughs))
     .slice(0, 3)
 
   // Quiet 4-stat pulse (no money on Home)
@@ -99,7 +101,7 @@ export default async function HomePage() {
     return st === "COMPLETED" || st === "INFINITE"
   })
   const completedThisYear = completedEntries.filter((e) => {
-    const pt = e.playthroughs[0]
+    const pt = getPrimaryPlaythrough(e.playthroughs)
     if (!pt) return false
     if (pt.endDate?.startsWith(String(currentYear))) return true
     return pt.updatedAt.getFullYear() === currentYear
@@ -117,6 +119,7 @@ export default async function HomePage() {
   const recentActivity = entries
     .map((e) => {
       const latest = e.playthroughs[0]
+      const primary = getPrimaryPlaythrough(e.playthroughs)
       const status = getEffectiveStatus(e.playthroughs)
       const isBought = Boolean(
         latest &&
@@ -128,7 +131,7 @@ export default async function HomePage() {
         id: e.id,
         game: e.game,
         status,
-        platform: latest?.platform ?? null,
+        platform: primary?.platform ?? latest?.platform ?? null,
         isBought,
         date: latest?.updatedAt ?? e.updatedAt,
       }
@@ -196,7 +199,7 @@ export default async function HomePage() {
               </SectionHeader>
               <div className="grid grid-cols-3 sm:grid-cols-4 gap-3 sm:gap-4">
                 {playingNow.map((entry, idx) => {
-                  const latest = entry.playthroughs[0]
+                  const primary = getPrimaryPlaythrough(entry.playthroughs)
                   const avg = computeAverageRating(entry.playthroughs, entry.rating)
                   return (
                     <div key={entry.id} className={idx === 3 ? "hidden sm:block" : undefined}>
@@ -207,8 +210,8 @@ export default async function HomePage() {
                         firstReleaseDate={entry.game.firstReleaseDate}
                         status={getEffectiveStatus(entry.playthroughs)}
                         isFavorite={entry.isFavorite}
-                        platform={latest?.platform}
-                        planName={latest?.includedInPlan ? latest.plan?.name ?? null : null}
+                        platform={primary?.platform}
+                        planName={primary?.includedInPlan ? primary.plan?.name ?? null : null}
                         personalRating={avg}
                       />
                     </div>
@@ -259,7 +262,7 @@ export default async function HomePage() {
               </SectionHeader>
               <InsetList>
                 {pausedEntries.map((entry) => {
-                  const pt = entry.playthroughs[0]!
+                  const pt = getPrimaryPlaythrough(entry.playthroughs)!
                   return (
                     <div key={entry.id} className="flex items-center gap-3 px-3.5 py-3">
                       <Link

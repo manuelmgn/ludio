@@ -24,6 +24,7 @@ import {
   OWNERSHIP_ORDER,
   STATUS_ORDER,
   getEffectiveStatus,
+  getPrimaryPlaythrough,
   sortAlphabetically,
   type LibraryStatusKey,
 } from "@/lib/game-utils"
@@ -283,11 +284,13 @@ export function LibraryFilter({
     group?: LibraryGroup,
     enableCoverTransition = true
   ) => {
-    const latest = entry.playthroughs[0]
+    const primary = getPrimaryPlaythrough(entry.playthroughs)
     const relevant =
       group?.kind === "platform" && group.label
-        ? entry.playthroughs.find((p) => p.platform?.trim() === group.label) ?? latest
-        : latest
+        ? getPrimaryPlaythrough(
+            entry.playthroughs.filter((p) => p.platform?.trim() === group.label)
+          ) ?? primary
+        : primary
     const platformLabel =
       group?.kind === "platform" && group.label ? group.label : relevant?.platform ?? null
     return (

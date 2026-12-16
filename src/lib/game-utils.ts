@@ -122,6 +122,25 @@ export const STATUS_ORDER = [
   "WISH",
 ] as const satisfies readonly LibraryStatusKey[]
 
+/**
+ * Precedence order when deriving a game's effective status from multiple playthroughs.
+ * Active/advanced states take priority over less advanced ones (e.g. COMPLETED beats a newer ABANDONED).
+ */
+export const STATUS_PRIORITY_ORDER = [
+  "PLAYING",
+  "CASUAL",
+  "ON_HOLD",
+  "COMPLETED",
+  "INFINITE",
+  "ABANDONED",
+  "NOT_STARTED",
+  "WISH",
+] as const satisfies readonly LibraryStatusKey[]
+
+const STATUS_PRIORITY_RANK: Record<LibraryStatusKey, number> = Object.fromEntries(
+  STATUS_PRIORITY_ORDER.map((status, idx) => [status, idx])
+) as Record<LibraryStatusKey, number>
+
 /** Statuses a playthrough can have (everything except the wishlist pseudo-state). */
 export const PLAYTHROUGH_STATUS_ORDER = STATUS_ORDER.filter(
   (s): s is PlaythroughStatus => s !== "WISH"
@@ -266,11 +285,103 @@ export function igdbImageSize(url: string | null, size: IGDBImageSize): string |
   return url.replace(/\/t_[a-z0-9_]+\//, `/t_${size}/`)
 }
 
-/** Status of a library entry: latest playthrough's status, or wishlist when it has none. */
+export interface PlaythroughDateComparable {
+  startDate?: string | null
+  endDate?: string | null
+  createdAt?: Date | string | null
+  updatedAt?: Date | string | null
+  id?: string
+}
+
+/**
+ * Converts a stored partial/full date string (`YYYY`, `YYYY-MM`, `YYYY-MM-DD`)
+ * into a UTC timestamp (ms) for chronological sorting. Returns null if empty/invalid.
+ */
+export function parsePartialDateToTimestamp(dateStr?: string | null): number | null {
+  if (!dateStr) return null
+  const trimmed = dateStr.trim()
+  const match = trimmed.match(/^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?$/)
+  if (!match) {
+    const yearMatch = trimmed.match(/\b(19|20)\d{2}\b/)
+    return yearMatch ? Date.UTC(Number(yearMatch[0]), 0, 1) : null
+  }
+  const year = Number(match[1])
+  const month = match[2] ? Number(match[2]) : 1
+  const day = match[3] ? Number(match[3]) : 1
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null
+  return Date.UTC(year, month - 1, day)
+}
+
+function toTimestamp(date?: Date | string | null): number | null {
+  if (!date) return null
+  const ts = date instanceof Date ? date.getTime() : Date.parse(date)
+  return Number.isNaN(ts) ? null : ts
+}
+
+/**
+ * Sorts playthroughs chronologically from oldest (#1) to newest (#N) by date
+ * (`startDate`, falling back to `endDate`, then `createdAt`, then `updatedAt`).
+ * Does not mutate the input array.
+ */
+export function sortPlaythroughsChronologically<T extends PlaythroughDateComparable>(
+  playthroughs: readonly T[]
+): T[] {
+  return [...playthroughs].sort((a, b) => {
+    const startA = parsePartialDateToTimestamp(a.startDate)
+    const startB = parsePartialDateToTimestamp(b.startDate)
+    const endA = parsePartialDateToTimestamp(a.endDate)
+    const endB = parsePartialDateToTimestamp(b.endDate)
+    const createdA = toTimestamp(a.createdAt)
+    const createdB = toTimestamp(b.createdAt)
+    const updatedA = toTimestamp(a.updatedAt)
+    const updatedB = toTimestamp(b.updatedAt)
+
+    const primaryA = startA ?? endA ?? createdA ?? updatedA ?? Infinity
+    const primaryB = startB ?? endB ?? createdB ?? updatedB ?? Infinity
+    if (primaryA !== primaryB) return primaryA - primaryB
+
+    if (endA != null && endB != null && endA !== endB) return endA - endB
+    if (createdA != null && createdB != null && createdA !== createdB) return createdA - createdB
+    if (updatedA != null && updatedB != null && updatedA !== updatedB) return updatedA - updatedB
+    if (a.id && b.id && a.id !== b.id) return a.id.localeCompare(b.id)
+    return 0
+  })
+}
+
+/**
+ * Status of a library entry: highest-priority status across all playthroughs
+ * (`STATUS_PRIORITY_ORDER`), or `"WISH"` when it has none.
+ */
 export function getEffectiveStatus(
-  playthroughs: { status: PlaythroughStatus }[]
+  playthroughs: readonly { status: LibraryStatusKey }[]
 ): LibraryStatusKey {
-  return playthroughs[0]?.status ?? "WISH"
+  if (playthroughs.length === 0) return "WISH"
+  let best: LibraryStatusKey = playthroughs[0].status
+  let bestRank = STATUS_PRIORITY_RANK[best]
+  for (let i = 1; i < playthroughs.length; i++) {
+    const status = playthroughs[i].status
+    const rank = STATUS_PRIORITY_RANK[status]
+    if (rank < bestRank) {
+      best = status
+      bestRank = rank
+    }
+  }
+  return best
+}
+
+/**
+ * Returns the representative playthrough for a library entry: the most recent playthrough
+ * (by chronological date) among those matching the entry's effective status.
+ */
+export function getPrimaryPlaythrough<
+  T extends { status: LibraryStatusKey } & PlaythroughDateComparable
+>(playthroughs: readonly T[]): T | undefined {
+  if (playthroughs.length === 0) return undefined
+  const bestStatus = getEffectiveStatus(playthroughs)
+  const matching = playthroughs.filter((p) => p.status === bestStatus)
+  if (matching.length === 1) return matching[0]
+  const chronological = sortPlaythroughsChronologically(matching)
+  return chronological[chronological.length - 1]
 }
 
 /** Average of the non-null playthrough ratings (1 decimal), falling back to a legacy rating. */

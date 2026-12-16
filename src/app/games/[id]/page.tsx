@@ -10,6 +10,7 @@ import {
   computeAverageRating,
   getEffectiveStatus,
   getShortPlatformName,
+  sortPlaythroughsChronologically,
 } from "@/lib/game-utils"
 import { PageContainer } from "@/components/ui/PageShell"
 import { GameDetailClient } from "@/components/game/GameDetailClient"
@@ -82,6 +83,7 @@ export default async function GamePage({ params, searchParams }: GamePageProps) 
             includedInPlan: true,
             planId: true,
             plan: { select: { name: true } },
+            createdAt: true,
             updatedAt: true,
             journalEntries: {
               orderBy: { createdAt: "desc" },
@@ -116,57 +118,60 @@ export default async function GamePage({ params, searchParams }: GamePageProps) 
 
   const rawPlaythroughs = libraryEntry?.playthroughs ?? []
 
-  // Effective status uses the most recently updated playthrough
-  const byLatestUpdate = [...rawPlaythroughs].sort(
-    (a, b) => b.updatedAt.getTime() - a.updatedAt.getTime()
-  )
-  const effectiveStatus = libraryEntry ? getEffectiveStatus(byLatestUpdate) : null
+  // Chronological order by date: #1 oldest -> #N newest
+  const chronologicalPlaythroughs = sortPlaythroughsChronologically(rawPlaythroughs)
+  const effectiveStatus = libraryEntry ? getEffectiveStatus(chronologicalPlaythroughs) : null
 
   const averageRating = libraryEntry
-    ? computeAverageRating(rawPlaythroughs, libraryEntry.rating)
+    ? computeAverageRating(chronologicalPlaythroughs, libraryEntry.rating)
     : null
 
-  const playthroughs: FullPlaythroughData[] = rawPlaythroughs.map((pt, idx) => ({
-    id: pt.id,
-    number: idx + 1,
-    status: pt.status,
-    platform: pt.platform,
-    startDate: pt.startDate,
-    endDate: pt.endDate,
-    companions: pt.companions.map(({ companion }) => companion.name),
-    rating: pt.rating,
-    review: pt.review,
-    purchasePrice: pt.purchasePrice,
-    purchaseStoreId: pt.purchaseStoreId,
-    purchaseDate: pt.purchaseDate,
-    salePrice: pt.salePrice,
-    saleStoreId: pt.saleStoreId,
-    saleDate: pt.saleDate,
-    includedInPlan: pt.includedInPlan,
-    planId: pt.planId,
-    journalEntries: pt.journalEntries.map((j) => ({
-      id: j.id,
-      title: j.title,
-      content: j.content,
-      isReview: j.isReview,
-      imageUrl: j.imageUrl,
-      createdAt: j.createdAt.toISOString(),
-    })),
-  }))
+  // Numbered #1 (oldest) -> #N (newest), then reversed for display on the game sheet (#N -> #1)
+  const playthroughs: FullPlaythroughData[] = chronologicalPlaythroughs
+    .map((pt, idx) => ({
+      id: pt.id,
+      number: idx + 1,
+      status: pt.status,
+      platform: pt.platform,
+      startDate: pt.startDate,
+      endDate: pt.endDate,
+      companions: pt.companions.map(({ companion }) => companion.name),
+      rating: pt.rating,
+      review: pt.review,
+      purchasePrice: pt.purchasePrice,
+      purchaseStoreId: pt.purchaseStoreId,
+      purchaseDate: pt.purchaseDate,
+      salePrice: pt.salePrice,
+      saleStoreId: pt.saleStoreId,
+      saleDate: pt.saleDate,
+      includedInPlan: pt.includedInPlan,
+      planId: pt.planId,
+      journalEntries: pt.journalEntries.map((j) => ({
+        id: j.id,
+        title: j.title,
+        content: j.content,
+        isReview: j.isReview,
+        imageUrl: j.imageUrl,
+        createdAt: j.createdAt.toISOString(),
+      })),
+    }))
+    .reverse()
 
-  const economyItems: EconomyPlaythroughItem[] = rawPlaythroughs.map((pt, idx) => ({
-    id: pt.id,
-    number: idx + 1,
-    platform: pt.platform,
-    includedInPlan: pt.includedInPlan,
-    planName: pt.plan?.name ?? null,
-    purchasePrice: pt.purchasePrice,
-    purchaseStoreName: pt.purchaseStore?.name ?? null,
-    purchaseDate: pt.purchaseDate,
-    salePrice: pt.salePrice,
-    saleStoreName: pt.saleStore?.name ?? null,
-    saleDate: pt.saleDate,
-  }))
+  const economyItems: EconomyPlaythroughItem[] = chronologicalPlaythroughs
+    .map((pt, idx) => ({
+      id: pt.id,
+      number: idx + 1,
+      platform: pt.platform,
+      includedInPlan: pt.includedInPlan,
+      planName: pt.plan?.name ?? null,
+      purchasePrice: pt.purchasePrice,
+      purchaseStoreName: pt.purchaseStore?.name ?? null,
+      purchaseDate: pt.purchaseDate,
+      salePrice: pt.salePrice,
+      saleStoreName: pt.saleStore?.name ?? null,
+      saleDate: pt.saleDate,
+    }))
+    .reverse()
 
   const officialImages: GalleryImageItem[] = [
     ...game.artworks.map((url, idx) => ({

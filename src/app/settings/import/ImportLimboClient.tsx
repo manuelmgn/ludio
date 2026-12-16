@@ -34,6 +34,7 @@ import {
   OWNERSHIP_OPTIONS,
   STANDARD_PLATFORMS,
   STATUS_ORDER,
+  getEffectiveStatus,
   sortAlphabetically,
   type LibraryStatusKey,
 } from "@/lib/game-utils"
@@ -1314,7 +1315,9 @@ export function ImportLimboClient({
                       </div>
 
                       <div className="flex items-center gap-2 flex-wrap text-xs text-muted">
-                        {firstPt && <StatusBadge status={firstPt.status} size="xs" />}
+                        {row.playthroughs.length > 0 && (
+                          <StatusBadge status={getEffectiveStatus(row.playthroughs)} size="xs" />
+                        )}
                         <span className="font-mono text-[11px]">
                           {row.playthroughs.map((p) => p.platform).join(" · ")}
                         </span>

@@ -336,7 +336,7 @@ export function GameDetailClient({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
         {/* Left column: Playthroughs, Quick Notes, About, Gallery */}
         <div className="lg:col-span-8 flex flex-col gap-7">
-          {/* Playthroughs (chronological #1 -> #N, no count badge, no prices, 1-line top row) */}
+          {/* Playthroughs (reverse chronological #N -> #1, no count badge, no prices, 1-line top row) */}
           {inLibrary && (
             <section>
               <SectionHeader>{t("game_playthroughs_title")}</SectionHeader>

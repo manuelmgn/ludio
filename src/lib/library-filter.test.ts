@@ -27,9 +27,20 @@ describe("filterAndSort", () => {
     entry("3", "Ori"),
   ]
 
-  it("filters by effective status including wishlist", () => {
+  it("filters by effective status including wishlist and multi-playthrough priority", () => {
     expect(filterAndSort(entries, { ...DEFAULT_FILTERS, status: "WISH" }).map((e) => e.id)).toEqual(["3"])
     expect(filterAndSort(entries, { ...DEFAULT_FILTERS, status: "ON_HOLD" }).map((e) => e.id)).toEqual(["1"])
+
+    const multi = [
+      entry("4", "Hollow Knight", {
+        playthroughs: [
+          { status: "ABANDONED", platform: "Switch", startDate: "2025" },
+          { status: "COMPLETED", platform: "PC", startDate: "2020" },
+        ],
+      }),
+    ]
+    expect(filterAndSort(multi, { ...DEFAULT_FILTERS, status: "COMPLETED" }).map((e) => e.id)).toEqual(["4"])
+    expect(filterAndSort(multi, { ...DEFAULT_FILTERS, status: "ABANDONED" })).toEqual([])
   })
 
   it("filters favorites and platform", () => {
