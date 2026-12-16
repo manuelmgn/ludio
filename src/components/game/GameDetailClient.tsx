@@ -185,7 +185,7 @@ export function GameDetailClient({
             </IosGlassButton>
 
             {mobileMenuOpen && (
-              <div className="absolute right-0 top-[calc(100%+8px)] w-52 rounded-2xl bg-surface-elevated/95 backdrop-blur-2xl border border-separator-strong shadow-2xl overflow-hidden divide-y divide-separator z-50">
+              <div className="popover-enter origin-top-right absolute right-0 top-[calc(100%+8px)] w-52 rounded-2xl bg-surface-elevated/95 backdrop-blur-2xl border border-separator-strong shadow-2xl overflow-hidden divide-y divide-separator z-50">
                 <button
                   type="button"
                   onClick={() => {

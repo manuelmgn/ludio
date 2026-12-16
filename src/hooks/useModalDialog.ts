@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 
 interface UseModalDialogOptions {
   open: boolean
@@ -8,6 +8,8 @@ interface UseModalDialogOptions {
   /** Enable light-dismiss fallback (click/tap outside) for browsers without `closedby`. */
   lightDismiss?: boolean
 }
+
+const EXIT_TIMEOUT_MS = 450
 
 function isOutsideDialog(e: PointerEvent, dialog: HTMLDialogElement): boolean {
   const rect = dialog.getBoundingClientRect()
@@ -19,10 +21,24 @@ function isOutsideDialog(e: PointerEvent, dialog: HTMLDialogElement): boolean {
   )
 }
 
+async function waitForDialogExit(dialog: HTMLDialogElement): Promise<void> {
+  if (typeof dialog.getAnimations !== "function") return
+  // Force a style flush so transitions triggered by `data-closing` are registered
+  dialog.getBoundingClientRect()
+  const animations = dialog.getAnimations({ subtree: true })
+  if (animations.length === 0) return
+
+  await Promise.race([
+    Promise.allSettled(animations.map((a) => a.finished)),
+    new Promise((resolve) => window.setTimeout(resolve, EXIT_TIMEOUT_MS)),
+  ])
+}
+
 /**
  * Manages a native `<dialog>` element opened via `showModal()`:
  * - Top-layer presentation, inert background, focus containment, and Esc/back dismissal.
- * - Syncs native `close` events back to React `onClose` without double-firing on cleanup.
+ * - Coordinates smooth entry (`@starting-style`) and exit (`data-closing` + `getAnimations`)
+ *   transitions across Chromium, Safari, and Firefox before closing/unmounting.
  * - Provides pointerdown/pointerup outside-click fallback where `closedby="any"` is unsupported.
  */
 export function useModalDialog({
@@ -32,26 +48,88 @@ export function useModalDialog({
 }: UseModalDialogOptions) {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const onCloseRef = useRef(onClose)
+  const closingRef = useRef(false)
+  const [rendered, setRendered] = useState(open)
+
+  // Keep mounted while open; defer unmount until exit animation finishes
+  if (open && !rendered) {
+    setRendered(true)
+  }
 
   useEffect(() => {
     onCloseRef.current = onClose
   }, [onClose])
 
+  const finishClose = useCallback(async (notifyParent: boolean) => {
+    const dialog = dialogRef.current
+    if (!dialog || !dialog.open) {
+      closingRef.current = false
+      if (!notifyParent) setRendered(false)
+      return
+    }
+    if (closingRef.current) return
+    closingRef.current = true
+
+    dialog.setAttribute("data-closing", "")
+    await waitForDialogExit(dialog)
+
+    // Re-opened mid-exit: abort closing
+    if (!dialog.hasAttribute("data-closing")) {
+      closingRef.current = false
+      return
+    }
+
+    dialog.removeAttribute("data-closing")
+    dialog.close()
+    closingRef.current = false
+
+    if (notifyParent) {
+      onCloseRef.current()
+    } else {
+      setRendered(false)
+    }
+  }, [])
+
+  const requestClose = useCallback(() => {
+    void finishClose(true)
+  }, [finishClose])
+
   useEffect(() => {
     const dialog = dialogRef.current
-    if (!open || !dialog) return
+    if (!rendered || !dialog) return
 
-    let closingProgrammatically = false
+    if (open) {
+      // Cancel any in-progress exit transition if reopened
+      dialog.removeAttribute("data-closing")
+      closingRef.current = false
 
-    if (!dialog.open && typeof dialog.showModal === "function") {
-      dialog.showModal()
+      if (!dialog.open && typeof dialog.showModal === "function") {
+        dialog.showModal()
+      }
+    } else if (dialog.open) {
+      void finishClose(false)
+    } else {
+      setRendered(false)
+    }
+  }, [open, rendered, finishClose])
+
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (!rendered || !dialog) return
+
+    const handleCancel = (e: Event) => {
+      e.preventDefault()
+      void finishClose(true)
     }
 
     const handleClose = () => {
-      if (!closingProgrammatically) {
+      // Only notify if closed externally without going through finishClose
+      if (!closingRef.current && open) {
         onCloseRef.current()
       }
     }
+
+    dialog.addEventListener("cancel", handleCancel)
     dialog.addEventListener("close", handleClose)
 
     // Fallback for browsers without native `closedby` (e.g. Safari)
@@ -66,7 +144,7 @@ export function useModalDialog({
     }
     const handlePointerUp = (e: PointerEvent) => {
       if (pressedOutside && isOutsideDialog(e, dialog)) {
-        dialog.close()
+        void finishClose(true)
       }
       pressedOutside = false
     }
@@ -77,17 +155,14 @@ export function useModalDialog({
     }
 
     return () => {
+      dialog.removeEventListener("cancel", handleCancel)
       dialog.removeEventListener("close", handleClose)
       if (needsLightDismissFallback) {
         dialog.removeEventListener("pointerdown", handlePointerDown)
         dialog.removeEventListener("pointerup", handlePointerUp)
       }
-      if (dialog.open) {
-        closingProgrammatically = true
-        dialog.close()
-      }
     }
-  }, [open, lightDismiss])
+  }, [rendered, open, lightDismiss, finishClose])
 
-  return dialogRef
+  return { dialogRef, rendered, requestClose }
 }

@@ -49,13 +49,18 @@ export function Modal({
   const { t } = useLanguage()
   const titleId = useId()
   const lightDismiss = variant !== "fullscreen"
-  const dialogRef = useModalDialog({ open, onClose, lightDismiss })
+  const { dialogRef, rendered, requestClose } = useModalDialog({
+    open,
+    onClose,
+    lightDismiss,
+  })
 
-  if (!open) return null
+  if (!rendered) return null
 
   return (
     <dialog
       ref={dialogRef}
+      data-variant={variant}
       aria-labelledby={title ? titleId : undefined}
       {...({ closedby: lightDismiss ? "any" : "closerequest" } as Record<string, string>)}
       className={cn(
@@ -76,7 +81,7 @@ export function Modal({
           {/* Mobile iOS 26 sheet header: circular × left, centered title, actions right */}
           <button
             type="button"
-            onClick={onClose}
+            onClick={requestClose}
             aria-label={t("close")}
             className="md:hidden w-9 h-9 rounded-full bg-fill-tertiary text-foreground inline-flex items-center justify-center shrink-0 cursor-pointer active:scale-95 transition-transform"
           >
@@ -92,9 +97,9 @@ export function Modal({
             {headerActions}
             <button
               type="button"
-              onClick={onClose}
+              onClick={requestClose}
               aria-label={t("close")}
-              className="hidden md:inline-flex p-1.5 rounded-full bg-fill-tertiary text-muted hover:text-foreground cursor-pointer"
+              className="hidden md:inline-flex p-1.5 rounded-full bg-fill-tertiary text-muted hover:text-foreground cursor-pointer transition-colors"
             >
               <X className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -108,9 +113,9 @@ export function Modal({
           {headerActions}
           <button
             type="button"
-            onClick={onClose}
+            onClick={requestClose}
             aria-label={t("close")}
-            className="p-1.5 rounded-full bg-fill-tertiary text-muted hover:text-foreground cursor-pointer"
+            className="p-1.5 rounded-full bg-fill-tertiary text-muted hover:text-foreground cursor-pointer transition-colors"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>

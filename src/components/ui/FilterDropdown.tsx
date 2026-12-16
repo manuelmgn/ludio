@@ -74,14 +74,20 @@ export function FilterDropdown<T extends string>({
           <span className={cn("w-1.5 h-1.5 rounded-full", selected.dot)} aria-hidden="true" />
         )}
         <span>{isActive && selected ? selected.label : label}</span>
-        <ChevronDown className="w-3.5 h-3.5 opacity-70" aria-hidden="true" />
+        <ChevronDown
+          className={cn(
+            "w-3.5 h-3.5 opacity-70 transition-transform duration-200 ease-[var(--ease-fluid)]",
+            open && "rotate-180"
+          )}
+          aria-hidden="true"
+        />
       </button>
       {open && (
         <ul
           id={listId}
           role="listbox"
           aria-label={label}
-          className="absolute left-0 top-[calc(100%+6px)] z-40 min-w-[11rem] max-h-72 overflow-y-auto rounded-xl bg-surface-elevated border border-separator-strong p-1 shadow-xl shadow-black/40"
+          className="popover-enter origin-top-left absolute left-0 top-[calc(100%+6px)] z-40 min-w-[11rem] max-h-72 overflow-y-auto rounded-xl bg-surface-elevated border border-separator-strong p-1 shadow-xl shadow-black/40"
         >
           {options.map((opt) => (
             <li key={opt.value} role="option" aria-selected={opt.value === value}>

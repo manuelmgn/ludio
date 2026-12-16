@@ -72,7 +72,7 @@ export function PageLoadingShell({
   label = "Cargando contido...",
 }: PageLoadingShellProps) {
   return (
-    <ViewTransition exit="skeleton-exit" default="none">
+    <ViewTransition enter="skeleton-enter" exit="skeleton-exit" default="none">
       <div
         role="status"
         aria-busy="true"

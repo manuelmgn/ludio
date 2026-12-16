@@ -446,35 +446,44 @@ export function SearchClient({
             </section>
           )}
 
-          {discoverSections.map(({ key, title, games, half = false }) => {
-            const visibleGames = games.slice(0, half ? 6 : 12)
-            if (visibleGames.length === 0) return null
-            return (
-              <section key={key}>
-                <SectionHeader>{title}</SectionHeader>
-                <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-4">
-                  {visibleGames.map((game, index) => (
-                    <div key={game.id} className={getResponsiveCardClass(index, half)}>
-                      <GameCard
-                        id={game.id}
-                        title={game.title}
-                        coverUrl={game.coverUrl}
-                        firstReleaseDate={game.firstReleaseDate}
-                        rating={game.igdbRating}
-                        coverAction={renderCoverAction({
-                          id: game.id,
-                          title: game.title,
-                          releaseYear: game.firstReleaseDate
-                            ? new Date(game.firstReleaseDate).getFullYear()
-                            : null,
-                        })}
-                      />
-                    </div>
-                  ))}
-                </div>
-              </section>
-            )
-          })}
+          {(() => {
+            // Ensure each game ID gets at most one view-transition-name across discover sections
+            const seenCoverIds = new Set<string>()
+            return discoverSections.map(({ key, title, games, half = false }) => {
+              const visibleGames = games.slice(0, half ? 6 : 12)
+              if (visibleGames.length === 0) return null
+              return (
+                <section key={key}>
+                  <SectionHeader>{title}</SectionHeader>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-4">
+                    {visibleGames.map((game, index) => {
+                      const canTransitionCover = !seenCoverIds.has(game.id)
+                      seenCoverIds.add(game.id)
+                      return (
+                        <div key={game.id} className={getResponsiveCardClass(index, half)}>
+                          <GameCard
+                            id={game.id}
+                            title={game.title}
+                            coverUrl={game.coverUrl}
+                            firstReleaseDate={game.firstReleaseDate}
+                            rating={game.igdbRating}
+                            enableCoverTransition={canTransitionCover}
+                            coverAction={renderCoverAction({
+                              id: game.id,
+                              title: game.title,
+                              releaseYear: game.firstReleaseDate
+                                ? new Date(game.firstReleaseDate).getFullYear()
+                                : null,
+                            })}
+                          />
+                        </div>
+                      )
+                    })}
+                  </div>
+                </section>
+              )
+            })
+          })()}
         </div>
       )}
 

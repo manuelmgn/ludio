@@ -17,7 +17,7 @@ export function UpdateAvailableBanner() {
       aria-live="polite"
       className="fixed inset-x-0 bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))] md:bottom-5 md:left-auto md:right-5 z-[60] flex justify-center md:justify-end px-3 md:px-0 pointer-events-none"
     >
-      <div className="pointer-events-auto liquid-glass-pill inline-flex items-center gap-2.5 rounded-2xl px-3.5 py-2 text-xs font-sans text-foreground max-w-sm">
+      <div className="toast-enter pointer-events-auto liquid-glass-pill inline-flex items-center gap-2.5 rounded-2xl px-3.5 py-2 text-xs font-sans text-foreground max-w-sm">
         <span className="leading-snug">{t("pwa_update_available")}</span>
         <button
           type="button"

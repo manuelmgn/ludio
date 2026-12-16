@@ -160,7 +160,7 @@ export function SidebarSearch() {
         <div
           role="region"
           aria-label={t("header_search_results_aria")}
-          className="absolute left-0 top-[calc(100%+8px)] z-50 w-[22rem] max-h-[min(72dvh,32rem)] overflow-y-auto overscroll-contain rounded-2xl bg-surface-elevated border border-separator-strong p-2 flex flex-col gap-1 shadow-xl shadow-black/50"
+          className="popover-enter origin-top-left absolute left-0 top-[calc(100%+8px)] z-50 w-[22rem] max-h-[min(72dvh,32rem)] overflow-y-auto overscroll-contain rounded-2xl bg-surface-elevated border border-separator-strong p-2 flex flex-col gap-1 shadow-xl shadow-black/50"
         >
           {isLoading && !hasSearched && (
             <p className="px-3 py-4 text-xs text-muted flex items-center gap-2">

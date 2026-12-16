@@ -43,7 +43,7 @@ export function ImageLightbox({
   nextLabel = "Next",
 }: ImageLightboxProps) {
   const closeRef = useRef<HTMLButtonElement>(null)
-  const dialogRef = useModalDialog({ open: true, onClose, lightDismiss: true })
+  const { dialogRef, requestClose } = useModalDialog({ open: true, onClose, lightDismiss: true })
 
   useEffect(() => {
     closeRef.current?.focus()
@@ -94,7 +94,7 @@ export function ImageLightbox({
           <button
             ref={closeRef}
             type="button"
-            onClick={onClose}
+            onClick={requestClose}
             aria-label={closeLabel}
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-mono border border-white/15 transition-colors cursor-pointer"
           >
