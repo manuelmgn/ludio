@@ -4,7 +4,7 @@ import { useId, useState } from "react"
 import { Euro, Layers, Package, Plus } from "lucide-react"
 import type { OtherAcquisitionType } from "@generated/prisma/enums"
 import { useLanguage } from "@/contexts/LanguageContext"
-import { sortByNameAlphabetically } from "@/lib/game-utils"
+import { OTHER_ACQUISITION_OPTIONS, sortByNameAlphabetically } from "@/lib/game-utils"
 import { SegmentedControl } from "@/components/ui/SegmentedControl"
 import { FieldLabel } from "@/components/ui/FieldLabel"
 import { DateInput } from "@/components/ui/DateInput"
@@ -206,8 +206,11 @@ export function PlaythroughAcquisitionFields({
             disabled={disabled}
             className={inputClassName}
           >
-            <option value="DOWNLOADED">{t("ownership_downloaded")}</option>
-            <option value="BORROWED">{t("ownership_borrowed")}</option>
+            {OTHER_ACQUISITION_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {t(opt.i18nKey)}
+              </option>
+            ))}
           </select>
           <p className="text-[11px] text-zinc-400 leading-relaxed">
             {t("other_acquisition_hint")}

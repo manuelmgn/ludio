@@ -74,7 +74,7 @@ describe("PlaythroughAcquisitionFields", () => {
     expect(html).not.toContain("border-emerald-300/60 text-emerald-300")
   })
 
-  it("renders the Outros tab and dropdown with Descargado and Préstamo options", () => {
+  it("renders the Outros tab and dropdown with all four options", () => {
     const html = renderToStaticMarkup(
       <LanguageProvider initialLanguage="gl">
         <PlaythroughAcquisitionFields
@@ -91,6 +91,10 @@ describe("PlaythroughAcquisitionFields", () => {
     expect(html).toContain("Descargado")
     expect(html).toContain('value="BORROWED"')
     expect(html).toContain("Préstamo")
+    expect(html).toContain('value="FREE"')
+    expect(html).toContain("Xogo gratuíto")
+    expect(html).toContain('value="ALREADY_OWNED"')
+    expect(html).toContain("Xa en propiedade")
     expect(html).not.toContain('name="purchasePrice"')
   })
 })

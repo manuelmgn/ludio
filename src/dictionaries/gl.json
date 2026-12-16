@@ -516,5 +516,7 @@
   "autosave_error": "Non se puideron gardar os cambios.",
   "acquisition_other_tab": "Outros",
   "other_acquisition_label": "Tipo de adquisición",
-  "other_acquisition_hint": "Marcarase como obtido sen contabilizar prezo de compra."
+  "other_acquisition_hint": "Marcarase como obtido sen contabilizar prezo de compra.",
+  "other_acquisition_free": "Xogo gratuíto",
+  "other_acquisition_already_owned": "Xa en propiedade"
 }

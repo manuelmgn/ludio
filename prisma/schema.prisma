@@ -51,6 +51,8 @@ enum OwnershipStatus {
 enum OtherAcquisitionType {
   DOWNLOADED
   BORROWED
+  FREE
+  ALREADY_OWNED
 }
 
 model User {

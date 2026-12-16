@@ -516,5 +516,7 @@
   "autosave_error": "Não foi possível guardar as alterações.",
   "acquisition_other_tab": "Outros",
   "other_acquisition_label": "Tipo de aquisição",
-  "other_acquisition_hint": "Será marcado como obtido sem contabilizar preço de compra."
+  "other_acquisition_hint": "Será marcado como obtido sem contabilizar preço de compra.",
+  "other_acquisition_free": "Jogo gratuito",
+  "other_acquisition_already_owned": "Já em propriedade"
 }
