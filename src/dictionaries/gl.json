@@ -501,5 +501,13 @@
   "ownership_sold": "Vendido",
   "filter_all_ownership": "Todas as posesións",
   "date_open_calendar": "Abrir calendario",
-  "date_invalid_format": "Usa o formato dd-mm-yyyy"
+  "date_invalid_format": "Usa o formato dd-mm-yyyy",
+  "group_label": "Agrupar",
+  "group_none": "Sen agrupar",
+  "group_my_rating": "Valoración miña",
+  "group_igdb_rating": "Valoración de IGDB",
+  "group_year_played": "Ano xogado",
+  "group_no_platform": "Sen plataforma",
+  "group_no_year": "Sen ano",
+  "group_no_igdb_rating": "Sen valoración de IGDB"
 }

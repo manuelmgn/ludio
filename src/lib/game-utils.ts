@@ -162,7 +162,7 @@ export const OWNERSHIP_I18N_KEY: Record<OwnershipStatus, string> = {
 export const OWNERSHIP_OPTIONS: { value: OwnershipStatus; i18nKey: string }[] =
   OWNERSHIP_ORDER.map((value) => ({ value, i18nKey: OWNERSHIP_I18N_KEY[value] }))
 
-function extractYear(dateStr?: string | null): number | null {
+export function extractYear(dateStr?: string | null): number | null {
   if (!dateStr) return null
   const match = dateStr.match(/\b(19|20)\d{2}\b/)
   return match ? Number(match[0]) : null

@@ -6,6 +6,7 @@ import {
   ArrowRight,
   ArrowUpDown,
   Heart,
+  Layers,
   LayoutGrid,
   List,
   Plus,
@@ -33,16 +34,21 @@ import {
   countExtraFilters,
   entryRating,
   filterAndSort,
+  groupEntries,
   hasActiveFilters,
+  type GroupByOption,
   type LibraryEntryWithDetails,
   type LibraryFilters,
+  type LibraryGroup,
   type SortOption,
 } from "@/lib/library-filter"
 import { Button, buttonVariants } from "@/components/ui/Button"
 import { FilterDropdown, type FilterOption } from "@/components/ui/FilterDropdown"
 import { GameCard } from "@/components/ui/GameCard"
 import { EmptyState } from "@/components/ui/PageShell"
+import { SectionHeader } from "@/components/ui/SectionHeader"
 import { SegmentedControl } from "@/components/ui/SegmentedControl"
+import { StarRatingDisplay } from "@/components/ui/StarRatingDisplay"
 import { cn } from "@/components/ui/GlassPanel"
 
 interface LibraryFilterProps {
@@ -197,21 +203,108 @@ export function LibraryFilter({
     [t]
   )
 
+  const groupOptions = useMemo<FilterOption<GroupByOption>[]>(
+    () => [
+      { value: "none", label: t("group_none") },
+      { value: "my_rating", label: t("group_my_rating") },
+      { value: "igdb_rating", label: t("group_igdb_rating") },
+      { value: "platform", label: t("platform_label") },
+      { value: "year_played", label: t("group_year_played") },
+    ],
+    [t]
+  )
+
   const filteredEntries = useMemo(
     () => filterAndSort(entries, activeFilters),
     [entries, activeFilters]
+  )
+
+  const groupedEntries = useMemo(
+    () =>
+      activeFilters.groupBy === "none"
+        ? null
+        : groupEntries(filteredEntries, activeFilters.groupBy, {
+            platformFilter: activeFilters.platform,
+          }),
+    [filteredEntries, activeFilters.groupBy, activeFilters.platform]
   )
 
   const extraCount = countExtraFilters(filters)
   const mobileActiveCount =
     extraCount +
     (filters.status !== ALL ? 1 : 0) +
-    (filters.platform !== ALL ? 1 : 0) +
     (filters.favoritesOnly ? 1 : 0) +
+    (filters.groupBy !== "none" ? 1 : 0) +
     (filters.sortBy !== "updated_desc" ? 1 : 0)
   const filtersDirty = hasActiveFilters(filters)
 
   const resetFilters = () => setFilters(DEFAULT_FILTERS)
+
+  const renderGroupTitle = (group: LibraryGroup) => {
+    if (group.kind === "empty") {
+      switch (activeFilters.groupBy) {
+        case "my_rating":
+          return t("game_rating_empty")
+        case "igdb_rating":
+          return t("group_no_igdb_rating")
+        case "platform":
+          return t("group_no_platform")
+        case "year_played":
+          return t("group_no_year")
+        default:
+          return ""
+      }
+    }
+    if (group.kind === "my_rating" && group.numericValue != null) {
+      return (
+        <span className="inline-flex items-center gap-2">
+          <StarRatingDisplay value={group.numericValue} size="xs" />
+          <span>
+            {group.numericValue}{" "}
+            {group.numericValue === 1 ? t("star_rating_singular") : t("star_rating_plural")}
+          </span>
+        </span>
+      )
+    }
+    if (group.kind === "igdb_rating") {
+      return `IGDB ${group.label}`
+    }
+    return group.label ?? ""
+  }
+
+  const gridClassName =
+    viewMode === "poster"
+      ? "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 w-full"
+      : "flex flex-col gap-2.5 w-full"
+
+  const renderCard = (
+    entry: LibraryEntryWithDetails,
+    cardIndex: number,
+    group?: LibraryGroup,
+    enableCoverTransition = true
+  ) => {
+    const latest = entry.playthroughs[0]
+    const platformLabel =
+      group?.kind === "platform" && group.label ? group.label : latest?.platform ?? null
+    return (
+      <GameCard
+        key={group ? `${group.key}-${entry.game.id}` : entry.game.id}
+        id={entry.game.id}
+        title={entry.game.title}
+        coverUrl={entry.game.coverUrl}
+        layout={viewMode}
+        firstReleaseDate={entry.game.firstReleaseDate}
+        rating={entry.game.igdbRating}
+        personalRating={entryRating(entry)}
+        status={getEffectiveStatus(entry.playthroughs)}
+        isFavorite={entry.isFavorite}
+        platform={platformLabel}
+        planName={latest?.includedInPlan ? latest.plan?.name ?? null : null}
+        deferRender={cardIndex >= 12}
+        enableCoverTransition={enableCoverTransition}
+      />
+    )
+  }
 
   return (
     <div className="flex flex-col gap-5">
@@ -359,6 +452,14 @@ export function LibraryFilter({
             {t("filter_only_with_price")}
           </button>
           <FilterDropdown
+            label={t("group_label")}
+            value={filters.groupBy}
+            allValue="none"
+            options={groupOptions}
+            icon={<Layers className="w-3.5 h-3.5 opacity-80" aria-hidden="true" />}
+            onChange={(groupBy) => setFilters((f) => ({ ...f, groupBy }))}
+          />
+          <FilterDropdown
             label={t("sort_label")}
             value={filters.sortBy}
             options={sortOptions}
@@ -381,6 +482,28 @@ export function LibraryFilter({
       {/* Desktop: clean 1-line toolbar + expandable Máis filtros tray */}
       <div className="hidden md:flex flex-col gap-2.5">
         <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex-1 min-w-[180px] flex items-center gap-2 h-9 px-3 rounded-[10px] bg-surface-grouped border border-separator focus-within:border-primary">
+            <Search className="w-3.5 h-3.5 text-muted shrink-0" aria-hidden="true" />
+            <input
+              type="search"
+              value={filters.query}
+              onChange={(e) => setFilters((f) => ({ ...f, query: e.target.value }))}
+              placeholder={t("library_search")}
+              aria-label={t("library_search")}
+              className="flex-1 min-w-0 bg-transparent text-[13px] text-foreground placeholder:text-label-tertiary outline-none focus:outline-none focus-visible:outline-none [&::-webkit-search-cancel-button]:hidden"
+            />
+            {filters.query && (
+              <button
+                type="button"
+                onClick={() => setFilters((f) => ({ ...f, query: "" }))}
+                aria-label={t("clear_label")}
+                className="text-muted hover:text-foreground cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+
           <FilterDropdown
             label={t("filter_status")}
             value={filters.status}
@@ -388,16 +511,6 @@ export function LibraryFilter({
             options={statusOptions}
             onChange={(status) => setFilters((f) => ({ ...f, status }))}
           />
-
-          {availablePlatforms.length > 0 && (
-            <FilterDropdown
-              label={t("platform_label")}
-              value={filters.platform}
-              allValue={ALL}
-              options={platformOptions}
-              onChange={(platform) => setFilters((f) => ({ ...f, platform }))}
-            />
-          )}
 
           <button
             type="button"
@@ -430,27 +543,14 @@ export function LibraryFilter({
             {extraCount > 0 && <span className="font-mono text-[11px] tabular-nums">({extraCount})</span>}
           </button>
 
-          <div className="flex-1 min-w-[180px] flex items-center gap-2 h-9 px-3 rounded-[10px] bg-surface-grouped border border-separator focus-within:border-primary">
-            <Search className="w-3.5 h-3.5 text-muted shrink-0" aria-hidden="true" />
-            <input
-              type="search"
-              value={filters.query}
-              onChange={(e) => setFilters((f) => ({ ...f, query: e.target.value }))}
-              placeholder={t("library_search")}
-              aria-label={t("library_search")}
-              className="flex-1 min-w-0 bg-transparent text-[13px] text-foreground placeholder:text-label-tertiary outline-none focus:outline-none focus-visible:outline-none [&::-webkit-search-cancel-button]:hidden"
-            />
-            {filters.query && (
-              <button
-                type="button"
-                onClick={() => setFilters((f) => ({ ...f, query: "" }))}
-                aria-label={t("clear_label")}
-                className="text-muted hover:text-foreground cursor-pointer"
-              >
-                <X className="w-3.5 h-3.5" aria-hidden="true" />
-              </button>
-            )}
-          </div>
+          <FilterDropdown
+            label={t("group_label")}
+            value={filters.groupBy}
+            allValue="none"
+            options={groupOptions}
+            icon={<Layers className="w-3.5 h-3.5 opacity-80" aria-hidden="true" />}
+            onChange={(groupBy) => setFilters((f) => ({ ...f, groupBy }))}
+          />
 
           <FilterDropdown
             label={t("sort_label")}
@@ -482,6 +582,15 @@ export function LibraryFilter({
 
         {moreFiltersOpen && (
           <div className="rounded-2xl bg-surface border border-separator px-3.5 py-2.5 flex items-center gap-2.5 flex-wrap">
+            {availablePlatforms.length > 0 && (
+              <FilterDropdown
+                label={t("platform_label")}
+                value={filters.platform}
+                allValue={ALL}
+                options={platformOptions}
+                onChange={(platform) => setFilters((f) => ({ ...f, platform }))}
+              />
+            )}
             {availableStores.length > 0 && (
               <FilterDropdown
                 label={t("store_label")}
@@ -538,34 +647,40 @@ export function LibraryFilter({
 
       {/* Results Grid / List */}
       {filteredEntries.length > 0 ? (
-        <div
-          className={
-            viewMode === "poster"
-              ? "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 w-full"
-              : "flex flex-col gap-2.5 w-full"
-          }
-        >
-          {filteredEntries.map((entry, idx) => {
-            const latest = entry.playthroughs[0]
-            return (
-              <GameCard
-                key={entry.game.id}
-                id={entry.game.id}
-                title={entry.game.title}
-                coverUrl={entry.game.coverUrl}
-                layout={viewMode}
-                firstReleaseDate={entry.game.firstReleaseDate}
-                rating={entry.game.igdbRating}
-                personalRating={entryRating(entry)}
-                status={getEffectiveStatus(entry.playthroughs)}
-                isFavorite={entry.isFavorite}
-                platform={latest?.platform ?? null}
-                planName={latest?.includedInPlan ? latest.plan?.name ?? null : null}
-                deferRender={idx >= 12}
-              />
-            )
-          })}
-        </div>
+        groupedEntries ? (
+          <div className="flex flex-col gap-7">
+            {(() => {
+              let cardIndex = 0
+              const seenGameIds = new Set<string>()
+              return groupedEntries.map((group) => (
+                <section key={group.key}>
+                  <SectionHeader
+                    action={
+                      <span className="font-mono text-[11px] text-label-tertiary tabular-nums">
+                        {group.entries.length}{" "}
+                        {group.entries.length === 1 ? t("library_count_one") : t("library_count_many")}
+                      </span>
+                    }
+                  >
+                    {renderGroupTitle(group)}
+                  </SectionHeader>
+                  <div className={gridClassName}>
+                    {group.entries.map((entry) => {
+                      const isFirstOccurrence = !seenGameIds.has(entry.game.id)
+                      seenGameIds.add(entry.game.id)
+                      const currentIdx = cardIndex++
+                      return renderCard(entry, currentIdx, group, isFirstOccurrence)
+                    })}
+                  </div>
+                </section>
+              ))
+            })()}
+          </div>
+        ) : (
+          <div className={gridClassName}>
+            {filteredEntries.map((entry, idx) => renderCard(entry, idx))}
+          </div>
+        )
       ) : (
         <EmptyState
           icon={<Sparkles className="w-6 h-6" aria-hidden="true" />}

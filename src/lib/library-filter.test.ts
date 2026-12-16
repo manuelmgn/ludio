@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest"
-import { DEFAULT_FILTERS, filterAndSort, type LibraryEntryWithDetails } from "./library-filter"
+import {
+  DEFAULT_FILTERS,
+  countExtraFilters,
+  filterAndSort,
+  groupEntries,
+  hasActiveFilters,
+  type LibraryEntryWithDetails,
+} from "./library-filter"
 
 const entry = (
   id: string,
@@ -32,5 +39,106 @@ describe("filterAndSort", () => {
 
   it("sorts by derived rating", () => {
     expect(filterAndSort(entries, { ...DEFAULT_FILTERS, sortBy: "rating_desc" }).map((e) => e.id)).toEqual(["1", "2", "3"])
+  })
+
+  it("counts platform as an extra filter and groupBy as an active filter", () => {
+    expect(countExtraFilters(DEFAULT_FILTERS)).toBe(0)
+    expect(countExtraFilters({ ...DEFAULT_FILTERS, platform: "PC" })).toBe(1)
+    expect(countExtraFilters({ ...DEFAULT_FILTERS, platform: "PC", store: "Steam" })).toBe(2)
+    expect(hasActiveFilters(DEFAULT_FILTERS)).toBe(false)
+    expect(hasActiveFilters({ ...DEFAULT_FILTERS, groupBy: "year_played" })).toBe(true)
+  })
+})
+
+describe("groupEntries", () => {
+  it("groups by my_rating descending with unrated last", () => {
+    const entries = [
+      entry("1", "Unrated"),
+      entry("2", "Three", { playthroughs: [{ status: "COMPLETED", rating: 3 }] }),
+      entry("3", "Five", { playthroughs: [{ status: "COMPLETED", rating: 5 }] }),
+      entry("4", "AvgFourPointFive", {
+        playthroughs: [
+          { status: "COMPLETED", rating: 5 },
+          { status: "COMPLETED", rating: 4 },
+        ],
+      }),
+    ]
+    const groups = groupEntries(entries, "my_rating")
+    expect(groups.map((g) => ({ key: g.key, ids: g.entries.map((e) => e.id) }))).toEqual([
+      { key: "rating-5", ids: ["3", "4"] },
+      { key: "rating-3", ids: ["2"] },
+      { key: "empty", ids: ["1"] },
+    ])
+  })
+
+  it("groups by igdb_rating in 10-point bands descending with 100 in 90–100", () => {
+    const entries = [
+      entry("1", "Perfect", { game: { id: "1", title: "Perfect", coverUrl: null, igdbRating: 100 } }),
+      entry("2", "Great", { game: { id: "2", title: "Great", coverUrl: null, igdbRating: 92 } }),
+      entry("3", "Good", { game: { id: "3", title: "Good", coverUrl: null, igdbRating: 80 } }),
+      entry("4", "Mid", { game: { id: "4", title: "Mid", coverUrl: null, igdbRating: 79 } }),
+      entry("5", "Low", { game: { id: "5", title: "Low", coverUrl: null, igdbRating: 5 } }),
+      entry("6", "None", { game: { id: "6", title: "None", coverUrl: null, igdbRating: null } }),
+    ]
+    const groups = groupEntries(entries, "igdb_rating")
+    expect(groups.map((g) => ({ label: g.label ?? g.kind, ids: g.entries.map((e) => e.id) }))).toEqual([
+      { label: "90–100", ids: ["1", "2"] },
+      { label: "80–89", ids: ["3"] },
+      { label: "70–79", ids: ["4"] },
+      { label: "0–9", ids: ["5"] },
+      { label: "empty", ids: ["6"] },
+    ])
+  })
+
+  it("groups by platform alphabetically and duplicates games played on multiple platforms", () => {
+    const entries = [
+      entry("1", "Hades", {
+        playthroughs: [
+          { status: "COMPLETED", platform: "Switch" },
+          { status: "PLAYING", platform: "PC" },
+          { status: "COMPLETED", platform: "PC" },
+        ],
+      }),
+      entry("2", "Celeste", { playthroughs: [{ status: "COMPLETED", platform: "PC" }] }),
+      entry("3", "Wishlist"),
+    ]
+    const groups = groupEntries(entries, "platform")
+    expect(groups.map((g) => ({ label: g.label ?? g.kind, ids: g.entries.map((e) => e.id) }))).toEqual([
+      { label: "PC", ids: ["1", "2"] },
+      { label: "Switch", ids: ["1"] },
+      { label: "empty", ids: ["3"] },
+    ])
+
+    const filteredGroups = groupEntries(entries, "platform", { platformFilter: "Switch" })
+    expect(filteredGroups.map((g) => ({ label: g.label ?? g.kind, ids: g.entries.map((e) => e.id) }))).toEqual([
+      { label: "Switch", ids: ["1"] },
+      { label: "empty", ids: ["2", "3"] },
+    ])
+  })
+
+  it("groups by year_played descending and duplicates games played across multiple years", () => {
+    const entries = [
+      entry("1", "MultiYear", {
+        playthroughs: [
+          { status: "COMPLETED", startDate: "2023-11-10", endDate: "2024-01-05" },
+          { status: "COMPLETED", startDate: "2025", endDate: "2025" },
+        ],
+      }),
+      entry("2", "SingleYear", {
+        playthroughs: [
+          { status: "COMPLETED", startDate: "2024-03-01", endDate: "2024-03-20" },
+        ],
+      }),
+      entry("3", "Undated", {
+        playthroughs: [{ status: "PLAYING", platform: "PC" }],
+      }),
+    ]
+    const groups = groupEntries(entries, "year_played")
+    expect(groups.map((g) => ({ label: g.label ?? g.kind, ids: g.entries.map((e) => e.id) }))).toEqual([
+      { label: "2025", ids: ["1"] },
+      { label: "2024", ids: ["1", "2"] },
+      { label: "2023", ids: ["1"] },
+      { label: "empty", ids: ["3"] },
+    ])
   })
 })

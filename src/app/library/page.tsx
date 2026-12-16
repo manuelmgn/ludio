@@ -41,6 +41,8 @@ export default async function LibraryPage({
         select: {
           status: true,
           platform: true,
+          startDate: true,
+          endDate: true,
           rating: true,
           purchasePrice: true,
           salePrice: true,
