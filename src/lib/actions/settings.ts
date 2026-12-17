@@ -10,6 +10,7 @@ import {
   isOwnershipStatus,
   isPlaythroughStatus,
   MAX_ENTITY_NAME_LENGTH,
+  normalizeExtraExpenses,
   normalizeOtherAcquisition,
   normalizePartialDateString,
   normalizePrice,
@@ -24,7 +25,11 @@ import {
   parseDefaultLibraryView,
   type DefaultLibraryView,
 } from "@/lib/library-filter"
-import { deriveEffectiveOwnership, normalizePlatformName } from "@/lib/game-utils"
+import {
+  deriveEffectiveOwnership,
+  normalizePlatformName,
+  sumExtraExpenses,
+} from "@/lib/game-utils"
 
 // Default stores/plans are provisioned exclusively by `prisma/seed.ts`
 // (run via `npm run db:seed` locally or the dex-init container in Docker).
@@ -324,6 +329,7 @@ export async function exportUserData() {
                 salePrice: true,
                 saleDate: true,
                 saleStore: { select: { name: true } },
+                extraExpenses: true,
                 includedInPlan: true,
                 plan: { select: { name: true } },
                 otherAcquisition: true,
@@ -397,6 +403,7 @@ export async function exportUserCsv() {
             salePrice: true,
             saleDate: true,
             saleStore: { select: { name: true } },
+            extraExpenses: true,
             includedInPlan: true,
             plan: { select: { name: true } },
             otherAcquisition: true,
@@ -417,6 +424,7 @@ export async function exportUserCsv() {
       "Inicio",
       "Fin",
       "Prezo compra",
+      "Gastos",
       "Tenda",
       "Prezo venda",
       "Plan",
@@ -441,11 +449,13 @@ export async function exportUserCsv() {
             csvCell(""),
             csvCell(""),
             csvCell(""),
+            csvCell(""),
           ].join(",")
         )
         continue
       }
       for (const p of entry.playthroughs) {
+        const expensesSum = sumExtraExpenses(p.extraExpenses)
         lines.push(
           [
             csvCell(entry.game.title),
@@ -458,6 +468,7 @@ export async function exportUserCsv() {
             csvCell(p.startDate ?? ""),
             csvCell(p.endDate ?? ""),
             csvCell(p.purchasePrice ?? ""),
+            csvCell(expensesSum > 0 ? expensesSum : ""),
             csvCell(p.purchaseStore?.name ?? ""),
             csvCell(p.salePrice ?? ""),
             csvCell(p.includedInPlan ? p.plan?.name ?? "Plan" : ""),
@@ -490,6 +501,7 @@ interface BackupPlaythrough {
   salePrice?: number | null
   saleDate?: string | null
   saleStore?: { name?: string } | null
+  extraExpenses?: number[]
   includedInPlan?: boolean
   plan?: { name?: string } | null
   otherAcquisition?: string | null
@@ -700,6 +712,7 @@ export async function importUserBackup(jsonString: string) {
               salePrice: isNonPurchase || saleGifted ? null : normalizePrice(pt.salePrice),
               saleStoreId,
               saleDate: isNonPurchase ? null : normalizePartialDateString(pt.saleDate),
+              extraExpenses: isNonPurchase ? [] : normalizeExtraExpenses(pt.extraExpenses),
               includedInPlan,
               planId,
               otherAcquisition,

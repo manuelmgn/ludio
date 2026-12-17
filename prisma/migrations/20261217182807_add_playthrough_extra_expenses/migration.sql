@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE "Playthrough" ADD COLUMN     "extraExpenses" DOUBLE PRECISION[] DEFAULT ARRAY[]::DOUBLE PRECISION[];

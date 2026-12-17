@@ -305,6 +305,22 @@ export function extractYear(dateStr?: string | null): number | null {
   return match ? Number(match[0]) : null
 }
 
+/** Sum of a playthrough's extra expenses (in-game transactions, DLC…), rounded to cents. */
+export function sumExtraExpenses(extraExpenses?: readonly number[] | null): number {
+  if (!extraExpenses?.length) return 0
+  return Math.round(extraExpenses.reduce((acc, value) => acc + value, 0) * 100) / 100
+}
+
+/** Total spent on a playthrough: purchase price plus all extra expenses. Null when nothing was spent. */
+export function playthroughCost(p: {
+  purchasePrice?: number | null
+  extraExpenses?: readonly number[] | null
+}): number | null {
+  const expenses = sumExtraExpenses(p.extraExpenses)
+  if (p.purchasePrice == null && expenses === 0) return null
+  return Math.round(((p.purchasePrice ?? 0) + expenses) * 100) / 100
+}
+
 const MAX_PLAYED_YEAR_SPAN = 100
 
 /**

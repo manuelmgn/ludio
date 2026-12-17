@@ -68,6 +68,7 @@ export default async function LibraryPage({
           saleGifted: true,
           salePrice: true,
           saleDate: true,
+          extraExpenses: true,
           purchaseStore: { select: { name: true } },
           saleStore: { select: { name: true } },
           includedInPlan: true,

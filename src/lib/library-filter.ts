@@ -7,6 +7,7 @@ import {
   getEffectiveStatus,
   getPlaythroughPlayedYears,
   normalizePlatformName,
+  playthroughCost,
   sortAlphabetically,
   type LibraryStatusKey,
 } from "@/lib/game-utils"
@@ -39,6 +40,7 @@ export interface LibraryEntryWithDetails {
     saleGifted?: boolean
     salePrice?: number | null
     saleDate?: string | null
+    extraExpenses?: number[]
     purchaseStore?: { name: string } | null
     saleStore?: { name: string } | null
     includedInPlan?: boolean
@@ -231,11 +233,13 @@ const timestamp = (d?: Date | string | null) =>
   d ? (d instanceof Date ? d.getTime() : Date.parse(d)) : null
 
 const maxPrice = (e: LibraryEntryWithDetails) =>
-  Math.max(...e.playthroughs.map((p) => p.purchasePrice ?? -1), -1)
+  Math.max(...e.playthroughs.map((p) => playthroughCost(p) ?? -1), -1)
 
 const minPrice = (e: LibraryEntryWithDetails) =>
   Math.min(
-    ...e.playthroughs.filter((p) => p.purchasePrice != null).map((p) => p.purchasePrice as number),
+    ...e.playthroughs
+      .map((p) => playthroughCost(p))
+      .filter((cost): cost is number => cost != null),
     Infinity
   )
 
@@ -260,7 +264,11 @@ export function matchesFilters(e: LibraryEntryWithDetails, f: LibraryFilters): b
   } else if (f.plan !== ALL && !e.playthroughs.some((p) => p.includedInPlan && p.plan?.name === f.plan)) {
     return false
   }
-  if (f.onlyWithPrice && !e.playthroughs.some((p) => p.purchasePrice != null || p.salePrice != null)) return false
+  if (
+    f.onlyWithPrice &&
+    !e.playthroughs.some((p) => playthroughCost(p) != null || p.salePrice != null)
+  )
+    return false
   return true
 }
 

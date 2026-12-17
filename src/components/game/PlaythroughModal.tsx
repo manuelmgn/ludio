@@ -15,7 +15,7 @@ import {
   getShortPlatformName,
   sortAlphabetically,
 } from "@/lib/game-utils"
-import { isValidDateRange, parseOptionalPrice } from "@/lib/validation"
+import { isValidDateRange, parseExtraExpenseInputs, parseOptionalPrice } from "@/lib/validation"
 import {
   deletePlaythrough,
   updatePlaythrough,
@@ -77,6 +77,7 @@ export interface FullPlaythroughData {
   salePrice: number | null
   saleStoreId: string | null
   saleDate: string | null
+  extraExpenses: number[]
   includedInPlan: boolean
   planId: string | null
   otherAcquisition: OtherAcquisitionType | null
@@ -131,6 +132,7 @@ function createInitialDraft(playthrough: FullPlaythroughData): DetailsDraft {
     salePrice: playthrough.salePrice != null ? String(playthrough.salePrice) : "",
     saleStoreId: playthrough.saleStoreId ?? "",
     saleDate: playthrough.saleDate ?? "",
+    extraExpenses: (playthrough.extraExpenses ?? []).map((n) => String(n)),
   }
 }
 
@@ -174,6 +176,7 @@ export function PlaythroughModal({
   const lastSavedSnapshotRef = useRef<string>(JSON.stringify(draft))
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const saveSeqRef = useRef(0)
+  const invalidDateFieldsRef = useRef(new Set<string>())
 
   const allPlatforms = sortAlphabetically(
     Array.from(new Set([...STANDARD_PLATFORMS, ...customPlatforms, playthrough.platform]))
@@ -182,6 +185,14 @@ export function PlaythroughModal({
   const persistDraft = useCallback(
     async (target: DetailsDraft) => {
       const snapshot = JSON.stringify(target)
+      if (invalidDateFieldsRef.current.size > 0) {
+        showToast({
+          id: autosaveToastId,
+          status: "error",
+          message: t("date_invalid_format"),
+        })
+        return
+      }
       if (snapshot === lastSavedSnapshotRef.current) return
 
       if (!isValidDateRange(target.startDate, target.endDate)) {
@@ -204,8 +215,11 @@ export function PlaythroughModal({
         isNonPurchase || target.saleGifted
           ? { valid: true as const, value: null }
           : parseOptionalPrice(target.salePrice)
+      const parsedExpenses = isNonPurchase
+        ? { valid: true as const, values: [] as number[] }
+        : parseExtraExpenseInputs(target.extraExpenses)
 
-      if (!parsedPurchase.valid || !parsedSale.valid) {
+      if (!parsedPurchase.valid || !parsedSale.valid || !parsedExpenses.valid) {
         showToast({
           id: autosaveToastId,
           status: "error",
@@ -241,6 +255,7 @@ export function PlaythroughModal({
           salePrice: isNonPurchase || target.saleGifted ? null : parsedSale.value,
           saleStoreId: isNonPurchase || target.saleGifted ? null : target.saleStoreId || null,
           saleDate: isNonPurchase ? null : target.saleDate || null,
+          extraExpenses: isNonPurchase ? [] : parsedExpenses.values,
         })
 
         if (seq !== saveSeqRef.current) return
@@ -294,6 +309,14 @@ export function PlaythroughModal({
     },
     [persistDraft]
   )
+
+  const handleDateValidityChange = useCallback((field: string, valid: boolean) => {
+    if (valid) {
+      invalidDateFieldsRef.current.delete(field)
+    } else {
+      invalidDateFieldsRef.current.add(field)
+    }
+  }, [])
 
   const flushPendingSave = useCallback(() => {
     if (saveTimerRef.current) {
@@ -650,6 +673,7 @@ export function PlaythroughModal({
             label={t("start_date_label")}
             value={draft.startDate}
             onChange={(iso) => updateDraft({ startDate: iso })}
+            onValidityChange={(valid) => handleDateValidityChange("startDate", valid)}
             onBlur={flushPendingSave}
             allowPartial
             disabled={isPending}
@@ -658,6 +682,7 @@ export function PlaythroughModal({
             label={t("end_date_label")}
             value={draft.endDate}
             onChange={(iso) => updateDraft({ endDate: iso })}
+            onValidityChange={(valid) => handleDateValidityChange("endDate", valid)}
             onBlur={flushPendingSave}
             allowPartial
             disabled={isPending}
@@ -710,10 +735,12 @@ export function PlaythroughModal({
             salePrice: draft.salePrice,
             saleStoreId: draft.saleStoreId,
             saleDate: draft.saleDate,
+            extraExpenses: draft.extraExpenses,
           }}
           onChange={handleAcquisitionFieldChange}
           onChangePatch={(patch) => updateDraft(patch, { immediate: true })}
           onBlur={flushPendingSave}
+          onDateValidityChange={handleDateValidityChange}
         />
       </div>
 

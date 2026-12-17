@@ -1,11 +1,12 @@
 "use client"
 
-import React, { useRef, useState } from "react"
+import React, { useEffect, useRef, useState } from "react"
 import { Calendar } from "lucide-react"
 import { Input, type InputProps } from "./Input"
 import { cn } from "./GlassPanel"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { isoToDisplayDate, parseDisplayDateToIso, toPickerIsoDate } from "@/lib/date-input"
+import { MAX_DATE_YEAR, MIN_DATE_YEAR } from "@/lib/validation"
 
 export interface DateInputProps
   extends Omit<InputProps, "type" | "value" | "defaultValue" | "onChange" | "endAdornment"> {
@@ -17,6 +18,7 @@ export interface DateInputProps
   onChange?: (isoValue: string) => void
   /** Allow partial dates (`mm-yyyy` or `yyyy`) in addition to `dd-mm-yyyy`. */
   allowPartial?: boolean
+  onValidityChange?: (valid: boolean) => void
 }
 
 /**
@@ -30,6 +32,7 @@ export function DateInput({
   defaultValue,
   onChange,
   allowPartial = false,
+  onValidityChange,
   disabled,
   placeholder = "dd-mm-yyyy",
   error,
@@ -100,11 +103,17 @@ export function DateInput({
   }
 
   const handlePickerChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const iso = e.target.value
-    setDisplayText(isoToDisplayDate(iso))
-    setFormatError(undefined)
-    textInputRef.current?.setCustomValidity("")
-    commitIso(iso)
+    const parsed = parseDisplayDateToIso(e.target.value)
+    setDisplayText(parsed.display)
+    if (parsed.valid) {
+      setFormatError(undefined)
+      textInputRef.current?.setCustomValidity("")
+      commitIso(parsed.iso)
+    } else {
+      const invalidMsg = t("date_invalid_format")
+      setFormatError(invalidMsg)
+      textInputRef.current?.setCustomValidity(invalidMsg)
+    }
   }
 
   const openCalendar = () => {
@@ -123,6 +132,11 @@ export function DateInput({
   }
 
   const pickerValue = toPickerIsoDate(currentIso)
+
+  useEffect(() => {
+    onValidityChange?.(parseDisplayDateToIso(displayText, allowPartial).valid)
+    return () => onValidityChange?.(true)
+  }, [allowPartial, displayText, onValidityChange])
 
   return (
     <div className="relative w-full">
@@ -157,6 +171,8 @@ export function DateInput({
               tabIndex={-1}
               aria-hidden="true"
               disabled={disabled}
+              min={`${MIN_DATE_YEAR}-01-01`}
+              max={`${MAX_DATE_YEAR}-12-31`}
               value={pickerValue}
               onChange={handlePickerChange}
               className="absolute right-0 bottom-0 w-8 h-8 opacity-0 pointer-events-none"

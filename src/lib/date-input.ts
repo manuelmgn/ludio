@@ -1,11 +1,13 @@
+import { MAX_DATE_YEAR, MIN_DATE_YEAR } from "./validation"
+
 const ISO_FULL_RE = /^(\d{4})-(\d{2})-(\d{2})$/
 const ISO_MONTH_RE = /^(\d{4})-(\d{2})$/
 const YEAR_ONLY_RE = /^(\d{4})$/
 const DMY_RE = /^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/
 const MY_RE = /^(\d{1,2})[-/](\d{4})$/
 
-const MIN_YEAR = 1950
-const MAX_YEAR = 2100
+const MIN_YEAR = MIN_DATE_YEAR
+const MAX_YEAR = MAX_DATE_YEAR
 
 function pad2(n: number): string {
   return String(n).padStart(2, "0")

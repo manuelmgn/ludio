@@ -9,7 +9,10 @@ import { deleteLocalUpload } from "@/lib/storage"
 import {
   isOtherAcquisitionType,
   isPlaythroughStatus,
+  isValidDateInput,
+  isValidDateRange,
   MAX_ENTITY_NAME_LENGTH,
+  normalizeExtraExpenses,
   normalizeOtherAcquisition,
   normalizePartialDateString,
   normalizePrice,
@@ -41,6 +44,7 @@ export interface AddGameData {
   salePrice?: number
   saleStoreId?: string
   saleDate?: string
+  extraExpenses?: number[]
   // Subscription plan
   includedInPlan?: boolean
   planId?: string
@@ -113,6 +117,17 @@ export async function addGameToLibrary(gameId: string, data: AddGameData): Promi
 
     if (data.status !== "WISH" && !isPlaythroughStatus(data.status)) {
       return { success: false, error: "Estado non válido." }
+    }
+    if (
+      !isValidDateInput(data.startDate, true) ||
+      !isValidDateInput(data.endDate, true) ||
+      !isValidDateInput(data.purchaseDate) ||
+      !isValidDateInput(data.saleDate)
+    ) {
+      return { success: false, error: "Unha das datas non é válida." }
+    }
+    if (!isValidDateRange(data.startDate, data.endDate)) {
+      return { success: false, error: "A data de fin non pode ser anterior á de inicio." }
     }
 
     let game = await prisma.game.findUnique({
@@ -211,6 +226,7 @@ export async function addGameToLibrary(gameId: string, data: AddGameData): Promi
           salePrice: isNonPurchase || saleGifted ? null : normalizePrice(data.salePrice),
           saleStoreId,
           saleDate: isNonPurchase ? null : normalizePartialDateString(data.saleDate),
+          extraExpenses: isNonPurchase ? [] : normalizeExtraExpenses(data.extraExpenses),
           includedInPlan,
           planId,
           otherAcquisition,
@@ -347,6 +363,7 @@ export interface UpdatePlaythroughData {
   salePrice?: number | null
   saleStoreId?: string | null
   saleDate?: string | null
+  extraExpenses?: number[]
   includedInPlan?: boolean
   planId?: string | null
   otherAcquisition?: OtherAcquisitionType | null
@@ -367,6 +384,14 @@ export async function updatePlaythrough(
 
     if (!isPlaythroughStatus(data.status)) {
       return { success: false, error: "Estado non válido." }
+    }
+    if (
+      !isValidDateInput(data.startDate, true) ||
+      !isValidDateInput(data.endDate, true) ||
+      !isValidDateInput(data.purchaseDate) ||
+      !isValidDateInput(data.saleDate)
+    ) {
+      return { success: false, error: "Unha das datas non é válida." }
     }
     if (data.otherAcquisition != null && !isOtherAcquisitionType(data.otherAcquisition)) {
       return { success: false, error: "Tipo de adquisición non válido." }
@@ -393,6 +418,7 @@ export async function updatePlaythrough(
         purchaseDate: true,
         salePrice: true,
         saleDate: true,
+        extraExpenses: true,
         libraryEntry: {
           select: { userId: true, gameId: true },
         },
@@ -509,6 +535,11 @@ export async function updatePlaythrough(
           : data.saleDate !== undefined
             ? normalizePartialDateString(data.saleDate)
             : playthrough.saleDate,
+        extraExpenses: isNonPurchase
+          ? []
+          : data.extraExpenses !== undefined
+            ? normalizeExtraExpenses(data.extraExpenses)
+            : playthrough.extraExpenses,
         ...(companionIds !== null
           ? {
               companions: {

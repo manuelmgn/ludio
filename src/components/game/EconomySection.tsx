@@ -4,7 +4,15 @@ import { useState } from "react"
 import { Gift, Layers, Package } from "lucide-react"
 import type { OtherAcquisitionType } from "@generated/prisma/enums"
 import { useLanguage } from "@/contexts/LanguageContext"
-import { OTHER_ACQUISITION_I18N_KEY, formatCurrency, formatDisplayDate, formatNetCost, getShortPlatformName } from "@/lib/game-utils"
+import {
+  OTHER_ACQUISITION_I18N_KEY,
+  formatCurrency,
+  formatDisplayDate,
+  formatNetCost,
+  getShortPlatformName,
+  playthroughCost,
+  sumExtraExpenses,
+} from "@/lib/game-utils"
 import { cn } from "@/components/ui/GlassPanel"
 import { SectionHeader } from "@/components/ui/SectionHeader"
 import { InsetList, InsetRow } from "@/components/ui/InsetList"
@@ -25,6 +33,7 @@ export interface EconomyPlaythroughItem {
   salePrice: number | null
   saleStoreName: string | null
   saleDate: string | null
+  extraExpenses?: number[]
 }
 
 function NetCostValue({
@@ -56,7 +65,8 @@ export function EconomySection({ items }: { items: EconomyPlaythroughItem[] }) {
       p.purchaseGifted ||
       p.saleGifted ||
       p.purchasePrice != null ||
-      p.salePrice != null
+      p.salePrice != null ||
+      sumExtraExpenses(p.extraExpenses) > 0
   )
   if (relevant.length === 0) return null
 
@@ -64,7 +74,11 @@ export function EconomySection({ items }: { items: EconomyPlaythroughItem[] }) {
     (p) =>
       !p.includedInPlan &&
       p.otherAcquisition == null &&
-      (p.purchaseGifted || p.saleGifted || p.purchasePrice != null || p.salePrice != null)
+      (p.purchaseGifted ||
+        p.saleGifted ||
+        p.purchasePrice != null ||
+        p.salePrice != null ||
+        sumExtraExpenses(p.extraExpenses) > 0)
   )
   const planOnly = purchases.length === 0 ? relevant.filter((p) => p.includedInPlan) : []
   const otherOnly =
@@ -72,7 +86,7 @@ export function EconomySection({ items }: { items: EconomyPlaythroughItem[] }) {
       ? relevant.filter((p) => p.otherAcquisition != null)
       : []
 
-  const totalInvested = purchases.reduce((acc, p) => acc + (p.purchasePrice ?? 0), 0)
+  const totalInvested = purchases.reduce((acc, p) => acc + (playthroughCost(p) ?? 0), 0)
   const totalRecovered = purchases.reduce((acc, p) => acc + (p.salePrice ?? 0), 0)
   const totalNet = totalInvested - totalRecovered
 
@@ -140,6 +154,20 @@ export function EconomySection({ items }: { items: EconomyPlaythroughItem[] }) {
           {purchases[0].purchaseDate && (
             <InsetRow label={t("date_label")} value={formatDisplayDate(purchases[0].purchaseDate)} />
           )}
+          {sumExtraExpenses(purchases[0].extraExpenses) > 0 && (
+            <InsetRow
+              label={
+                (purchases[0].extraExpenses?.length ?? 0) > 1
+                  ? `${t("expenses_label")} (${purchases[0].extraExpenses!.length})`
+                  : t("expenses_label")
+              }
+              value={
+                <span className="font-mono tabular-nums text-sky-300">
+                  {formatCurrency(sumExtraExpenses(purchases[0].extraExpenses), language)}
+                </span>
+              }
+            />
+          )}
           {purchases[0].saleGifted ? (
             <InsetRow
               label={t("game_economy_sale")}
@@ -162,7 +190,8 @@ export function EconomySection({ items }: { items: EconomyPlaythroughItem[] }) {
               />
             )
           )}
-          {!purchases[0].saleGifted && purchases[0].salePrice != null && (
+          {((!purchases[0].saleGifted && purchases[0].salePrice != null) ||
+            (purchases[0].purchasePrice != null && sumExtraExpenses(purchases[0].extraExpenses) > 0)) && (
             <InsetRow
               label={t("game_economy_net")}
               value={<NetCostValue amount={totalNet} language={language} />}
@@ -207,7 +236,8 @@ export function EconomySection({ items }: { items: EconomyPlaythroughItem[] }) {
           >
             <div className="p-5 flex flex-col gap-4">
               {purchases.map((p) => {
-                const net = (p.purchasePrice ?? 0) - (p.salePrice ?? 0)
+                const expensesSum = sumExtraExpenses(p.extraExpenses)
+                const net = (playthroughCost(p) ?? 0) - (p.salePrice ?? 0)
                 return (
                   <InsetList key={p.id}>
                     <div className="px-4 py-2.5 bg-fill-tertiary flex items-center justify-between text-xs font-mono text-muted">
@@ -241,6 +271,20 @@ export function EconomySection({ items }: { items: EconomyPlaythroughItem[] }) {
                           }
                         />
                       )
+                    )}
+                    {expensesSum > 0 && (
+                      <InsetRow
+                        label={
+                          (p.extraExpenses?.length ?? 0) > 1
+                            ? `${t("expenses_label")} (${p.extraExpenses!.length})`
+                            : t("expenses_label")
+                        }
+                        value={
+                          <span className="font-mono tabular-nums text-sky-300">
+                            {formatCurrency(expensesSum, language)}
+                          </span>
+                        }
+                      />
                     )}
                     {p.saleGifted ? (
                       <InsetRow

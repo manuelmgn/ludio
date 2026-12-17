@@ -528,5 +528,10 @@
   "settings_default_library_view_desc": "Escolhe os filtros, agrupamento, ordenação e disposição com que a tua biblioteca será aberta.",
   "settings_default_library_view_saved": "Vista predefinida guardada",
   "settings_default_library_view_error": "Erro ao guardar a vista predefinida.",
-  "settings_default_library_view_reset": "Repor"
+  "settings_default_library_view_reset": "Repor",
+  "expenses_label": "Gastos",
+  "expense_add": "Adicionar gasto",
+  "expense_remove": "Eliminar gasto",
+  "expense_amount_placeholder": "Valor (€)",
+  "expenses_limit_hint": "Máximo 50 gastos por partida"
 }

@@ -56,6 +56,29 @@ describe("filterAndSort", () => {
     expect(filterAndSort(entries, { ...DEFAULT_FILTERS, sortBy: "rating_desc" }).map((e) => e.id)).toEqual(["1", "2", "3"])
   })
 
+  it("includes extraExpenses in price sorting and onlyWithPrice filter", () => {
+    const priced = [
+      entry("a", "BaseOnly", { playthroughs: [{ status: "COMPLETED", purchasePrice: 20 }] }),
+      entry("b", "WithExpenses", {
+        playthroughs: [{ status: "COMPLETED", purchasePrice: 15, extraExpenses: [10, 5] }],
+      }),
+      entry("c", "ExpensesOnly", {
+        playthroughs: [{ status: "PLAYING", extraExpenses: [7.5] }],
+      }),
+      entry("d", "Free"),
+    ]
+    expect(
+      filterAndSort(priced, { ...DEFAULT_FILTERS, onlyWithPrice: true, sortBy: "price_desc" }).map(
+        (e) => e.id
+      )
+    ).toEqual(["b", "a", "c"])
+    expect(
+      filterAndSort(priced, { ...DEFAULT_FILTERS, onlyWithPrice: true, sortBy: "price_asc" }).map(
+        (e) => e.id
+      )
+    ).toEqual(["c", "a", "b"])
+  })
+
   it("counts platform as an extra filter and groupBy as an active filter", () => {
     expect(countExtraFilters(DEFAULT_FILTERS)).toBe(0)
     expect(countExtraFilters({ ...DEFAULT_FILTERS, platform: "PC" })).toBe(1)

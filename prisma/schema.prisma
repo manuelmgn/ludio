@@ -180,6 +180,10 @@ model Playthrough {
   saleStore   Store?   @relation("SaleStore", fields: [saleStoreId], references: [id], onDelete: SetNull)
   saleDate    String?
 
+  // Additional expenses (in-game transactions, DLC, etc.), up to 50 per playthrough.
+  // Added to the playthrough cost regardless of acquisition mode.
+  extraExpenses Float[] @default([])
+
   // Subscription plan access (alternative to purchase pricing)
   includedInPlan Boolean @default(false)
   planId         String?

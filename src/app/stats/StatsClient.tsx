@@ -15,6 +15,7 @@ import {
   getEffectiveStatus,
   getPlaythroughPlayedYears,
   getShortPlatformName,
+  playthroughCost,
 } from "@/lib/game-utils"
 import { SectionHeader } from "@/components/ui/SectionHeader"
 import { InsetList } from "@/components/ui/InsetList"
@@ -33,6 +34,7 @@ export interface StatsPlaythrough {
   purchaseStoreName: string | null
   salePrice: number | null
   saleDate: string | null
+  extraExpenses: number[]
   includedInPlan: boolean
   updatedAt: string
 }
@@ -144,11 +146,12 @@ export function StatsClient({ entries }: { entries: StatsEntry[] }) {
         if (p.includedInPlan) {
           inPlanCount++
         } else {
-          if (p.purchasePrice != null) {
-            invested += p.purchasePrice
+          const cost = playthroughCost(p)
+          if (cost != null) {
+            invested += cost
             paidCount++
             const store = p.purchaseStoreName || t("stats_store_other")
-            storeTotals.set(store, (storeTotals.get(store) ?? 0) + p.purchasePrice)
+            storeTotals.set(store, (storeTotals.get(store) ?? 0) + cost)
           }
           if (p.salePrice != null) {
             recovered += p.salePrice

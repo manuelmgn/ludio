@@ -82,6 +82,7 @@ export default async function GamePage({ params, searchParams }: GamePageProps) 
             saleStoreId: true,
             saleStore: { select: { name: true } },
             saleDate: true,
+            extraExpenses: true,
             includedInPlan: true,
             planId: true,
             plan: { select: { name: true } },
@@ -150,6 +151,7 @@ export default async function GamePage({ params, searchParams }: GamePageProps) 
       salePrice: pt.salePrice,
       saleStoreId: pt.saleStoreId,
       saleDate: pt.saleDate,
+      extraExpenses: pt.extraExpenses,
       includedInPlan: pt.includedInPlan,
       planId: pt.planId,
       otherAcquisition: pt.otherAcquisition,
@@ -180,6 +182,7 @@ export default async function GamePage({ params, searchParams }: GamePageProps) 
       salePrice: pt.salePrice,
       saleStoreName: pt.saleStore?.name ?? null,
       saleDate: pt.saleDate,
+      extraExpenses: pt.extraExpenses,
     }))
     .reverse()
 

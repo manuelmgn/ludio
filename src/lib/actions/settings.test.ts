@@ -137,6 +137,7 @@ describe("playthrough companion backups", () => {
     expect(ptSelect.purchaseGifted).toBe(true)
     expect(ptSelect.saleGifted).toBe(true)
     expect(ptSelect.otherAcquisition).toBe(true)
+    expect(ptSelect.extraExpenses).toBe(true)
 
     const importRes = await importUserBackup(
       JSON.stringify({
@@ -152,6 +153,7 @@ describe("playthrough companion backups", () => {
                 purchaseDate: "2026-02-01",
                 saleGifted: true,
                 saleDate: "2026-06-01",
+                extraExpenses: [4.99, 9.99],
               },
               {
                 status: "PLAYING",
@@ -174,6 +176,7 @@ describe("playthrough companion backups", () => {
     expect(firstPt.salePrice).toBeNull()
     expect(firstPt.saleDate).toBe("2026-06-01")
     expect(firstPt.otherAcquisition).toBeNull()
+    expect(firstPt.extraExpenses).toEqual([4.99, 9.99])
 
     const secondPt = prismaMock.playthrough.create.mock.calls[1][0].data
     expect(secondPt.otherAcquisition).toBe("BORROWED")

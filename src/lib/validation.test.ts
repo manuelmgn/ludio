@@ -5,12 +5,15 @@ import {
   isValidDateRange,
   isValidEmail,
   isValidUsername,
+  MAX_EXTRA_EXPENSES_PER_PLAYTHROUGH,
   normalizeCompanionNames,
   normalizeDateString,
+  normalizeExtraExpenses,
   normalizePartialDateString,
   normalizePrice,
   normalizeRating,
   normalizeTextInput,
+  parseExtraExpenseInputs,
   parseOptionalPrice,
   parsePrivacyLevel,
 } from "./validation"
@@ -101,6 +104,10 @@ describe("normalizePartialDateString", () => {
   it("rejects invalid partial dates", () => {
     expect(normalizePartialDateString("2024-13")).toBeNull()
     expect(normalizePartialDateString("1800")).toBeNull()
+    expect(normalizePartialDateString("1949-12-31")).toBeNull()
+    expect(normalizePartialDateString("2101-01")).toBeNull()
+    expect(normalizePartialDateString("2026-02-31")).toBeNull()
+    expect(normalizePartialDateString("2025-02-29")).toBeNull()
     expect(normalizePartialDateString("yesterday")).toBeNull()
     expect(normalizePartialDateString("")).toBeNull()
   })
@@ -141,10 +148,14 @@ describe("isValidDateRange", () => {
     expect(isValidDateRange("2025-01-01", "")).toBe(true)
     expect(isValidDateRange("2025-01-01", "2025-01-01")).toBe(true)
     expect(isValidDateRange("2025-01-01", "2025-06-15")).toBe(true)
+    expect(isValidDateRange("2025-06", "2025")).toBe(true)
+    expect(isValidDateRange("2025-06-30", "2025-06")).toBe(true)
   })
 
   it("rejects endDate before startDate", () => {
     expect(isValidDateRange("2025-06-15", "2025-01-01")).toBe(false)
+    expect(isValidDateRange("2026", "2025-12")).toBe(false)
+    expect(isValidDateRange("2025-07", "2025-06")).toBe(false)
   })
 })
 
@@ -203,5 +214,25 @@ describe("normalizeCompanionNames", () => {
   it("limits a playthrough to 50 unique companions", () => {
     const names = Array.from({ length: 51 }, (_, index) => `Person ${index}`)
     expect(normalizeCompanionNames(names)).toHaveLength(50)
+  })
+})
+
+describe("extra expenses validation", () => {
+  it("normalizes positive expenses, ignores invalid/zero values, and caps at 50", () => {
+    expect(normalizeExtraExpenses([4.999, 0, -5, "10.5", Number.NaN, 2])).toEqual([5, 10.5, 2])
+    const sixty = Array.from({ length: 60 }, (_, i) => i + 1)
+    expect(normalizeExtraExpenses(sixty)).toHaveLength(MAX_EXTRA_EXPENSES_PER_PLAYTHROUGH)
+  })
+
+  it("parses form expense inputs and rejects negative or >50 valid entries", () => {
+    expect(parseExtraExpenseInputs(["4.99", "", " 12.5 "])).toEqual({
+      valid: true,
+      values: [4.99, 12.5],
+    })
+    expect(parseExtraExpenseInputs(["-1"])).toEqual({ valid: false, values: [] })
+    expect(parseExtraExpenseInputs(Array.from({ length: 51 }, () => "1"))).toEqual({
+      valid: false,
+      values: [],
+    })
   })
 })

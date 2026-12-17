@@ -4,7 +4,7 @@ import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { ChevronDown, ChevronRight, Euro, Loader2 } from "lucide-react"
 import { addGameToLibrary } from "@/lib/actions/library"
-import { isValidDateRange, parseOptionalPrice } from "@/lib/validation"
+import { isValidDateRange, parseExtraExpenseInputs, parseOptionalPrice } from "@/lib/validation"
 import {
   LIBRARY_STATUS_META,
   PLAYTHROUGH_STATUS_ORDER,
@@ -130,8 +130,12 @@ export function AddToLibraryModal({
       isNonPurchase || purchaseGifted ? { valid: true as const, value: null } : parseOptionalPrice(purchasePriceStr)
     const parsedSale =
       isNonPurchase || saleGifted ? { valid: true as const, value: null } : parseOptionalPrice(salePriceStr)
+    const rawExpenses = formData.getAll("extraExpenses").map((v) => String(v))
+    const parsedExpenses = isNonPurchase
+      ? { valid: true as const, values: [] as number[] }
+      : parseExtraExpenseInputs(rawExpenses)
 
-    if (!parsedPurchase.valid || !parsedSale.valid) {
+    if (!parsedPurchase.valid || !parsedSale.valid || !parsedExpenses.valid) {
       setError(t("playthrough_price_invalid"))
       return
     }
@@ -154,6 +158,7 @@ export function AddToLibraryModal({
           salePrice: parsedSale.value ?? undefined,
           saleStoreId: !isNonPurchase && !saleGifted ? saleStoreId || undefined : undefined,
           saleDate: !isNonPurchase ? saleDate || undefined : undefined,
+          extraExpenses: !isNonPurchase && parsedExpenses.values.length > 0 ? parsedExpenses.values : undefined,
           includedInPlan: isPlan,
           planId: isPlan ? planId || undefined : undefined,
           otherAcquisition: isOther ? otherAcquisition : undefined,

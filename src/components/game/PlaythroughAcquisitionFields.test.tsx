@@ -25,10 +25,30 @@ describe("PlaythroughAcquisitionFields", () => {
 
     expect(html).toContain("border-amber-300/60 text-amber-300")
     expect(html).toContain("border-emerald-300/60 text-emerald-300")
+    expect(html).toContain("border-sky-300/60 text-sky-300")
     expect(html).toContain("Compra")
     expect(html).toContain("Venda")
+    expect(html).toContain("Gastos")
     expect(html).not.toContain('name="purchasePrice"')
     expect(html).not.toContain('name="salePrice"')
+    expect(html).not.toContain('name="extraExpenses"')
+  })
+
+  it("renders expense inputs and add button when extraExpenses are present", () => {
+    const html = renderToStaticMarkup(
+      <LanguageProvider initialLanguage="gl">
+        <PlaythroughAcquisitionFields
+          {...baseProps}
+          defaults={{ extraExpenses: [4.99, 9.99] }}
+        />
+      </LanguageProvider>
+    )
+
+    expect(html).toContain('name="extraExpenses"')
+    expect(html).toContain('value="4.99"')
+    expect(html).toContain('value="9.99"')
+    expect(html).toContain("Engadir gasto")
+    expect(html).toContain("2/50")
   })
 
   it("shows purchase fields and green Venda button when only purchase has info", () => {
