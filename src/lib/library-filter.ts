@@ -36,9 +36,11 @@ export interface LibraryEntryWithDetails {
     isPhysical?: boolean
     purchaseGifted?: boolean
     purchasePrice?: number | null
+    purchaseSharePercent?: number | null
     purchaseDate?: string | null
     saleGifted?: boolean
     salePrice?: number | null
+    saleSharePercent?: number | null
     saleDate?: string | null
     extraExpenses?: number[]
     purchaseStore?: { name: string } | null

@@ -17,6 +17,7 @@ import {
   normalizePartialDateString,
   normalizePrice,
   normalizeRating,
+  normalizeSharePercent,
   normalizeTextInput,
 } from "@/lib/validation"
 import type { OtherAcquisitionType, PlaythroughStatus } from "@generated/prisma/enums"
@@ -38,10 +39,12 @@ export interface AddGameData {
   isPhysical?: boolean
   purchaseGifted?: boolean
   purchasePrice?: number
+  purchaseSharePercent?: number | null
   purchaseStoreId?: string
   purchaseDate?: string
   saleGifted?: boolean
   salePrice?: number
+  saleSharePercent?: number | null
   saleStoreId?: string
   saleDate?: string
   extraExpenses?: number[]
@@ -220,10 +223,14 @@ export async function addGameToLibrary(gameId: string, data: AddGameData): Promi
           isPhysical,
           purchaseGifted,
           purchasePrice: isNonPurchase || purchaseGifted ? null : normalizePrice(data.purchasePrice),
+          purchaseSharePercent:
+            isNonPurchase || purchaseGifted ? null : normalizeSharePercent(data.purchaseSharePercent),
           purchaseStoreId,
           purchaseDate: isNonPurchase ? null : normalizePartialDateString(data.purchaseDate),
           saleGifted,
           salePrice: isNonPurchase || saleGifted ? null : normalizePrice(data.salePrice),
+          saleSharePercent:
+            isNonPurchase || saleGifted ? null : normalizeSharePercent(data.saleSharePercent),
           saleStoreId,
           saleDate: isNonPurchase ? null : normalizePartialDateString(data.saleDate),
           extraExpenses: isNonPurchase ? [] : normalizeExtraExpenses(data.extraExpenses),
@@ -357,10 +364,12 @@ export interface UpdatePlaythroughData {
   isPhysical?: boolean
   purchaseGifted?: boolean
   purchasePrice?: number | null
+  purchaseSharePercent?: number | null
   purchaseStoreId?: string | null
   purchaseDate?: string | null
   saleGifted?: boolean
   salePrice?: number | null
+  saleSharePercent?: number | null
   saleStoreId?: string | null
   saleDate?: string | null
   extraExpenses?: number[]
@@ -415,8 +424,10 @@ export async function updatePlaythrough(
         rating: true,
         review: true,
         purchasePrice: true,
+        purchaseSharePercent: true,
         purchaseDate: true,
         salePrice: true,
+        saleSharePercent: true,
         saleDate: true,
         extraExpenses: true,
         libraryEntry: {
@@ -473,6 +484,18 @@ export async function updatePlaythrough(
         ? Boolean(data.isPhysical)
         : playthrough.isPhysical !== false
 
+    const nextStartDate =
+      data.startDate !== undefined
+        ? normalizePartialDateString(data.startDate)
+        : playthrough.startDate
+    const nextEndDate =
+      data.endDate !== undefined
+        ? normalizePartialDateString(data.endDate)
+        : playthrough.endDate
+    if (!isValidDateRange(nextStartDate, nextEndDate)) {
+      return { success: false, error: "A data de fin non pode ser anterior á de inicio." }
+    }
+
     const ownershipOk = await validateStoreAndPlanOwnership(
       user.id,
       [nextPurchaseStoreId, nextSaleStoreId],
@@ -495,14 +518,8 @@ export async function updatePlaythrough(
           normalizeTextInput(data.platform, MAX_ENTITY_NAME_LENGTH) ||
           playthrough.platform ||
           "PC",
-        startDate:
-          data.startDate !== undefined
-            ? normalizePartialDateString(data.startDate)
-            : playthrough.startDate,
-        endDate:
-          data.endDate !== undefined
-            ? normalizePartialDateString(data.endDate)
-            : playthrough.endDate,
+        startDate: nextStartDate,
+        endDate: nextEndDate,
         rating: data.rating !== undefined ? normalizeRating(data.rating) : playthrough.rating,
         review: data.review !== undefined ? normalizeTextInput(data.review) : playthrough.review,
         includedInPlan: nextIncludedInPlan,
@@ -516,6 +533,12 @@ export async function updatePlaythrough(
             : data.purchasePrice !== undefined
               ? normalizePrice(data.purchasePrice)
               : playthrough.purchasePrice,
+        purchaseSharePercent:
+          isNonPurchase || nextPurchaseGifted
+            ? null
+            : data.purchaseSharePercent !== undefined
+              ? normalizeSharePercent(data.purchaseSharePercent)
+              : playthrough.purchaseSharePercent,
         purchaseStoreId: nextPurchaseStoreId,
         purchaseDate: isNonPurchase
           ? null
@@ -529,6 +552,12 @@ export async function updatePlaythrough(
             : data.salePrice !== undefined
               ? normalizePrice(data.salePrice)
               : playthrough.salePrice,
+        saleSharePercent:
+          isNonPurchase || nextSaleGifted
+            ? null
+            : data.saleSharePercent !== undefined
+              ? normalizeSharePercent(data.saleSharePercent)
+              : playthrough.saleSharePercent,
         saleStoreId: nextSaleStoreId,
         saleDate: isNonPurchase
           ? null

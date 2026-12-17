@@ -138,6 +138,8 @@ describe("playthrough companion backups", () => {
     expect(ptSelect.saleGifted).toBe(true)
     expect(ptSelect.otherAcquisition).toBe(true)
     expect(ptSelect.extraExpenses).toBe(true)
+    expect(ptSelect.purchaseSharePercent).toBe(true)
+    expect(ptSelect.saleSharePercent).toBe(true)
 
     const importRes = await importUserBackup(
       JSON.stringify({

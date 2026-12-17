@@ -255,12 +255,17 @@ describe("status taxonomy & derived values", () => {
   })
 
   it("sums extraExpenses and adds them to playthroughCost", async () => {
-    const { sumExtraExpenses, playthroughCost } = await import("./game-utils")
+    const { sumExtraExpenses, playthroughCost, effectiveAmount, playthroughSaleAmount } =
+      await import("./game-utils")
     expect(sumExtraExpenses([])).toBe(0)
     expect(sumExtraExpenses([4.99, 9.99, 0.02])).toBe(15)
     expect(playthroughCost({ purchasePrice: null, extraExpenses: [] })).toBeNull()
     expect(playthroughCost({ purchasePrice: 30, extraExpenses: [4.99, 5.01] })).toBe(40)
     expect(playthroughCost({ purchasePrice: null, extraExpenses: [12.5] })).toBe(12.5)
+    expect(effectiveAmount(50, 50)).toBe(25)
+    expect(playthroughCost({ purchasePrice: 50, purchaseSharePercent: 50, extraExpenses: [5] })).toBe(30)
+    expect(playthroughSaleAmount({ salePrice: 40, saleSharePercent: 50 })).toBe(20)
+    expect(playthroughSaleAmount({ salePrice: 40, saleSharePercent: null })).toBe(40)
   })
 })
 

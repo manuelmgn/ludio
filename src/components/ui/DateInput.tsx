@@ -5,7 +5,7 @@ import { Calendar } from "lucide-react"
 import { Input, type InputProps } from "./Input"
 import { cn } from "./GlassPanel"
 import { useLanguage } from "@/contexts/LanguageContext"
-import { isoToDisplayDate, parseDisplayDateToIso, toPickerIsoDate } from "@/lib/date-input"
+import { isoToDisplayDate, normalizeDisplayDateInput, parseDisplayDateToIso, toPickerIsoDate } from "@/lib/date-input"
 import { MAX_DATE_YEAR, MIN_DATE_YEAR } from "@/lib/validation"
 
 export interface DateInputProps
@@ -16,13 +16,13 @@ export interface DateInputProps
   defaultValue?: string | null
   /** Called with the canonical ISO string (`YYYY-MM-DD`, `YYYY-MM`, `YYYY`, or `""`). */
   onChange?: (isoValue: string) => void
-  /** Allow partial dates (`mm-yyyy` or `yyyy`) in addition to `dd-mm-yyyy`. */
+  /** Allow partial dates (`mm/yyyy` or `yyyy`) in addition to `dd/mm/yyyy`. */
   allowPartial?: boolean
   onValidityChange?: (valid: boolean) => void
 }
 
 /**
- * Frontend date input that always displays and accepts `dd-mm-yyyy` with a native
+ * Frontend date input that always displays and accepts `dd/mm/yyyy` with a native
  * calendar picker button, while emitting/submitting canonical ISO (`YYYY-MM-DD`)
  * values to state and `FormData` so the backend stays untouched.
  */
@@ -34,7 +34,7 @@ export function DateInput({
   allowPartial = false,
   onValidityChange,
   disabled,
-  placeholder = "dd-mm-yyyy",
+  placeholder = "dd/mm/yyyy",
   error,
   className,
   onBlur,
@@ -72,7 +72,7 @@ export function DateInput({
   }
 
   const handleTextChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const nextText = e.target.value
+    const nextText = normalizeDisplayDateInput(e.target.value, allowPartial)
     setDisplayText(nextText)
     setFormatError(undefined)
 

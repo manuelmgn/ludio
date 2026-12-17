@@ -15,7 +15,12 @@ import {
   getShortPlatformName,
   sortAlphabetically,
 } from "@/lib/game-utils"
-import { isValidDateRange, parseExtraExpenseInputs, parseOptionalPrice } from "@/lib/validation"
+import {
+  isValidDateRange,
+  parseExtraExpenseInputs,
+  parseOptionalPrice,
+  parseOptionalSharePercent,
+} from "@/lib/validation"
 import {
   deletePlaythrough,
   updatePlaythrough,
@@ -71,10 +76,12 @@ export interface FullPlaythroughData {
   isPhysical: boolean
   purchaseGifted: boolean
   purchasePrice: number | null
+  purchaseSharePercent: number | null
   purchaseStoreId: string | null
   purchaseDate: string | null
   saleGifted: boolean
   salePrice: number | null
+  saleSharePercent: number | null
   saleStoreId: string | null
   saleDate: string | null
   extraExpenses: number[]
@@ -126,10 +133,14 @@ function createInitialDraft(playthrough: FullPlaythroughData): DetailsDraft {
     isPhysical: playthrough.isPhysical,
     purchaseGifted: playthrough.purchaseGifted,
     purchasePrice: playthrough.purchasePrice != null ? String(playthrough.purchasePrice) : "",
+    purchaseSharePercent:
+      playthrough.purchaseSharePercent != null ? String(playthrough.purchaseSharePercent) : "",
     purchaseStoreId: playthrough.purchaseStoreId ?? "",
     purchaseDate: playthrough.purchaseDate ?? "",
     saleGifted: playthrough.saleGifted,
     salePrice: playthrough.salePrice != null ? String(playthrough.salePrice) : "",
+    saleSharePercent:
+      playthrough.saleSharePercent != null ? String(playthrough.saleSharePercent) : "",
     saleStoreId: playthrough.saleStoreId ?? "",
     saleDate: playthrough.saleDate ?? "",
     extraExpenses: (playthrough.extraExpenses ?? []).map((n) => String(n)),
@@ -215,6 +226,14 @@ export function PlaythroughModal({
         isNonPurchase || target.saleGifted
           ? { valid: true as const, value: null }
           : parseOptionalPrice(target.salePrice)
+      const parsedPurchaseShare =
+        isNonPurchase || target.purchaseGifted
+          ? { valid: true as const, value: null }
+          : parseOptionalSharePercent(target.purchaseSharePercent)
+      const parsedSaleShare =
+        isNonPurchase || target.saleGifted
+          ? { valid: true as const, value: null }
+          : parseOptionalSharePercent(target.saleSharePercent)
       const parsedExpenses = isNonPurchase
         ? { valid: true as const, values: [] as number[] }
         : parseExtraExpenseInputs(target.extraExpenses)
@@ -224,6 +243,14 @@ export function PlaythroughModal({
           id: autosaveToastId,
           status: "error",
           message: t("playthrough_price_invalid"),
+        })
+        return
+      }
+      if (!parsedPurchaseShare.valid || !parsedSaleShare.valid) {
+        showToast({
+          id: autosaveToastId,
+          status: "error",
+          message: t("partial_percent_invalid"),
         })
         return
       }
@@ -249,10 +276,13 @@ export function PlaythroughModal({
           isPhysical: target.isPhysical,
           purchaseGifted: !isNonPurchase && target.purchaseGifted,
           purchasePrice: isNonPurchase || target.purchaseGifted ? null : parsedPurchase.value,
+          purchaseSharePercent:
+            isNonPurchase || target.purchaseGifted ? null : parsedPurchaseShare.value,
           purchaseStoreId: isNonPurchase || target.purchaseGifted ? null : target.purchaseStoreId || null,
           purchaseDate: isNonPurchase ? null : target.purchaseDate || null,
           saleGifted: !isNonPurchase && target.saleGifted,
           salePrice: isNonPurchase || target.saleGifted ? null : parsedSale.value,
+          saleSharePercent: isNonPurchase || target.saleGifted ? null : parsedSaleShare.value,
           saleStoreId: isNonPurchase || target.saleGifted ? null : target.saleStoreId || null,
           saleDate: isNonPurchase ? null : target.saleDate || null,
           extraExpenses: isNonPurchase ? [] : parsedExpenses.values,
@@ -729,10 +759,12 @@ export function PlaythroughModal({
             isPhysical: draft.isPhysical,
             purchaseGifted: draft.purchaseGifted,
             purchasePrice: draft.purchasePrice,
+            purchaseSharePercent: draft.purchaseSharePercent,
             purchaseStoreId: draft.purchaseStoreId,
             purchaseDate: draft.purchaseDate,
             saleGifted: draft.saleGifted,
             salePrice: draft.salePrice,
+            saleSharePercent: draft.saleSharePercent,
             saleStoreId: draft.saleStoreId,
             saleDate: draft.saleDate,
             extraExpenses: draft.extraExpenses,

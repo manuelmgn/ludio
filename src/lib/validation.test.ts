@@ -12,9 +12,11 @@ import {
   normalizePartialDateString,
   normalizePrice,
   normalizeRating,
+  normalizeSharePercent,
   normalizeTextInput,
   parseExtraExpenseInputs,
   parseOptionalPrice,
+  parseOptionalSharePercent,
   parsePrivacyLevel,
 } from "./validation"
 
@@ -234,5 +236,24 @@ describe("extra expenses validation", () => {
       valid: false,
       values: [],
     })
+  })
+})
+
+describe("partial share percent validation", () => {
+  it("normalizes percentages in (0, 100] and rejects invalid bounds", () => {
+    expect(normalizeSharePercent(50)).toBe(50)
+    expect(normalizeSharePercent(33.336)).toBe(33.34)
+    expect(normalizeSharePercent(100)).toBe(100)
+    expect(normalizeSharePercent(0)).toBeNull()
+    expect(normalizeSharePercent(-10)).toBeNull()
+    expect(normalizeSharePercent(101)).toBeNull()
+    expect(normalizeSharePercent(null)).toBeNull()
+  })
+
+  it("parses optional percentage form inputs", () => {
+    expect(parseOptionalSharePercent("")).toEqual({ valid: true, value: null })
+    expect(parseOptionalSharePercent("50")).toEqual({ valid: true, value: 50 })
+    expect(parseOptionalSharePercent("0")).toEqual({ valid: false, value: null })
+    expect(parseOptionalSharePercent("105")).toEqual({ valid: false, value: null })
   })
 })

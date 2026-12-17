@@ -1,12 +1,13 @@
 "use client"
 
 import { useId, useState } from "react"
-import { Euro, Gift, Layers, Package, Plus, X } from "lucide-react"
+import { Euro, Gift, Layers, Package, Percent, Plus, X } from "lucide-react"
 import type { OtherAcquisitionType } from "@generated/prisma/enums"
 import { useLanguage } from "@/contexts/LanguageContext"
 import { isDefaultDigitalStore } from "@/lib/default-data"
 import {
   OTHER_ACQUISITION_OPTIONS,
+  effectiveAmount,
   formatCurrency,
   sortByNameAlphabetically,
 } from "@/lib/game-utils"
@@ -28,10 +29,12 @@ export interface PlaythroughAcquisitionDefaults {
   isPhysical?: boolean
   purchaseGifted?: boolean
   purchasePrice?: number | null
+  purchaseSharePercent?: number | null
   purchaseStoreId?: string | null
   purchaseDate?: string | null
   saleGifted?: boolean
   salePrice?: number | null
+  saleSharePercent?: number | null
   saleStoreId?: string | null
   saleDate?: string | null
   extraExpenses?: number[]
@@ -43,10 +46,12 @@ export interface PlaythroughAcquisitionValues {
   isPhysical: boolean
   purchaseGifted: boolean
   purchasePrice: string
+  purchaseSharePercent: string
   purchaseStoreId: string
   purchaseDate: string
   saleGifted: boolean
   salePrice: string
+  saleSharePercent: string
   saleStoreId: string
   saleDate: string
   extraExpenses: string[]
@@ -128,11 +133,91 @@ export function PlaythroughAcquisitionFields({
   const [uncontrolledExtraExpenses, setUncontrolledExtraExpenses] = useState<string[]>(() =>
     (defaults?.extraExpenses ?? []).map((n) => String(n))
   )
+  const [uncontrolledPurchaseShare, setUncontrolledPurchaseShare] = useState(
+    defaults?.purchaseSharePercent != null ? String(defaults.purchaseSharePercent) : ""
+  )
+  const [uncontrolledSaleShare, setUncontrolledSaleShare] = useState(
+    defaults?.saleSharePercent != null ? String(defaults.saleSharePercent) : ""
+  )
+  const [uncontrolledPurchasePrice, setUncontrolledPurchasePrice] = useState(
+    defaults?.purchasePrice != null ? String(defaults.purchasePrice) : ""
+  )
+  const [uncontrolledSalePrice, setUncontrolledSalePrice] = useState(
+    defaults?.salePrice != null ? String(defaults.salePrice) : ""
+  )
 
   const isPhysical = isControlled ? values.isPhysical : uncontrolledIsPhysical
   const purchaseGifted = isControlled ? values.purchaseGifted : uncontrolledPurchaseGifted
   const saleGifted = isControlled ? values.saleGifted : uncontrolledSaleGifted
   const extraExpenses = isControlled ? values.extraExpenses : uncontrolledExtraExpenses
+  const purchaseSharePercent = isControlled ? values.purchaseSharePercent : uncontrolledPurchaseShare
+  const saleSharePercent = isControlled ? values.saleSharePercent : uncontrolledSaleShare
+  const currentPurchasePriceStr = isControlled ? values.purchasePrice : uncontrolledPurchasePrice
+  const currentSalePriceStr = isControlled ? values.salePrice : uncontrolledSalePrice
+
+  const [showPurchasePartial, setShowPurchasePartial] = useState(
+    purchaseSharePercent.trim() !== ""
+  )
+  const [showSalePartial, setShowSalePartial] = useState(saleSharePercent.trim() !== "")
+  const isPurchasePartial =
+    !purchaseGifted && (showPurchasePartial || purchaseSharePercent.trim() !== "")
+  const isSalePartial = !saleGifted && (showSalePartial || saleSharePercent.trim() !== "")
+
+  const setPurchaseShare = (next: string, immediate = false) => {
+    if (isControlled) {
+      if (immediate && onChangePatch) {
+        onChangePatch({ purchaseSharePercent: next })
+      } else {
+        onChange?.("purchaseSharePercent", next)
+      }
+    } else {
+      setUncontrolledPurchaseShare(next)
+    }
+  }
+
+  const setSaleShare = (next: string, immediate = false) => {
+    if (isControlled) {
+      if (immediate && onChangePatch) {
+        onChangePatch({ saleSharePercent: next })
+      } else {
+        onChange?.("saleSharePercent", next)
+      }
+    } else {
+      setUncontrolledSaleShare(next)
+    }
+  }
+
+  const togglePurchasePartial = () => {
+    if (isPurchasePartial) {
+      setShowPurchasePartial(false)
+      setPurchaseShare("", true)
+    } else {
+      setShowPurchasePartial(true)
+    }
+  }
+
+  const toggleSalePartial = () => {
+    if (isSalePartial) {
+      setShowSalePartial(false)
+      setSaleShare("", true)
+    } else {
+      setShowSalePartial(true)
+    }
+  }
+
+  const computeEffectivePreview = (priceStr: string, shareStr: string): number | null => {
+    const price = Number(priceStr.trim())
+    const share = Number(shareStr.trim())
+    if (!priceStr.trim() || !shareStr.trim() || !Number.isFinite(price) || price < 0) return null
+    if (!Number.isFinite(share) || share <= 0 || share > 100) return null
+    return effectiveAmount(price, share)
+  }
+
+  const purchaseEffectivePreview = computeEffectivePreview(
+    currentPurchasePriceStr,
+    purchaseSharePercent
+  )
+  const saleEffectivePreview = computeEffectivePreview(currentSalePriceStr, saleSharePercent)
 
   const setExtraExpenses = (next: string[], immediate = false) => {
     if (isControlled) {
@@ -174,19 +259,31 @@ export function PlaythroughAcquisitionFields({
 
   const togglePurchaseGifted = () => {
     const next = !purchaseGifted
+    if (next) setShowPurchasePartial(false)
     if (isControlled) {
-      onChange?.("purchaseGifted", next)
+      if (next && onChangePatch) {
+        onChangePatch({ purchaseGifted: true, purchaseSharePercent: "" })
+      } else {
+        onChange?.("purchaseGifted", next)
+      }
     } else {
       setUncontrolledPurchaseGifted(next)
+      if (next) setUncontrolledPurchaseShare("")
     }
   }
 
   const toggleSaleGifted = () => {
     const next = !saleGifted
+    if (next) setShowSalePartial(false)
     if (isControlled) {
-      onChange?.("saleGifted", next)
+      if (next && onChangePatch) {
+        onChangePatch({ saleGifted: true, saleSharePercent: "" })
+      } else {
+        onChange?.("saleGifted", next)
+      }
     } else {
       setUncontrolledSaleGifted(next)
+      if (next) setUncontrolledSaleShare("")
     }
   }
 
@@ -383,7 +480,7 @@ export function PlaythroughAcquisitionFields({
                 <span className="text-[11px] font-mono uppercase tracking-wider text-amber-300">
                   {t("purchase_label")}
                 </span>
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1.5 flex-wrap justify-end">
                   <button
                     type="button"
                     disabled={disabled}
@@ -398,6 +495,22 @@ export function PlaythroughAcquisitionFields({
                     <Package className="w-3 h-3 shrink-0" aria-hidden="true" />
                     <span>{t("physical_label")}</span>
                   </button>
+                  {!purchaseGifted && (
+                    <button
+                      type="button"
+                      disabled={disabled}
+                      aria-pressed={isPurchasePartial}
+                      onClick={togglePurchasePartial}
+                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[11px] font-medium transition-colors cursor-pointer disabled:opacity-50 ${
+                        isPurchasePartial
+                          ? "bg-amber-300/15 border-amber-300/60 text-amber-300"
+                          : "border-separator text-muted hover:text-foreground hover:border-separator-strong"
+                      }`}
+                    >
+                      <Percent className="w-3 h-3 shrink-0" aria-hidden="true" />
+                      <span>{t("partial_label")}</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     disabled={disabled}
@@ -446,7 +559,10 @@ export function PlaythroughAcquisitionFields({
                             onChange: (e) => onChange?.("purchasePrice", e.target.value),
                             onBlur,
                           }
-                        : { defaultValue: defaults?.purchasePrice ?? "" })}
+                        : {
+                            value: uncontrolledPurchasePrice,
+                            onChange: (e) => setUncontrolledPurchasePrice(e.target.value),
+                          })}
                       disabled={disabled}
                       className={inputClassName}
                     />
@@ -487,6 +603,41 @@ export function PlaythroughAcquisitionFields({
                     disabled={disabled}
                     className={inputClassName}
                   />
+                  {isPurchasePartial && (
+                    <div
+                      className={
+                        isStacked ? "flex items-center gap-2" : "sm:col-span-3 flex items-center gap-2"
+                      }
+                    >
+                      <div className="relative flex-1 max-w-[160px]">
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0.01"
+                          max="100"
+                          name="purchaseSharePercent"
+                          placeholder={t("partial_percent_placeholder")}
+                          aria-label={`${t("purchase_label")} ${t("partial_label")} (%)`}
+                          value={purchaseSharePercent}
+                          onChange={(e) => setPurchaseShare(e.target.value)}
+                          onBlur={onBlur}
+                          disabled={disabled}
+                          className={`${inputClassName} pr-7`}
+                        />
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-mono text-muted"
+                        >
+                          %
+                        </span>
+                      </div>
+                      {purchaseEffectivePreview !== null && (
+                        <span className="text-xs font-mono tabular-nums text-amber-300">
+                          → {formatCurrency(purchaseEffectivePreview, language)}
+                        </span>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -503,20 +654,38 @@ export function PlaythroughAcquisitionFields({
                 <span className="text-[11px] font-mono uppercase tracking-wider text-emerald-300">
                   {t("sale_label")}
                 </span>
-                <button
-                  type="button"
-                  disabled={disabled}
-                  aria-pressed={saleGifted}
-                  onClick={toggleSaleGifted}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11px] font-medium transition-colors cursor-pointer disabled:opacity-50 ${
-                    saleGifted
-                      ? "bg-emerald-300/15 border-emerald-300/60 text-emerald-300"
-                      : "border-separator text-muted hover:text-foreground hover:border-separator-strong"
-                  }`}
-                >
-                  <Gift className="w-3 h-3 shrink-0" aria-hidden="true" />
-                  <span>{t("gift_label")}</span>
-                </button>
+                <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                  {!saleGifted && (
+                    <button
+                      type="button"
+                      disabled={disabled}
+                      aria-pressed={isSalePartial}
+                      onClick={toggleSalePartial}
+                      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[11px] font-medium transition-colors cursor-pointer disabled:opacity-50 ${
+                        isSalePartial
+                          ? "bg-emerald-300/15 border-emerald-300/60 text-emerald-300"
+                          : "border-separator text-muted hover:text-foreground hover:border-separator-strong"
+                      }`}
+                    >
+                      <Percent className="w-3 h-3 shrink-0" aria-hidden="true" />
+                      <span>{t("partial_label")}</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    aria-pressed={saleGifted}
+                    onClick={toggleSaleGifted}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11px] font-medium transition-colors cursor-pointer disabled:opacity-50 ${
+                      saleGifted
+                        ? "bg-emerald-300/15 border-emerald-300/60 text-emerald-300"
+                        : "border-separator text-muted hover:text-foreground hover:border-separator-strong"
+                    }`}
+                  >
+                    <Gift className="w-3 h-3 shrink-0" aria-hidden="true" />
+                    <span>{t("gift_label")}</span>
+                  </button>
+                </div>
               </div>
               {saleGifted ? (
                 <DateInput
@@ -550,7 +719,10 @@ export function PlaythroughAcquisitionFields({
                             onChange: (e) => onChange?.("salePrice", e.target.value),
                             onBlur,
                           }
-                        : { defaultValue: defaults?.salePrice ?? "" })}
+                        : {
+                            value: uncontrolledSalePrice,
+                            onChange: (e) => setUncontrolledSalePrice(e.target.value),
+                          })}
                       disabled={disabled}
                       className={inputClassName}
                     />
@@ -588,6 +760,41 @@ export function PlaythroughAcquisitionFields({
                     disabled={disabled}
                     className={inputClassName}
                   />
+                  {isSalePartial && (
+                    <div
+                      className={
+                        isStacked ? "flex items-center gap-2" : "sm:col-span-3 flex items-center gap-2"
+                      }
+                    >
+                      <div className="relative flex-1 max-w-[160px]">
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0.01"
+                          max="100"
+                          name="saleSharePercent"
+                          placeholder={t("partial_percent_placeholder")}
+                          aria-label={`${t("sale_label")} ${t("partial_label")} (%)`}
+                          value={saleSharePercent}
+                          onChange={(e) => setSaleShare(e.target.value)}
+                          onBlur={onBlur}
+                          disabled={disabled}
+                          className={`${inputClassName} pr-7`}
+                        />
+                        <span
+                          aria-hidden="true"
+                          className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-mono text-muted"
+                        >
+                          %
+                        </span>
+                      </div>
+                      {saleEffectivePreview !== null && (
+                        <span className="text-xs font-mono tabular-nums text-emerald-300">
+                          → {formatCurrency(saleEffectivePreview, language)}
+                        </span>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
             </div>

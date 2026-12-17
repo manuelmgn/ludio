@@ -4,7 +4,12 @@ import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { ChevronDown, ChevronRight, Euro, Loader2 } from "lucide-react"
 import { addGameToLibrary } from "@/lib/actions/library"
-import { isValidDateRange, parseExtraExpenseInputs, parseOptionalPrice } from "@/lib/validation"
+import {
+  isValidDateRange,
+  parseExtraExpenseInputs,
+  parseOptionalPrice,
+  parseOptionalSharePercent,
+} from "@/lib/validation"
 import {
   LIBRARY_STATUS_META,
   PLAYTHROUGH_STATUS_ORDER,
@@ -109,10 +114,12 @@ export function AddToLibraryModal({
 
     const purchaseGifted = !isNonPurchase && formData.get("purchaseGifted") === "true"
     const purchasePriceStr = (formData.get("purchasePrice") as string)?.trim() ?? ""
+    const purchaseShareStr = (formData.get("purchaseSharePercent") as string)?.trim() ?? ""
     const purchaseStoreId = (formData.get("purchaseStoreId") as string)?.trim()
     const purchaseDate = (formData.get("purchaseDate") as string)?.trim()
     const saleGifted = !isNonPurchase && formData.get("saleGifted") === "true"
     const salePriceStr = (formData.get("salePrice") as string)?.trim() ?? ""
+    const saleShareStr = (formData.get("saleSharePercent") as string)?.trim() ?? ""
     const saleStoreId = (formData.get("saleStoreId") as string)?.trim()
     const saleDate = (formData.get("saleDate") as string)?.trim()
     const isPhysical = !isNonPurchase && formData.get("isPhysical") !== "false"
@@ -130,6 +137,14 @@ export function AddToLibraryModal({
       isNonPurchase || purchaseGifted ? { valid: true as const, value: null } : parseOptionalPrice(purchasePriceStr)
     const parsedSale =
       isNonPurchase || saleGifted ? { valid: true as const, value: null } : parseOptionalPrice(salePriceStr)
+    const parsedPurchaseShare =
+      isNonPurchase || purchaseGifted
+        ? { valid: true as const, value: null }
+        : parseOptionalSharePercent(purchaseShareStr)
+    const parsedSaleShare =
+      isNonPurchase || saleGifted
+        ? { valid: true as const, value: null }
+        : parseOptionalSharePercent(saleShareStr)
     const rawExpenses = formData.getAll("extraExpenses").map((v) => String(v))
     const parsedExpenses = isNonPurchase
       ? { valid: true as const, values: [] as number[] }
@@ -137,6 +152,10 @@ export function AddToLibraryModal({
 
     if (!parsedPurchase.valid || !parsedSale.valid || !parsedExpenses.valid) {
       setError(t("playthrough_price_invalid"))
+      return
+    }
+    if (!parsedPurchaseShare.valid || !parsedSaleShare.valid) {
+      setError(t("partial_percent_invalid"))
       return
     }
 
@@ -152,10 +171,12 @@ export function AddToLibraryModal({
           isPhysical,
           purchaseGifted,
           purchasePrice: parsedPurchase.value ?? undefined,
+          purchaseSharePercent: parsedPurchaseShare.value ?? undefined,
           purchaseStoreId: !isNonPurchase && !purchaseGifted ? purchaseStoreId || undefined : undefined,
           purchaseDate: !isNonPurchase ? purchaseDate || undefined : undefined,
           saleGifted,
           salePrice: parsedSale.value ?? undefined,
+          saleSharePercent: parsedSaleShare.value ?? undefined,
           saleStoreId: !isNonPurchase && !saleGifted ? saleStoreId || undefined : undefined,
           saleDate: !isNonPurchase ? saleDate || undefined : undefined,
           extraExpenses: !isNonPurchase && parsedExpenses.values.length > 0 ? parsedExpenses.values : undefined,

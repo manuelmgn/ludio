@@ -501,7 +501,7 @@
   "ownership_sold": "Vendido",
   "filter_all_ownership": "Todas as posesións",
   "date_open_calendar": "Abrir calendario",
-  "date_invalid_format": "Usa o formato dd-mm-yyyy",
+  "date_invalid_format": "Usa o formato dd/mm/yyyy",
   "group_label": "Agrupar",
   "group_none": "Sen agrupar",
   "group_my_rating": "Valoración miña",
@@ -521,8 +521,8 @@
   "other_acquisition_already_owned": "Xa en propiedade",
   "gift_label": "Agasallo",
   "physical_label": "Físico",
-  "purchase_gift_date_placeholder": "Data na que cho agasallaron (dd-mm-yyyy)",
-  "sale_gift_date_placeholder": "Data na que o agasallaches (dd-mm-yyyy)",
+  "purchase_gift_date_placeholder": "Data na que cho agasallaron (dd/mm/yyyy)",
+  "sale_gift_date_placeholder": "Data na que o agasallaches (dd/mm/yyyy)",
   "view_label": "Vista",
   "settings_default_library_view": "Vista predeterminada da biblioteca",
   "settings_default_library_view_desc": "Escolle os filtros, agrupación, orde e deseño cos que se abrirá a túa biblioteca.",
@@ -533,5 +533,8 @@
   "expense_add": "Engadir gasto",
   "expense_remove": "Eliminar gasto",
   "expense_amount_placeholder": "Importe (€)",
-  "expenses_limit_hint": "Máximo 50 gastos por partida"
+  "expenses_limit_hint": "Máximo 50 gastos por partida",
+  "partial_label": "Parcial",
+  "partial_percent_placeholder": "% (ex: 50)",
+  "partial_percent_invalid": "A porcentaxe debe estar entre 0 e 100."
 }

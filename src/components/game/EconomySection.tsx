@@ -6,11 +6,13 @@ import type { OtherAcquisitionType } from "@generated/prisma/enums"
 import { useLanguage } from "@/contexts/LanguageContext"
 import {
   OTHER_ACQUISITION_I18N_KEY,
+  effectiveAmount,
   formatCurrency,
   formatDisplayDate,
   formatNetCost,
   getShortPlatformName,
   playthroughCost,
+  playthroughSaleAmount,
   sumExtraExpenses,
 } from "@/lib/game-utils"
 import { cn } from "@/components/ui/GlassPanel"
@@ -27,10 +29,12 @@ export interface EconomyPlaythroughItem {
   otherAcquisition?: OtherAcquisitionType | null
   purchaseGifted?: boolean
   purchasePrice: number | null
+  purchaseSharePercent?: number | null
   purchaseStoreName: string | null
   purchaseDate: string | null
   saleGifted?: boolean
   salePrice: number | null
+  saleSharePercent?: number | null
   saleStoreName: string | null
   saleDate: string | null
   extraExpenses?: number[]
@@ -87,8 +91,30 @@ export function EconomySection({ items }: { items: EconomyPlaythroughItem[] }) {
       : []
 
   const totalInvested = purchases.reduce((acc, p) => acc + (playthroughCost(p) ?? 0), 0)
-  const totalRecovered = purchases.reduce((acc, p) => acc + (p.salePrice ?? 0), 0)
+  const totalRecovered = purchases.reduce((acc, p) => acc + (playthroughSaleAmount(p) ?? 0), 0)
   const totalNet = totalInvested - totalRecovered
+
+  const formatAmountWithShare = (
+    price: number,
+    sharePercent: number | null | undefined,
+    prefix = ""
+  ) => {
+    const effective = effectiveAmount(price, sharePercent) ?? price
+    const isPartial = sharePercent != null && sharePercent > 0 && sharePercent < 100
+    return (
+      <span className="inline-flex items-baseline justify-end gap-1.5 flex-wrap">
+        <span>
+          {prefix}
+          {formatCurrency(effective, language)}
+        </span>
+        {isPartial && (
+          <span className="text-[11px] text-muted font-normal">
+            ({sharePercent}% · {formatCurrency(price, language)})
+          </span>
+        )}
+      </span>
+    )
+  }
 
   return (
     <section>
@@ -142,7 +168,7 @@ export function EconomySection({ items }: { items: EconomyPlaythroughItem[] }) {
                 label={t("game_economy_purchase")}
                 value={
                   <span className="font-mono tabular-nums">
-                    {formatCurrency(purchases[0].purchasePrice, language)}
+                    {formatAmountWithShare(purchases[0].purchasePrice, purchases[0].purchaseSharePercent)}
                   </span>
                 }
               />
@@ -184,7 +210,7 @@ export function EconomySection({ items }: { items: EconomyPlaythroughItem[] }) {
                 label={t("game_economy_sale")}
                 value={
                   <span className="font-mono text-[#6ce58b] tabular-nums">
-                    +{formatCurrency(purchases[0].salePrice, language)}
+                    {formatAmountWithShare(purchases[0].salePrice, purchases[0].saleSharePercent, "+")}
                   </span>
                 }
               />
@@ -237,7 +263,7 @@ export function EconomySection({ items }: { items: EconomyPlaythroughItem[] }) {
             <div className="p-5 flex flex-col gap-4">
               {purchases.map((p) => {
                 const expensesSum = sumExtraExpenses(p.extraExpenses)
-                const net = (playthroughCost(p) ?? 0) - (p.salePrice ?? 0)
+                const net = (playthroughCost(p) ?? 0) - (playthroughSaleAmount(p) ?? 0)
                 return (
                   <InsetList key={p.id}>
                     <div className="px-4 py-2.5 bg-fill-tertiary flex items-center justify-between text-xs font-mono text-muted">
@@ -266,7 +292,7 @@ export function EconomySection({ items }: { items: EconomyPlaythroughItem[] }) {
                           }
                           value={
                             <span className="font-mono tabular-nums">
-                              {formatCurrency(p.purchasePrice, language)}
+                              {formatAmountWithShare(p.purchasePrice, p.purchaseSharePercent)}
                             </span>
                           }
                         />
@@ -306,7 +332,7 @@ export function EconomySection({ items }: { items: EconomyPlaythroughItem[] }) {
                           }
                           value={
                             <span className="font-mono text-[#6ce58b] tabular-nums">
-                              +{formatCurrency(p.salePrice, language)}
+                              {formatAmountWithShare(p.salePrice, p.saleSharePercent, "+")}
                             </span>
                           }
                         />

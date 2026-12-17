@@ -29,14 +29,18 @@ export type AggregatePlaythrough = {
 export type PlaythroughAvgAggregateOutputType = {
   rating: number | null
   purchasePrice: number | null
+  purchaseSharePercent: number | null
   salePrice: number | null
+  saleSharePercent: number | null
   extraExpenses: number | null
 }
 
 export type PlaythroughSumAggregateOutputType = {
   rating: number | null
   purchasePrice: number | null
+  purchaseSharePercent: number | null
   salePrice: number | null
+  saleSharePercent: number | null
   extraExpenses: number[]
 }
 
@@ -52,10 +56,12 @@ export type PlaythroughMinAggregateOutputType = {
   isPhysical: boolean | null
   purchaseGifted: boolean | null
   purchasePrice: number | null
+  purchaseSharePercent: number | null
   purchaseStoreId: string | null
   purchaseDate: string | null
   saleGifted: boolean | null
   salePrice: number | null
+  saleSharePercent: number | null
   saleStoreId: string | null
   saleDate: string | null
   includedInPlan: boolean | null
@@ -77,10 +83,12 @@ export type PlaythroughMaxAggregateOutputType = {
   isPhysical: boolean | null
   purchaseGifted: boolean | null
   purchasePrice: number | null
+  purchaseSharePercent: number | null
   purchaseStoreId: string | null
   purchaseDate: string | null
   saleGifted: boolean | null
   salePrice: number | null
+  saleSharePercent: number | null
   saleStoreId: string | null
   saleDate: string | null
   includedInPlan: boolean | null
@@ -102,10 +110,12 @@ export type PlaythroughCountAggregateOutputType = {
   isPhysical: number
   purchaseGifted: number
   purchasePrice: number
+  purchaseSharePercent: number
   purchaseStoreId: number
   purchaseDate: number
   saleGifted: number
   salePrice: number
+  saleSharePercent: number
   saleStoreId: number
   saleDate: number
   extraExpenses: number
@@ -121,14 +131,18 @@ export type PlaythroughCountAggregateOutputType = {
 export type PlaythroughAvgAggregateInputType = {
   rating?: true
   purchasePrice?: true
+  purchaseSharePercent?: true
   salePrice?: true
+  saleSharePercent?: true
   extraExpenses?: true
 }
 
 export type PlaythroughSumAggregateInputType = {
   rating?: true
   purchasePrice?: true
+  purchaseSharePercent?: true
   salePrice?: true
+  saleSharePercent?: true
   extraExpenses?: true
 }
 
@@ -144,10 +158,12 @@ export type PlaythroughMinAggregateInputType = {
   isPhysical?: true
   purchaseGifted?: true
   purchasePrice?: true
+  purchaseSharePercent?: true
   purchaseStoreId?: true
   purchaseDate?: true
   saleGifted?: true
   salePrice?: true
+  saleSharePercent?: true
   saleStoreId?: true
   saleDate?: true
   includedInPlan?: true
@@ -169,10 +185,12 @@ export type PlaythroughMaxAggregateInputType = {
   isPhysical?: true
   purchaseGifted?: true
   purchasePrice?: true
+  purchaseSharePercent?: true
   purchaseStoreId?: true
   purchaseDate?: true
   saleGifted?: true
   salePrice?: true
+  saleSharePercent?: true
   saleStoreId?: true
   saleDate?: true
   includedInPlan?: true
@@ -194,10 +212,12 @@ export type PlaythroughCountAggregateInputType = {
   isPhysical?: true
   purchaseGifted?: true
   purchasePrice?: true
+  purchaseSharePercent?: true
   purchaseStoreId?: true
   purchaseDate?: true
   saleGifted?: true
   salePrice?: true
+  saleSharePercent?: true
   saleStoreId?: true
   saleDate?: true
   extraExpenses?: true
@@ -307,10 +327,12 @@ export type PlaythroughGroupByOutputType = {
   isPhysical: boolean
   purchaseGifted: boolean
   purchasePrice: number | null
+  purchaseSharePercent: number | null
   purchaseStoreId: string | null
   purchaseDate: string | null
   saleGifted: boolean
   salePrice: number | null
+  saleSharePercent: number | null
   saleStoreId: string | null
   saleDate: string | null
   extraExpenses: number[]
@@ -356,10 +378,12 @@ export type PlaythroughWhereInput = {
   isPhysical?: Prisma.BoolFilter<"Playthrough"> | boolean
   purchaseGifted?: Prisma.BoolFilter<"Playthrough"> | boolean
   purchasePrice?: Prisma.FloatNullableFilter<"Playthrough"> | number | null
+  purchaseSharePercent?: Prisma.FloatNullableFilter<"Playthrough"> | number | null
   purchaseStoreId?: Prisma.StringNullableFilter<"Playthrough"> | string | null
   purchaseDate?: Prisma.StringNullableFilter<"Playthrough"> | string | null
   saleGifted?: Prisma.BoolFilter<"Playthrough"> | boolean
   salePrice?: Prisma.FloatNullableFilter<"Playthrough"> | number | null
+  saleSharePercent?: Prisma.FloatNullableFilter<"Playthrough"> | number | null
   saleStoreId?: Prisma.StringNullableFilter<"Playthrough"> | string | null
   saleDate?: Prisma.StringNullableFilter<"Playthrough"> | string | null
   extraExpenses?: Prisma.FloatNullableListFilter<"Playthrough">
@@ -388,10 +412,12 @@ export type PlaythroughOrderByWithRelationInput = {
   isPhysical?: Prisma.SortOrder
   purchaseGifted?: Prisma.SortOrder
   purchasePrice?: Prisma.SortOrderInput | Prisma.SortOrder
+  purchaseSharePercent?: Prisma.SortOrderInput | Prisma.SortOrder
   purchaseStoreId?: Prisma.SortOrderInput | Prisma.SortOrder
   purchaseDate?: Prisma.SortOrderInput | Prisma.SortOrder
   saleGifted?: Prisma.SortOrder
   salePrice?: Prisma.SortOrderInput | Prisma.SortOrder
+  saleSharePercent?: Prisma.SortOrderInput | Prisma.SortOrder
   saleStoreId?: Prisma.SortOrderInput | Prisma.SortOrder
   saleDate?: Prisma.SortOrderInput | Prisma.SortOrder
   extraExpenses?: Prisma.SortOrder
@@ -423,10 +449,12 @@ export type PlaythroughWhereUniqueInput = Prisma.AtLeast<{
   isPhysical?: Prisma.BoolFilter<"Playthrough"> | boolean
   purchaseGifted?: Prisma.BoolFilter<"Playthrough"> | boolean
   purchasePrice?: Prisma.FloatNullableFilter<"Playthrough"> | number | null
+  purchaseSharePercent?: Prisma.FloatNullableFilter<"Playthrough"> | number | null
   purchaseStoreId?: Prisma.StringNullableFilter<"Playthrough"> | string | null
   purchaseDate?: Prisma.StringNullableFilter<"Playthrough"> | string | null
   saleGifted?: Prisma.BoolFilter<"Playthrough"> | boolean
   salePrice?: Prisma.FloatNullableFilter<"Playthrough"> | number | null
+  saleSharePercent?: Prisma.FloatNullableFilter<"Playthrough"> | number | null
   saleStoreId?: Prisma.StringNullableFilter<"Playthrough"> | string | null
   saleDate?: Prisma.StringNullableFilter<"Playthrough"> | string | null
   extraExpenses?: Prisma.FloatNullableListFilter<"Playthrough">
@@ -455,10 +483,12 @@ export type PlaythroughOrderByWithAggregationInput = {
   isPhysical?: Prisma.SortOrder
   purchaseGifted?: Prisma.SortOrder
   purchasePrice?: Prisma.SortOrderInput | Prisma.SortOrder
+  purchaseSharePercent?: Prisma.SortOrderInput | Prisma.SortOrder
   purchaseStoreId?: Prisma.SortOrderInput | Prisma.SortOrder
   purchaseDate?: Prisma.SortOrderInput | Prisma.SortOrder
   saleGifted?: Prisma.SortOrder
   salePrice?: Prisma.SortOrderInput | Prisma.SortOrder
+  saleSharePercent?: Prisma.SortOrderInput | Prisma.SortOrder
   saleStoreId?: Prisma.SortOrderInput | Prisma.SortOrder
   saleDate?: Prisma.SortOrderInput | Prisma.SortOrder
   extraExpenses?: Prisma.SortOrder
@@ -489,10 +519,12 @@ export type PlaythroughScalarWhereWithAggregatesInput = {
   isPhysical?: Prisma.BoolWithAggregatesFilter<"Playthrough"> | boolean
   purchaseGifted?: Prisma.BoolWithAggregatesFilter<"Playthrough"> | boolean
   purchasePrice?: Prisma.FloatNullableWithAggregatesFilter<"Playthrough"> | number | null
+  purchaseSharePercent?: Prisma.FloatNullableWithAggregatesFilter<"Playthrough"> | number | null
   purchaseStoreId?: Prisma.StringNullableWithAggregatesFilter<"Playthrough"> | string | null
   purchaseDate?: Prisma.StringNullableWithAggregatesFilter<"Playthrough"> | string | null
   saleGifted?: Prisma.BoolWithAggregatesFilter<"Playthrough"> | boolean
   salePrice?: Prisma.FloatNullableWithAggregatesFilter<"Playthrough"> | number | null
+  saleSharePercent?: Prisma.FloatNullableWithAggregatesFilter<"Playthrough"> | number | null
   saleStoreId?: Prisma.StringNullableWithAggregatesFilter<"Playthrough"> | string | null
   saleDate?: Prisma.StringNullableWithAggregatesFilter<"Playthrough"> | string | null
   extraExpenses?: Prisma.FloatNullableListFilter<"Playthrough">
@@ -514,9 +546,11 @@ export type PlaythroughCreateInput = {
   isPhysical?: boolean
   purchaseGifted?: boolean
   purchasePrice?: number | null
+  purchaseSharePercent?: number | null
   purchaseDate?: string | null
   saleGifted?: boolean
   salePrice?: number | null
+  saleSharePercent?: number | null
   saleDate?: string | null
   extraExpenses?: Prisma.PlaythroughCreateextraExpensesInput | number[]
   includedInPlan?: boolean
@@ -543,10 +577,12 @@ export type PlaythroughUncheckedCreateInput = {
   isPhysical?: boolean
   purchaseGifted?: boolean
   purchasePrice?: number | null
+  purchaseSharePercent?: number | null
   purchaseStoreId?: string | null
   purchaseDate?: string | null
   saleGifted?: boolean
   salePrice?: number | null
+  saleSharePercent?: number | null
   saleStoreId?: string | null
   saleDate?: string | null
   extraExpenses?: Prisma.PlaythroughCreateextraExpensesInput | number[]
@@ -570,9 +606,11 @@ export type PlaythroughUpdateInput = {
   isPhysical?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchaseGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchasePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  purchaseSharePercent?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   purchaseDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   salePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  saleSharePercent?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   extraExpenses?: Prisma.PlaythroughUpdateextraExpensesInput | number[]
   includedInPlan?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -599,10 +637,12 @@ export type PlaythroughUncheckedUpdateInput = {
   isPhysical?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchaseGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchasePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  purchaseSharePercent?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   purchaseStoreId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   salePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  saleSharePercent?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   saleStoreId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   extraExpenses?: Prisma.PlaythroughUpdateextraExpensesInput | number[]
@@ -627,10 +667,12 @@ export type PlaythroughCreateManyInput = {
   isPhysical?: boolean
   purchaseGifted?: boolean
   purchasePrice?: number | null
+  purchaseSharePercent?: number | null
   purchaseStoreId?: string | null
   purchaseDate?: string | null
   saleGifted?: boolean
   salePrice?: number | null
+  saleSharePercent?: number | null
   saleStoreId?: string | null
   saleDate?: string | null
   extraExpenses?: Prisma.PlaythroughCreateextraExpensesInput | number[]
@@ -652,9 +694,11 @@ export type PlaythroughUpdateManyMutationInput = {
   isPhysical?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchaseGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchasePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  purchaseSharePercent?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   purchaseDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   salePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  saleSharePercent?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   extraExpenses?: Prisma.PlaythroughUpdateextraExpensesInput | number[]
   includedInPlan?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -675,10 +719,12 @@ export type PlaythroughUncheckedUpdateManyInput = {
   isPhysical?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchaseGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchasePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  purchaseSharePercent?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   purchaseStoreId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   salePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  saleSharePercent?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   saleStoreId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   extraExpenses?: Prisma.PlaythroughUpdateextraExpensesInput | number[]
@@ -719,10 +765,12 @@ export type PlaythroughCountOrderByAggregateInput = {
   isPhysical?: Prisma.SortOrder
   purchaseGifted?: Prisma.SortOrder
   purchasePrice?: Prisma.SortOrder
+  purchaseSharePercent?: Prisma.SortOrder
   purchaseStoreId?: Prisma.SortOrder
   purchaseDate?: Prisma.SortOrder
   saleGifted?: Prisma.SortOrder
   salePrice?: Prisma.SortOrder
+  saleSharePercent?: Prisma.SortOrder
   saleStoreId?: Prisma.SortOrder
   saleDate?: Prisma.SortOrder
   extraExpenses?: Prisma.SortOrder
@@ -736,7 +784,9 @@ export type PlaythroughCountOrderByAggregateInput = {
 export type PlaythroughAvgOrderByAggregateInput = {
   rating?: Prisma.SortOrder
   purchasePrice?: Prisma.SortOrder
+  purchaseSharePercent?: Prisma.SortOrder
   salePrice?: Prisma.SortOrder
+  saleSharePercent?: Prisma.SortOrder
   extraExpenses?: Prisma.SortOrder
 }
 
@@ -752,10 +802,12 @@ export type PlaythroughMaxOrderByAggregateInput = {
   isPhysical?: Prisma.SortOrder
   purchaseGifted?: Prisma.SortOrder
   purchasePrice?: Prisma.SortOrder
+  purchaseSharePercent?: Prisma.SortOrder
   purchaseStoreId?: Prisma.SortOrder
   purchaseDate?: Prisma.SortOrder
   saleGifted?: Prisma.SortOrder
   salePrice?: Prisma.SortOrder
+  saleSharePercent?: Prisma.SortOrder
   saleStoreId?: Prisma.SortOrder
   saleDate?: Prisma.SortOrder
   includedInPlan?: Prisma.SortOrder
@@ -777,10 +829,12 @@ export type PlaythroughMinOrderByAggregateInput = {
   isPhysical?: Prisma.SortOrder
   purchaseGifted?: Prisma.SortOrder
   purchasePrice?: Prisma.SortOrder
+  purchaseSharePercent?: Prisma.SortOrder
   purchaseStoreId?: Prisma.SortOrder
   purchaseDate?: Prisma.SortOrder
   saleGifted?: Prisma.SortOrder
   salePrice?: Prisma.SortOrder
+  saleSharePercent?: Prisma.SortOrder
   saleStoreId?: Prisma.SortOrder
   saleDate?: Prisma.SortOrder
   includedInPlan?: Prisma.SortOrder
@@ -793,7 +847,9 @@ export type PlaythroughMinOrderByAggregateInput = {
 export type PlaythroughSumOrderByAggregateInput = {
   rating?: Prisma.SortOrder
   purchasePrice?: Prisma.SortOrder
+  purchaseSharePercent?: Prisma.SortOrder
   salePrice?: Prisma.SortOrder
+  saleSharePercent?: Prisma.SortOrder
   extraExpenses?: Prisma.SortOrder
 }
 
@@ -1034,9 +1090,11 @@ export type PlaythroughCreateWithoutLibraryEntryInput = {
   isPhysical?: boolean
   purchaseGifted?: boolean
   purchasePrice?: number | null
+  purchaseSharePercent?: number | null
   purchaseDate?: string | null
   saleGifted?: boolean
   salePrice?: number | null
+  saleSharePercent?: number | null
   saleDate?: string | null
   extraExpenses?: Prisma.PlaythroughCreateextraExpensesInput | number[]
   includedInPlan?: boolean
@@ -1061,10 +1119,12 @@ export type PlaythroughUncheckedCreateWithoutLibraryEntryInput = {
   isPhysical?: boolean
   purchaseGifted?: boolean
   purchasePrice?: number | null
+  purchaseSharePercent?: number | null
   purchaseStoreId?: string | null
   purchaseDate?: string | null
   saleGifted?: boolean
   salePrice?: number | null
+  saleSharePercent?: number | null
   saleStoreId?: string | null
   saleDate?: string | null
   extraExpenses?: Prisma.PlaythroughCreateextraExpensesInput | number[]
@@ -1118,10 +1178,12 @@ export type PlaythroughScalarWhereInput = {
   isPhysical?: Prisma.BoolFilter<"Playthrough"> | boolean
   purchaseGifted?: Prisma.BoolFilter<"Playthrough"> | boolean
   purchasePrice?: Prisma.FloatNullableFilter<"Playthrough"> | number | null
+  purchaseSharePercent?: Prisma.FloatNullableFilter<"Playthrough"> | number | null
   purchaseStoreId?: Prisma.StringNullableFilter<"Playthrough"> | string | null
   purchaseDate?: Prisma.StringNullableFilter<"Playthrough"> | string | null
   saleGifted?: Prisma.BoolFilter<"Playthrough"> | boolean
   salePrice?: Prisma.FloatNullableFilter<"Playthrough"> | number | null
+  saleSharePercent?: Prisma.FloatNullableFilter<"Playthrough"> | number | null
   saleStoreId?: Prisma.StringNullableFilter<"Playthrough"> | string | null
   saleDate?: Prisma.StringNullableFilter<"Playthrough"> | string | null
   extraExpenses?: Prisma.FloatNullableListFilter<"Playthrough">
@@ -1143,9 +1205,11 @@ export type PlaythroughCreateWithoutJournalEntriesInput = {
   isPhysical?: boolean
   purchaseGifted?: boolean
   purchasePrice?: number | null
+  purchaseSharePercent?: number | null
   purchaseDate?: string | null
   saleGifted?: boolean
   salePrice?: number | null
+  saleSharePercent?: number | null
   saleDate?: string | null
   extraExpenses?: Prisma.PlaythroughCreateextraExpensesInput | number[]
   includedInPlan?: boolean
@@ -1171,10 +1235,12 @@ export type PlaythroughUncheckedCreateWithoutJournalEntriesInput = {
   isPhysical?: boolean
   purchaseGifted?: boolean
   purchasePrice?: number | null
+  purchaseSharePercent?: number | null
   purchaseStoreId?: string | null
   purchaseDate?: string | null
   saleGifted?: boolean
   salePrice?: number | null
+  saleSharePercent?: number | null
   saleStoreId?: string | null
   saleDate?: string | null
   extraExpenses?: Prisma.PlaythroughCreateextraExpensesInput | number[]
@@ -1213,9 +1279,11 @@ export type PlaythroughUpdateWithoutJournalEntriesInput = {
   isPhysical?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchaseGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchasePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  purchaseSharePercent?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   purchaseDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   salePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  saleSharePercent?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   extraExpenses?: Prisma.PlaythroughUpdateextraExpensesInput | number[]
   includedInPlan?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1241,10 +1309,12 @@ export type PlaythroughUncheckedUpdateWithoutJournalEntriesInput = {
   isPhysical?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchaseGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchasePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  purchaseSharePercent?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   purchaseStoreId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   salePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  saleSharePercent?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   saleStoreId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   extraExpenses?: Prisma.PlaythroughUpdateextraExpensesInput | number[]
@@ -1267,9 +1337,11 @@ export type PlaythroughCreateWithoutPurchaseStoreInput = {
   isPhysical?: boolean
   purchaseGifted?: boolean
   purchasePrice?: number | null
+  purchaseSharePercent?: number | null
   purchaseDate?: string | null
   saleGifted?: boolean
   salePrice?: number | null
+  saleSharePercent?: number | null
   saleDate?: string | null
   extraExpenses?: Prisma.PlaythroughCreateextraExpensesInput | number[]
   includedInPlan?: boolean
@@ -1295,9 +1367,11 @@ export type PlaythroughUncheckedCreateWithoutPurchaseStoreInput = {
   isPhysical?: boolean
   purchaseGifted?: boolean
   purchasePrice?: number | null
+  purchaseSharePercent?: number | null
   purchaseDate?: string | null
   saleGifted?: boolean
   salePrice?: number | null
+  saleSharePercent?: number | null
   saleStoreId?: string | null
   saleDate?: string | null
   extraExpenses?: Prisma.PlaythroughCreateextraExpensesInput | number[]
@@ -1331,9 +1405,11 @@ export type PlaythroughCreateWithoutSaleStoreInput = {
   isPhysical?: boolean
   purchaseGifted?: boolean
   purchasePrice?: number | null
+  purchaseSharePercent?: number | null
   purchaseDate?: string | null
   saleGifted?: boolean
   salePrice?: number | null
+  saleSharePercent?: number | null
   saleDate?: string | null
   extraExpenses?: Prisma.PlaythroughCreateextraExpensesInput | number[]
   includedInPlan?: boolean
@@ -1359,10 +1435,12 @@ export type PlaythroughUncheckedCreateWithoutSaleStoreInput = {
   isPhysical?: boolean
   purchaseGifted?: boolean
   purchasePrice?: number | null
+  purchaseSharePercent?: number | null
   purchaseStoreId?: string | null
   purchaseDate?: string | null
   saleGifted?: boolean
   salePrice?: number | null
+  saleSharePercent?: number | null
   saleDate?: string | null
   extraExpenses?: Prisma.PlaythroughCreateextraExpensesInput | number[]
   includedInPlan?: boolean
@@ -1427,9 +1505,11 @@ export type PlaythroughCreateWithoutPlanInput = {
   isPhysical?: boolean
   purchaseGifted?: boolean
   purchasePrice?: number | null
+  purchaseSharePercent?: number | null
   purchaseDate?: string | null
   saleGifted?: boolean
   salePrice?: number | null
+  saleSharePercent?: number | null
   saleDate?: string | null
   extraExpenses?: Prisma.PlaythroughCreateextraExpensesInput | number[]
   includedInPlan?: boolean
@@ -1455,10 +1535,12 @@ export type PlaythroughUncheckedCreateWithoutPlanInput = {
   isPhysical?: boolean
   purchaseGifted?: boolean
   purchasePrice?: number | null
+  purchaseSharePercent?: number | null
   purchaseStoreId?: string | null
   purchaseDate?: string | null
   saleGifted?: boolean
   salePrice?: number | null
+  saleSharePercent?: number | null
   saleStoreId?: string | null
   saleDate?: string | null
   extraExpenses?: Prisma.PlaythroughCreateextraExpensesInput | number[]
@@ -1507,9 +1589,11 @@ export type PlaythroughCreateWithoutCompanionsInput = {
   isPhysical?: boolean
   purchaseGifted?: boolean
   purchasePrice?: number | null
+  purchaseSharePercent?: number | null
   purchaseDate?: string | null
   saleGifted?: boolean
   salePrice?: number | null
+  saleSharePercent?: number | null
   saleDate?: string | null
   extraExpenses?: Prisma.PlaythroughCreateextraExpensesInput | number[]
   includedInPlan?: boolean
@@ -1535,10 +1619,12 @@ export type PlaythroughUncheckedCreateWithoutCompanionsInput = {
   isPhysical?: boolean
   purchaseGifted?: boolean
   purchasePrice?: number | null
+  purchaseSharePercent?: number | null
   purchaseStoreId?: string | null
   purchaseDate?: string | null
   saleGifted?: boolean
   salePrice?: number | null
+  saleSharePercent?: number | null
   saleStoreId?: string | null
   saleDate?: string | null
   extraExpenses?: Prisma.PlaythroughCreateextraExpensesInput | number[]
@@ -1577,9 +1663,11 @@ export type PlaythroughUpdateWithoutCompanionsInput = {
   isPhysical?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchaseGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchasePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  purchaseSharePercent?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   purchaseDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   salePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  saleSharePercent?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   extraExpenses?: Prisma.PlaythroughUpdateextraExpensesInput | number[]
   includedInPlan?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1605,10 +1693,12 @@ export type PlaythroughUncheckedUpdateWithoutCompanionsInput = {
   isPhysical?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchaseGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchasePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  purchaseSharePercent?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   purchaseStoreId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   salePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  saleSharePercent?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   saleStoreId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   extraExpenses?: Prisma.PlaythroughUpdateextraExpensesInput | number[]
@@ -1631,10 +1721,12 @@ export type PlaythroughCreateManyLibraryEntryInput = {
   isPhysical?: boolean
   purchaseGifted?: boolean
   purchasePrice?: number | null
+  purchaseSharePercent?: number | null
   purchaseStoreId?: string | null
   purchaseDate?: string | null
   saleGifted?: boolean
   salePrice?: number | null
+  saleSharePercent?: number | null
   saleStoreId?: string | null
   saleDate?: string | null
   extraExpenses?: Prisma.PlaythroughCreateextraExpensesInput | number[]
@@ -1656,9 +1748,11 @@ export type PlaythroughUpdateWithoutLibraryEntryInput = {
   isPhysical?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchaseGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchasePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  purchaseSharePercent?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   purchaseDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   salePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  saleSharePercent?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   extraExpenses?: Prisma.PlaythroughUpdateextraExpensesInput | number[]
   includedInPlan?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1683,10 +1777,12 @@ export type PlaythroughUncheckedUpdateWithoutLibraryEntryInput = {
   isPhysical?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchaseGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchasePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  purchaseSharePercent?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   purchaseStoreId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   salePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  saleSharePercent?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   saleStoreId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   extraExpenses?: Prisma.PlaythroughUpdateextraExpensesInput | number[]
@@ -1710,10 +1806,12 @@ export type PlaythroughUncheckedUpdateManyWithoutLibraryEntryInput = {
   isPhysical?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchaseGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchasePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  purchaseSharePercent?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   purchaseStoreId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   salePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  saleSharePercent?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   saleStoreId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   extraExpenses?: Prisma.PlaythroughUpdateextraExpensesInput | number[]
@@ -1736,9 +1834,11 @@ export type PlaythroughCreateManyPurchaseStoreInput = {
   isPhysical?: boolean
   purchaseGifted?: boolean
   purchasePrice?: number | null
+  purchaseSharePercent?: number | null
   purchaseDate?: string | null
   saleGifted?: boolean
   salePrice?: number | null
+  saleSharePercent?: number | null
   saleStoreId?: string | null
   saleDate?: string | null
   extraExpenses?: Prisma.PlaythroughCreateextraExpensesInput | number[]
@@ -1761,10 +1861,12 @@ export type PlaythroughCreateManySaleStoreInput = {
   isPhysical?: boolean
   purchaseGifted?: boolean
   purchasePrice?: number | null
+  purchaseSharePercent?: number | null
   purchaseStoreId?: string | null
   purchaseDate?: string | null
   saleGifted?: boolean
   salePrice?: number | null
+  saleSharePercent?: number | null
   saleDate?: string | null
   extraExpenses?: Prisma.PlaythroughCreateextraExpensesInput | number[]
   includedInPlan?: boolean
@@ -1785,9 +1887,11 @@ export type PlaythroughUpdateWithoutPurchaseStoreInput = {
   isPhysical?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchaseGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchasePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  purchaseSharePercent?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   purchaseDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   salePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  saleSharePercent?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   extraExpenses?: Prisma.PlaythroughUpdateextraExpensesInput | number[]
   includedInPlan?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1813,9 +1917,11 @@ export type PlaythroughUncheckedUpdateWithoutPurchaseStoreInput = {
   isPhysical?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchaseGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchasePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  purchaseSharePercent?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   purchaseDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   salePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  saleSharePercent?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   saleStoreId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   extraExpenses?: Prisma.PlaythroughUpdateextraExpensesInput | number[]
@@ -1840,9 +1946,11 @@ export type PlaythroughUncheckedUpdateManyWithoutPurchaseStoreInput = {
   isPhysical?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchaseGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchasePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  purchaseSharePercent?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   purchaseDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   salePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  saleSharePercent?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   saleStoreId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   extraExpenses?: Prisma.PlaythroughUpdateextraExpensesInput | number[]
@@ -1864,9 +1972,11 @@ export type PlaythroughUpdateWithoutSaleStoreInput = {
   isPhysical?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchaseGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchasePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  purchaseSharePercent?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   purchaseDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   salePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  saleSharePercent?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   extraExpenses?: Prisma.PlaythroughUpdateextraExpensesInput | number[]
   includedInPlan?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1892,10 +2002,12 @@ export type PlaythroughUncheckedUpdateWithoutSaleStoreInput = {
   isPhysical?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchaseGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchasePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  purchaseSharePercent?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   purchaseStoreId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   salePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  saleSharePercent?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   extraExpenses?: Prisma.PlaythroughUpdateextraExpensesInput | number[]
   includedInPlan?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1919,10 +2031,12 @@ export type PlaythroughUncheckedUpdateManyWithoutSaleStoreInput = {
   isPhysical?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchaseGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchasePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  purchaseSharePercent?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   purchaseStoreId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   salePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  saleSharePercent?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   extraExpenses?: Prisma.PlaythroughUpdateextraExpensesInput | number[]
   includedInPlan?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1944,10 +2058,12 @@ export type PlaythroughCreateManyPlanInput = {
   isPhysical?: boolean
   purchaseGifted?: boolean
   purchasePrice?: number | null
+  purchaseSharePercent?: number | null
   purchaseStoreId?: string | null
   purchaseDate?: string | null
   saleGifted?: boolean
   salePrice?: number | null
+  saleSharePercent?: number | null
   saleStoreId?: string | null
   saleDate?: string | null
   extraExpenses?: Prisma.PlaythroughCreateextraExpensesInput | number[]
@@ -1968,9 +2084,11 @@ export type PlaythroughUpdateWithoutPlanInput = {
   isPhysical?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchaseGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchasePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  purchaseSharePercent?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   purchaseDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   salePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  saleSharePercent?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   extraExpenses?: Prisma.PlaythroughUpdateextraExpensesInput | number[]
   includedInPlan?: Prisma.BoolFieldUpdateOperationsInput | boolean
@@ -1996,10 +2114,12 @@ export type PlaythroughUncheckedUpdateWithoutPlanInput = {
   isPhysical?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchaseGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchasePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  purchaseSharePercent?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   purchaseStoreId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   salePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  saleSharePercent?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   saleStoreId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   extraExpenses?: Prisma.PlaythroughUpdateextraExpensesInput | number[]
@@ -2023,10 +2143,12 @@ export type PlaythroughUncheckedUpdateManyWithoutPlanInput = {
   isPhysical?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchaseGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   purchasePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  purchaseSharePercent?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   purchaseStoreId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   purchaseDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleGifted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   salePrice?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
+  saleSharePercent?: Prisma.NullableFloatFieldUpdateOperationsInput | number | null
   saleStoreId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   saleDate?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   extraExpenses?: Prisma.PlaythroughUpdateextraExpensesInput | number[]
@@ -2088,10 +2210,12 @@ export type PlaythroughSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   isPhysical?: boolean
   purchaseGifted?: boolean
   purchasePrice?: boolean
+  purchaseSharePercent?: boolean
   purchaseStoreId?: boolean
   purchaseDate?: boolean
   saleGifted?: boolean
   salePrice?: boolean
+  saleSharePercent?: boolean
   saleStoreId?: boolean
   saleDate?: boolean
   extraExpenses?: boolean
@@ -2121,10 +2245,12 @@ export type PlaythroughSelectCreateManyAndReturn<ExtArgs extends runtime.Types.E
   isPhysical?: boolean
   purchaseGifted?: boolean
   purchasePrice?: boolean
+  purchaseSharePercent?: boolean
   purchaseStoreId?: boolean
   purchaseDate?: boolean
   saleGifted?: boolean
   salePrice?: boolean
+  saleSharePercent?: boolean
   saleStoreId?: boolean
   saleDate?: boolean
   extraExpenses?: boolean
@@ -2151,10 +2277,12 @@ export type PlaythroughSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.E
   isPhysical?: boolean
   purchaseGifted?: boolean
   purchasePrice?: boolean
+  purchaseSharePercent?: boolean
   purchaseStoreId?: boolean
   purchaseDate?: boolean
   saleGifted?: boolean
   salePrice?: boolean
+  saleSharePercent?: boolean
   saleStoreId?: boolean
   saleDate?: boolean
   extraExpenses?: boolean
@@ -2181,10 +2309,12 @@ export type PlaythroughSelectScalar = {
   isPhysical?: boolean
   purchaseGifted?: boolean
   purchasePrice?: boolean
+  purchaseSharePercent?: boolean
   purchaseStoreId?: boolean
   purchaseDate?: boolean
   saleGifted?: boolean
   salePrice?: boolean
+  saleSharePercent?: boolean
   saleStoreId?: boolean
   saleDate?: boolean
   extraExpenses?: boolean
@@ -2195,7 +2325,7 @@ export type PlaythroughSelectScalar = {
   updatedAt?: boolean
 }
 
-export type PlaythroughOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "libraryEntryId" | "status" | "platform" | "startDate" | "endDate" | "rating" | "review" | "isPhysical" | "purchaseGifted" | "purchasePrice" | "purchaseStoreId" | "purchaseDate" | "saleGifted" | "salePrice" | "saleStoreId" | "saleDate" | "extraExpenses" | "includedInPlan" | "planId" | "otherAcquisition" | "createdAt" | "updatedAt", ExtArgs["result"]["playthrough"]>
+export type PlaythroughOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "libraryEntryId" | "status" | "platform" | "startDate" | "endDate" | "rating" | "review" | "isPhysical" | "purchaseGifted" | "purchasePrice" | "purchaseSharePercent" | "purchaseStoreId" | "purchaseDate" | "saleGifted" | "salePrice" | "saleSharePercent" | "saleStoreId" | "saleDate" | "extraExpenses" | "includedInPlan" | "planId" | "otherAcquisition" | "createdAt" | "updatedAt", ExtArgs["result"]["playthrough"]>
 export type PlaythroughInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   libraryEntry?: boolean | Prisma.LibraryEntryDefaultArgs<ExtArgs>
   purchaseStore?: boolean | Prisma.Playthrough$purchaseStoreArgs<ExtArgs>
@@ -2240,10 +2370,12 @@ export type $PlaythroughPayload<ExtArgs extends runtime.Types.Extensions.Interna
     isPhysical: boolean
     purchaseGifted: boolean
     purchasePrice: number | null
+    purchaseSharePercent: number | null
     purchaseStoreId: string | null
     purchaseDate: string | null
     saleGifted: boolean
     salePrice: number | null
+    saleSharePercent: number | null
     saleStoreId: string | null
     saleDate: string | null
     extraExpenses: number[]
@@ -2692,10 +2824,12 @@ export interface PlaythroughFieldRefs {
   readonly isPhysical: Prisma.FieldRef<"Playthrough", 'Boolean'>
   readonly purchaseGifted: Prisma.FieldRef<"Playthrough", 'Boolean'>
   readonly purchasePrice: Prisma.FieldRef<"Playthrough", 'Float'>
+  readonly purchaseSharePercent: Prisma.FieldRef<"Playthrough", 'Float'>
   readonly purchaseStoreId: Prisma.FieldRef<"Playthrough", 'String'>
   readonly purchaseDate: Prisma.FieldRef<"Playthrough", 'String'>
   readonly saleGifted: Prisma.FieldRef<"Playthrough", 'Boolean'>
   readonly salePrice: Prisma.FieldRef<"Playthrough", 'Float'>
+  readonly saleSharePercent: Prisma.FieldRef<"Playthrough", 'Float'>
   readonly saleStoreId: Prisma.FieldRef<"Playthrough", 'String'>
   readonly saleDate: Prisma.FieldRef<"Playthrough", 'String'>
   readonly extraExpenses: Prisma.FieldRef<"Playthrough", 'Float[]'>

@@ -51,6 +51,30 @@ describe("PlaythroughAcquisitionFields", () => {
     expect(html).toContain("2/50")
   })
 
+  it("renders Parcial toggle and percentage input with effective preview for purchase and sale", () => {
+    const html = renderToStaticMarkup(
+      <LanguageProvider initialLanguage="gl">
+        <PlaythroughAcquisitionFields
+          {...baseProps}
+          defaults={{
+            purchasePrice: 50,
+            purchaseSharePercent: 50,
+            salePrice: 40,
+            saleSharePercent: 25,
+          }}
+        />
+      </LanguageProvider>
+    )
+
+    expect(html).toContain("Parcial")
+    expect(html).toContain('name="purchaseSharePercent"')
+    expect(html).toContain('value="50"')
+    expect(html).toContain("25,00")
+    expect(html).toContain('name="saleSharePercent"')
+    expect(html).toContain('value="25"')
+    expect(html).toContain("10,00")
+  })
+
   it("shows purchase fields and green Venda button when only purchase has info", () => {
     const html = renderToStaticMarkup(
       <LanguageProvider initialLanguage="gl">

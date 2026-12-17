@@ -305,20 +305,43 @@ export function extractYear(dateStr?: string | null): number | null {
   return match ? Number(match[0]) : null
 }
 
+/** Applies an optional partial share percentage (0 < pct <= 100) to a price, rounded to cents. */
+export function effectiveAmount(
+  price?: number | null,
+  sharePercent?: number | null
+): number | null {
+  if (price == null) return null
+  const factor =
+    sharePercent != null && sharePercent > 0 && sharePercent <= 100
+      ? sharePercent / 100
+      : 1
+  return Math.round(price * factor * 100) / 100
+}
+
 /** Sum of a playthrough's extra expenses (in-game transactions, DLC…), rounded to cents. */
 export function sumExtraExpenses(extraExpenses?: readonly number[] | null): number {
   if (!extraExpenses?.length) return 0
   return Math.round(extraExpenses.reduce((acc, value) => acc + value, 0) * 100) / 100
 }
 
-/** Total spent on a playthrough: purchase price plus all extra expenses. Null when nothing was spent. */
+/** Total spent on a playthrough: effective purchase price (after partial %) plus all extra expenses. */
 export function playthroughCost(p: {
   purchasePrice?: number | null
+  purchaseSharePercent?: number | null
   extraExpenses?: readonly number[] | null
 }): number | null {
+  const purchase = effectiveAmount(p.purchasePrice, p.purchaseSharePercent)
   const expenses = sumExtraExpenses(p.extraExpenses)
-  if (p.purchasePrice == null && expenses === 0) return null
-  return Math.round(((p.purchasePrice ?? 0) + expenses) * 100) / 100
+  if (purchase == null && expenses === 0) return null
+  return Math.round(((purchase ?? 0) + expenses) * 100) / 100
+}
+
+/** Effective sale amount received after applying any partial share percentage. */
+export function playthroughSaleAmount(p: {
+  salePrice?: number | null
+  saleSharePercent?: number | null
+}): number | null {
+  return effectiveAmount(p.salePrice, p.saleSharePercent)
 }
 
 const MAX_PLAYED_YEAR_SPAN = 100

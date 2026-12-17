@@ -74,6 +74,13 @@ export function normalizePrice(value: number | null | undefined): number | null 
   return Math.round(value * 100) / 100
 }
 
+/** Clamps a partial share percentage to (0, 100]; returns null for unset or out-of-range input. */
+export function normalizeSharePercent(value: number | null | undefined): number | null {
+  if (typeof value !== "number" || !Number.isFinite(value)) return null
+  if (value <= 0 || value > 100) return null
+  return Math.round(value * 100) / 100
+}
+
 /**
  * Sanitizes a list of extra expense amounts: keeps only valid prices > 0
  * (rounded to cents) and caps the list at `MAX_EXTRA_EXPENSES_PER_PLAYTHROUGH`.
@@ -171,6 +178,22 @@ export function parseOptionalPrice(
   if (!trimmed) return { valid: true, value: null }
   const parsed = Number(trimmed)
   if (!Number.isFinite(parsed) || parsed < 0 || parsed > MAX_PRICE) {
+    return { valid: false, value: null }
+  }
+  return { valid: true, value: Math.round(parsed * 100) / 100 }
+}
+
+/**
+ * Parses an optional partial share percentage input string (0 < pct <= 100).
+ * Returns `{ valid: true, value: null }` when empty.
+ */
+export function parseOptionalSharePercent(
+  raw: string | null | undefined
+): { valid: true; value: number | null } | { valid: false; value: null } {
+  const trimmed = raw?.trim()
+  if (!trimmed) return { valid: true, value: null }
+  const parsed = Number(trimmed)
+  if (!Number.isFinite(parsed) || parsed <= 0 || parsed > 100) {
     return { valid: false, value: null }
   }
   return { valid: true, value: Math.round(parsed * 100) / 100 }

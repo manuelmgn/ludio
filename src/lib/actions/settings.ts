@@ -15,6 +15,7 @@ import {
   normalizePartialDateString,
   normalizePrice,
   normalizeRating,
+  normalizeSharePercent,
   normalizeTextInput,
 } from "@/lib/validation"
 import { Prisma } from "@generated/prisma/client"
@@ -27,6 +28,7 @@ import {
 } from "@/lib/library-filter"
 import {
   deriveEffectiveOwnership,
+  effectiveAmount,
   normalizePlatformName,
   sumExtraExpenses,
 } from "@/lib/game-utils"
@@ -323,10 +325,12 @@ export async function exportUserData() {
                 isPhysical: true,
                 purchaseGifted: true,
                 purchasePrice: true,
+                purchaseSharePercent: true,
                 purchaseDate: true,
                 purchaseStore: { select: { name: true } },
                 saleGifted: true,
                 salePrice: true,
+                saleSharePercent: true,
                 saleDate: true,
                 saleStore: { select: { name: true } },
                 extraExpenses: true,
@@ -397,10 +401,12 @@ export async function exportUserCsv() {
             isPhysical: true,
             purchaseGifted: true,
             purchasePrice: true,
+            purchaseSharePercent: true,
             purchaseDate: true,
             purchaseStore: { select: { name: true } },
             saleGifted: true,
             salePrice: true,
+            saleSharePercent: true,
             saleDate: true,
             saleStore: { select: { name: true } },
             extraExpenses: true,
@@ -467,10 +473,10 @@ export async function exportUserCsv() {
             csvCell(p.rating ?? entry.rating ?? ""),
             csvCell(p.startDate ?? ""),
             csvCell(p.endDate ?? ""),
-            csvCell(p.purchasePrice ?? ""),
+            csvCell(effectiveAmount(p.purchasePrice, p.purchaseSharePercent) ?? ""),
             csvCell(expensesSum > 0 ? expensesSum : ""),
             csvCell(p.purchaseStore?.name ?? ""),
-            csvCell(p.salePrice ?? ""),
+            csvCell(effectiveAmount(p.salePrice, p.saleSharePercent) ?? ""),
             csvCell(p.includedInPlan ? p.plan?.name ?? "Plan" : ""),
           ].join(",")
         )
@@ -495,10 +501,12 @@ interface BackupPlaythrough {
   isPhysical?: boolean
   purchaseGifted?: boolean
   purchasePrice?: number | null
+  purchaseSharePercent?: number | null
   purchaseDate?: string | null
   purchaseStore?: { name?: string } | null
   saleGifted?: boolean
   salePrice?: number | null
+  saleSharePercent?: number | null
   saleDate?: string | null
   saleStore?: { name?: string } | null
   extraExpenses?: number[]
@@ -706,10 +714,16 @@ export async function importUserBackup(jsonString: string) {
               isPhysical,
               purchaseGifted,
               purchasePrice: isNonPurchase || purchaseGifted ? null : normalizePrice(pt.purchasePrice),
+              purchaseSharePercent:
+                isNonPurchase || purchaseGifted
+                  ? null
+                  : normalizeSharePercent(pt.purchaseSharePercent),
               purchaseStoreId,
               purchaseDate: isNonPurchase ? null : normalizePartialDateString(pt.purchaseDate),
               saleGifted,
               salePrice: isNonPurchase || saleGifted ? null : normalizePrice(pt.salePrice),
+              saleSharePercent:
+                isNonPurchase || saleGifted ? null : normalizeSharePercent(pt.saleSharePercent),
               saleStoreId,
               saleDate: isNonPurchase ? null : normalizePartialDateString(pt.saleDate),
               extraExpenses: isNonPurchase ? [] : normalizeExtraExpenses(pt.extraExpenses),
