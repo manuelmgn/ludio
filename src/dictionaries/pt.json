@@ -520,6 +520,7 @@
   "other_acquisition_free": "Jogo gratuito",
   "other_acquisition_already_owned": "Já em propriedade",
   "gift_label": "Presente",
+  "physical_label": "Físico",
   "purchase_gift_date_placeholder": "Data em que recebeste (dd-mm-yyyy)",
   "sale_gift_date_placeholder": "Data em que ofereceste (dd-mm-yyyy)",
   "view_label": "Vista",

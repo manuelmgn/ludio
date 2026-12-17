@@ -8,7 +8,6 @@ import { companionConnections, resolveCompanionIds } from "@/lib/playthrough-com
 import { deleteLocalUpload } from "@/lib/storage"
 import {
   isOtherAcquisitionType,
-  isOwnershipStatus,
   isPlaythroughStatus,
   MAX_ENTITY_NAME_LENGTH,
   normalizeOtherAcquisition,
@@ -17,7 +16,7 @@ import {
   normalizeRating,
   normalizeTextInput,
 } from "@/lib/validation"
-import type { OtherAcquisitionType, OwnershipStatus, PlaythroughStatus } from "@generated/prisma/enums"
+import type { OtherAcquisitionType, PlaythroughStatus } from "@generated/prisma/enums"
 
 export interface ActionResponse {
   success: boolean
@@ -33,6 +32,7 @@ export interface AddGameData {
   rating?: number
   publicReview?: string
   // Pricing
+  isPhysical?: boolean
   purchaseGifted?: boolean
   purchasePrice?: number
   purchaseStoreId?: string
@@ -144,6 +144,9 @@ export async function addGameToLibrary(gameId: string, data: AddGameData): Promi
     const purchaseStoreId = isNonPurchase || purchaseGifted ? null : toNullableString(data.purchaseStoreId)
     const saleStoreId = isNonPurchase || saleGifted ? null : toNullableString(data.saleStoreId)
     const planId = includedInPlan ? toNullableString(data.planId) : null
+    const isPhysical = isNonPurchase
+      ? otherAcquisition === "ALREADY_OWNED"
+      : data.isPhysical !== false
 
     const ownershipOk = await validateStoreAndPlanOwnership(
       user.id,
@@ -199,6 +202,7 @@ export async function addGameToLibrary(gameId: string, data: AddGameData): Promi
           endDate: normalizePartialDateString(data.endDate),
           rating: normalizedRating,
           review: normalizedReview,
+          isPhysical,
           purchaseGifted,
           purchasePrice: isNonPurchase || purchaseGifted ? null : normalizePrice(data.purchasePrice),
           purchaseStoreId,
@@ -334,6 +338,7 @@ export interface UpdatePlaythroughData {
   endDate?: string | null
   rating?: number | null
   review?: string | null
+  isPhysical?: boolean
   purchaseGifted?: boolean
   purchasePrice?: number | null
   purchaseStoreId?: string | null
@@ -373,6 +378,7 @@ export async function updatePlaythrough(
         id: true,
         includedInPlan: true,
         otherAcquisition: true,
+        isPhysical: true,
         purchaseGifted: true,
         purchaseStoreId: true,
         saleGifted: true,
@@ -435,6 +441,11 @@ export async function updatePlaythrough(
         ? toNullableString(data.planId)
         : playthrough.planId
       : null
+    const nextIsPhysical = isNonPurchase
+      ? nextOtherAcquisition === "ALREADY_OWNED"
+      : data.isPhysical !== undefined
+        ? Boolean(data.isPhysical)
+        : playthrough.isPhysical !== false
 
     const ownershipOk = await validateStoreAndPlanOwnership(
       user.id,
@@ -471,6 +482,7 @@ export async function updatePlaythrough(
         includedInPlan: nextIncludedInPlan,
         planId: nextPlanId,
         otherAcquisition: nextOtherAcquisition,
+        isPhysical: nextIsPhysical,
         purchaseGifted: nextPurchaseGifted,
         purchasePrice:
           isNonPurchase || nextPurchaseGifted
@@ -652,43 +664,6 @@ export async function toggleFavoriteGame(
   } catch (error) {
     console.error("[toggleFavoriteGame] Error:", error)
     return { success: false, error: "Erro ao actualizar favorito." }
-  }
-}
-
-export async function updateGameOwnership(
-  gameId: string,
-  ownership: OwnershipStatus | null
-): Promise<ActionResponse & { ownership?: OwnershipStatus | null }> {
-  try {
-    const authResult = await requireActionUser()
-    if (!authResult.ok) {
-      return { success: false, error: authResult.error }
-    }
-    const { user } = authResult
-
-    if (ownership !== null && !isOwnershipStatus(ownership)) {
-      return { success: false, error: "Posesión non válida." }
-    }
-
-    const entry = await prisma.libraryEntry.findUnique({
-      where: { userId_gameId: { userId: user.id, gameId } },
-      select: { id: true },
-    })
-    if (!entry) {
-      return { success: false, error: "O xogo non está na biblioteca." }
-    }
-
-    const updated = await prisma.libraryEntry.update({
-      where: { id: entry.id },
-      data: { ownership },
-      select: { ownership: true },
-    })
-
-    revalidateLibraryGame(gameId, { userId: user.id })
-    return { success: true, ownership: updated.ownership }
-  } catch (error) {
-    console.error("[updateGameOwnership] Error:", error)
-    return { success: false, error: "Erro ao actualizar a posesión." }
   }
 }
 

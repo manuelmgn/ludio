@@ -115,6 +115,7 @@ export function AddToLibraryModal({
     const salePriceStr = (formData.get("salePrice") as string)?.trim() ?? ""
     const saleStoreId = (formData.get("saleStoreId") as string)?.trim()
     const saleDate = (formData.get("saleDate") as string)?.trim()
+    const isPhysical = !isNonPurchase && formData.get("isPhysical") !== "false"
 
     if (!isWishlist && !platform) {
       setError("Debes indicar unha plataforma para rexistrar a partida.")
@@ -144,6 +145,7 @@ export function AddToLibraryModal({
           endDate: endDate || undefined,
           rating: !isWishlist && selectedRating > 0 ? selectedRating : undefined,
           publicReview: publicReview || undefined,
+          isPhysical,
           purchaseGifted,
           purchasePrice: parsedPurchase.value ?? undefined,
           purchaseStoreId: !isNonPurchase && !purchaseGifted ? purchaseStoreId || undefined : undefined,

@@ -40,11 +40,20 @@ const baseData = {
   platform: "PC",
 }
 
-function mockOwnedPlaythrough() {
+function mockOwnedPlaythrough(
+  overrides: Partial<{
+    includedInPlan: boolean
+    otherAcquisition: string | null
+    isPhysical: boolean
+    purchaseGifted: boolean
+    saleGifted: boolean
+  }> = {}
+) {
   prismaMock.playthrough.findUnique.mockResolvedValue({
     id: "pt-1",
     includedInPlan: false,
     otherAcquisition: null,
+    isPhysical: true,
     purchaseGifted: false,
     purchaseStoreId: null,
     saleGifted: false,
@@ -60,6 +69,7 @@ function mockOwnedPlaythrough() {
     startDate: null,
     endDate: null,
     libraryEntry: { userId: "user-1" },
+    ...overrides,
   })
 }
 
@@ -179,6 +189,39 @@ describe("addGameToLibrary", () => {
       },
     })
   })
+
+  it("persists isPhysical for purchase playthroughs (default true, explicit false allowed)", async () => {
+    await addGameToLibrary("game-1", { ...baseData, purchasePrice: 59.99 })
+    expect(prismaMock.playthrough.create.mock.calls[0][0].data.isPhysical).toBe(true)
+
+    await addGameToLibrary("game-1", { ...baseData, purchasePrice: 59.99, isPhysical: false })
+    expect(prismaMock.playthrough.create.mock.calls[1][0].data.isPhysical).toBe(false)
+  })
+
+  it("forces isPhysical false for plan playthroughs", async () => {
+    await addGameToLibrary("game-1", {
+      ...baseData,
+      includedInPlan: true,
+      isPhysical: true,
+    })
+    expect(prismaMock.playthrough.create.mock.calls[0][0].data.isPhysical).toBe(false)
+  })
+
+  it("sets isPhysical true only for ALREADY_OWNED in Outros mode", async () => {
+    await addGameToLibrary("game-1", {
+      ...baseData,
+      otherAcquisition: "ALREADY_OWNED",
+      isPhysical: false,
+    })
+    expect(prismaMock.playthrough.create.mock.calls[0][0].data.isPhysical).toBe(true)
+
+    await addGameToLibrary("game-1", {
+      ...baseData,
+      otherAcquisition: "DOWNLOADED",
+      isPhysical: true,
+    })
+    expect(prismaMock.playthrough.create.mock.calls[1][0].data.isPhysical).toBe(false)
+  })
 })
 
 describe("updatePlaythrough", () => {
@@ -296,6 +339,54 @@ describe("updatePlaythrough", () => {
     expect(updateData.salePrice).toBeNull()
     expect(updateData.saleStoreId).toBeNull()
     expect(updateData.saleDate).toBe("2026-05-20")
+  })
+
+  it("persists isPhysical in purchase mode and preserves it when omitted", async () => {
+    mockOwnedPlaythrough()
+    await updatePlaythrough("pt-1", "game-1", {
+      status: "PLAYING",
+      platform: "PC",
+      isPhysical: false,
+    })
+    expect(prismaMock.playthrough.update.mock.calls[0][0].data.isPhysical).toBe(false)
+
+    mockOwnedPlaythrough({ isPhysical: false })
+    await updatePlaythrough("pt-1", "game-1", {
+      status: "COMPLETED",
+      platform: "PC",
+    })
+    expect(prismaMock.playthrough.update.mock.calls[1][0].data.isPhysical).toBe(false)
+  })
+
+  it("overrides isPhysical according to non-purchase acquisition mode", async () => {
+    mockOwnedPlaythrough()
+    await updatePlaythrough("pt-1", "game-1", {
+      status: "PLAYING",
+      platform: "PC",
+      includedInPlan: true,
+      isPhysical: true,
+    })
+    expect(prismaMock.playthrough.update.mock.calls[0][0].data.isPhysical).toBe(false)
+
+    mockOwnedPlaythrough()
+    await updatePlaythrough("pt-1", "game-1", {
+      status: "PLAYING",
+      platform: "PC",
+      includedInPlan: false,
+      otherAcquisition: "ALREADY_OWNED",
+      isPhysical: false,
+    })
+    expect(prismaMock.playthrough.update.mock.calls[1][0].data.isPhysical).toBe(true)
+
+    mockOwnedPlaythrough()
+    await updatePlaythrough("pt-1", "game-1", {
+      status: "PLAYING",
+      platform: "PC",
+      includedInPlan: false,
+      otherAcquisition: "BORROWED",
+      isPhysical: true,
+    })
+    expect(prismaMock.playthrough.update.mock.calls[2][0].data.isPhysical).toBe(false)
   })
 })
 

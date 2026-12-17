@@ -167,6 +167,7 @@ model Playthrough {
   review String?
 
   // Pricing system
+  isPhysical      Boolean  @default(true)
   purchaseGifted  Boolean  @default(false)
   purchasePrice   Float?
   purchaseStoreId String?

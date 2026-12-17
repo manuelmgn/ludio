@@ -63,6 +63,37 @@ describe("filterAndSort", () => {
     expect(hasActiveFilters(DEFAULT_FILTERS)).toBe(false)
     expect(hasActiveFilters({ ...DEFAULT_FILTERS, groupBy: "year_played" })).toBe(true)
   })
+
+  it("filters by automatically derived ownership and legacy fallback", () => {
+    const ownershipEntries = [
+      entry("owned", "Owned", {
+        playthroughs: [{ status: "COMPLETED", isPhysical: true, purchasePrice: 60 }],
+      }),
+      entry("digital", "Digital", {
+        playthroughs: [{ status: "COMPLETED", isPhysical: false, purchasePrice: 30 }],
+      }),
+      entry("sold", "Sold", {
+        playthroughs: [{ status: "COMPLETED", isPhysical: true, purchasePrice: 60, salePrice: 25 }],
+      }),
+      entry("plan", "Plan", {
+        playthroughs: [{ status: "PLAYING", includedInPlan: true }],
+      }),
+      entry("legacy", "Legacy", {
+        ownership: "BORROWED",
+        playthroughs: [{ status: "COMPLETED" }],
+      }),
+      entry("none", "None", { playthroughs: [{ status: "NOT_STARTED" }] }),
+    ]
+
+    const idsFor = (ownership: "OWNED" | "DOWNLOADED" | "SOLD" | "SUBSCRIPTION" | "BORROWED") =>
+      filterAndSort(ownershipEntries, { ...DEFAULT_FILTERS, ownership }).map((e) => e.id)
+
+    expect(idsFor("OWNED")).toEqual(["owned"])
+    expect(idsFor("DOWNLOADED")).toEqual(["digital"])
+    expect(idsFor("SOLD")).toEqual(["sold"])
+    expect(idsFor("SUBSCRIPTION")).toEqual(["plan"])
+    expect(idsFor("BORROWED")).toEqual(["legacy"])
+  })
 })
 
 describe("groupEntries", () => {

@@ -1,7 +1,10 @@
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it, vi } from "vitest"
 import { LanguageProvider } from "@/contexts/LanguageContext"
-import { PlaythroughAcquisitionFields } from "./PlaythroughAcquisitionFields"
+import {
+  PlaythroughAcquisitionFields,
+  resolvePhysicalForPurchaseStore,
+} from "./PlaythroughAcquisitionFields"
 
 const baseProps = {
   mode: "price" as const,
@@ -109,6 +112,8 @@ describe("PlaythroughAcquisitionFields", () => {
     )
 
     expect(html).toContain("Agasallo")
+    expect(html).toContain("Físico")
+    expect(html).toContain('name="isPhysical" value="true"')
     expect(html).toContain('aria-pressed="true"')
     expect(html).toContain('name="purchaseDate"')
     expect(html).toContain('name="saleDate"')
@@ -116,5 +121,54 @@ describe("PlaythroughAcquisitionFields", () => {
     expect(html).not.toContain('name="purchaseStoreId"')
     expect(html).not.toContain('name="salePrice"')
     expect(html).not.toContain('name="saleStoreId"')
+  })
+
+  it("shows the Físico toggle checked by default in the purchase header", () => {
+    const html = renderToStaticMarkup(
+      <LanguageProvider initialLanguage="gl">
+        <PlaythroughAcquisitionFields
+          {...baseProps}
+          defaults={{ purchasePrice: 39.99 }}
+        />
+      </LanguageProvider>
+    )
+
+    expect(html).toContain("Físico")
+    expect(html).toContain('name="isPhysical" value="true"')
+    expect(html).toMatch(/aria-pressed="true"[^>]*>[\s\S]*?<span>Físico<\/span>/)
+  })
+
+  it("renders the Físico toggle unchecked when defaults.isPhysical is false", () => {
+    const html = renderToStaticMarkup(
+      <LanguageProvider initialLanguage="gl">
+        <PlaythroughAcquisitionFields
+          {...baseProps}
+          defaults={{ purchasePrice: 39.99, isPhysical: false }}
+        />
+      </LanguageProvider>
+    )
+
+    expect(html).toContain('name="isPhysical" value="false"')
+    expect(html).toMatch(/aria-pressed="false"[^>]*>[\s\S]*?<span>Físico<\/span>/)
+  })
+
+  it("auto-adjusts Físico based on the selected purchase store", () => {
+    const stores = [
+      { id: "amazon", name: "Amazon" },
+      { id: "fnac", name: "FNAC" },
+      { id: "steam", name: "Steam" },
+      { id: "app-store", name: "App Store" },
+      { id: "play-store", name: "Play Store" },
+      { id: "custom", name: "Mi tenda local" },
+    ]
+
+    expect(resolvePhysicalForPurchaseStore(stores, "amazon")).toBe(true)
+    expect(resolvePhysicalForPurchaseStore(stores, "fnac")).toBe(true)
+    expect(resolvePhysicalForPurchaseStore(stores, "custom")).toBe(true)
+    expect(resolvePhysicalForPurchaseStore(stores, "steam")).toBe(false)
+    expect(resolvePhysicalForPurchaseStore(stores, "app-store")).toBe(false)
+    expect(resolvePhysicalForPurchaseStore(stores, "play-store")).toBe(false)
+    expect(resolvePhysicalForPurchaseStore(stores, "")).toBeNull()
+    expect(resolvePhysicalForPurchaseStore(stores, "unknown")).toBeNull()
   })
 })

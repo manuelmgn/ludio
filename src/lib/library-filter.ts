@@ -1,8 +1,9 @@
-import type { OwnershipStatus, PlaythroughStatus } from "@generated/prisma/enums"
+import type { OtherAcquisitionType, OwnershipStatus, PlaythroughStatus } from "@generated/prisma/enums"
 import {
   OWNERSHIP_ORDER,
   STATUS_ORDER,
   computeAverageRating,
+  deriveEffectiveOwnership,
   getEffectiveStatus,
   getPlaythroughPlayedYears,
   normalizePlatformName,
@@ -31,12 +32,18 @@ export interface LibraryEntryWithDetails {
     createdAt?: Date | string | null
     updatedAt?: Date | string | null
     rating?: number | null
+    isPhysical?: boolean
+    purchaseGifted?: boolean
     purchasePrice?: number | null
+    purchaseDate?: string | null
+    saleGifted?: boolean
     salePrice?: number | null
+    saleDate?: string | null
     purchaseStore?: { name: string } | null
     saleStore?: { name: string } | null
     includedInPlan?: boolean
     plan?: { name: string } | null
+    otherAcquisition?: OtherAcquisitionType | null
   }[]
 }
 
@@ -241,7 +248,7 @@ export function matchesFilters(e: LibraryEntryWithDetails, f: LibraryFilters): b
   if (q && !e.game.title.toLowerCase().includes(q)) return false
   if (f.status !== ALL && getEffectiveStatus(e.playthroughs) !== f.status) return false
   if (f.favoritesOnly && !e.isFavorite) return false
-  if (f.ownership !== ALL && e.ownership !== f.ownership) return false
+  if (f.ownership !== ALL && deriveEffectiveOwnership(e.playthroughs, e.ownership) !== f.ownership) return false
   if (f.platform !== ALL && !e.playthroughs.some((p) => p.platform === f.platform)) return false
   if (
     f.store !== ALL &&

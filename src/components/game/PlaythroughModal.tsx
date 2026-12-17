@@ -67,6 +67,7 @@ export interface FullPlaythroughData {
   companions: string[]
   rating: number | null
   review: string | null
+  isPhysical: boolean
   purchaseGifted: boolean
   purchasePrice: number | null
   purchaseStoreId: string | null
@@ -120,6 +121,7 @@ function createInitialDraft(playthrough: FullPlaythroughData): DetailsDraft {
         : "price",
     planId: playthrough.planId ?? "",
     otherAcquisition: playthrough.otherAcquisition ?? "",
+    isPhysical: playthrough.isPhysical,
     purchaseGifted: playthrough.purchaseGifted,
     purchasePrice: playthrough.purchasePrice != null ? String(playthrough.purchasePrice) : "",
     purchaseStoreId: playthrough.purchaseStoreId ?? "",
@@ -229,6 +231,7 @@ export function PlaythroughModal({
           includedInPlan: isPlan,
           planId: isPlan ? target.planId || null : null,
           otherAcquisition: isOther ? (target.otherAcquisition || "DOWNLOADED") : null,
+          isPhysical: target.isPhysical,
           purchaseGifted: !isNonPurchase && target.purchaseGifted,
           purchasePrice: isNonPurchase || target.purchaseGifted ? null : parsedPurchase.value,
           purchaseStoreId: isNonPurchase || target.purchaseGifted ? null : target.purchaseStoreId || null,
@@ -321,6 +324,7 @@ export function PlaythroughModal({
       const immediate =
         field === "planId" ||
         field === "otherAcquisition" ||
+        field === "isPhysical" ||
         field === "purchaseGifted" ||
         field === "saleGifted" ||
         field === "purchaseStoreId" ||
@@ -690,6 +694,7 @@ export function PlaythroughModal({
           values={{
             planId: draft.planId,
             otherAcquisition: draft.otherAcquisition,
+            isPhysical: draft.isPhysical,
             purchaseGifted: draft.purchaseGifted,
             purchasePrice: draft.purchasePrice,
             purchaseStoreId: draft.purchaseStoreId,
@@ -700,6 +705,7 @@ export function PlaythroughModal({
             saleDate: draft.saleDate,
           }}
           onChange={handleAcquisitionFieldChange}
+          onChangePatch={(patch) => updateDraft(patch, { immediate: true })}
           onBlur={flushPendingSave}
         />
       </div>

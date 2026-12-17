@@ -212,6 +212,93 @@ export const OTHER_ACQUISITION_OPTIONS: { value: OtherAcquisitionType; i18nKey: 
     i18nKey: OTHER_ACQUISITION_I18N_KEY[value],
   }))
 
+export interface PlaythroughOwnershipInput {
+  isPhysical?: boolean
+  purchaseGifted?: boolean
+  purchasePrice?: number | null
+  purchaseStoreId?: string | null
+  purchaseStore?: { name: string } | null
+  purchaseDate?: string | null
+  saleGifted?: boolean
+  salePrice?: number | null
+  saleStoreId?: string | null
+  saleStore?: { name: string } | null
+  saleDate?: string | null
+  includedInPlan?: boolean
+  otherAcquisition?: OtherAcquisitionType | null
+}
+
+function hasPurchaseInfo(p: PlaythroughOwnershipInput): boolean {
+  return (
+    Boolean(p.purchaseGifted) ||
+    p.purchasePrice != null ||
+    Boolean(p.purchaseStoreId) ||
+    Boolean(p.purchaseStore) ||
+    Boolean(p.purchaseDate)
+  )
+}
+
+function hasSaleInfo(p: PlaythroughOwnershipInput): boolean {
+  return (
+    p.salePrice != null ||
+    Boolean(p.saleStoreId) ||
+    Boolean(p.saleStore) ||
+    Boolean(p.saleDate)
+  )
+}
+
+function hasAcquisitionData(p: PlaythroughOwnershipInput): boolean {
+  return (
+    hasPurchaseInfo(p) ||
+    hasSaleInfo(p) ||
+    Boolean(p.saleGifted) ||
+    Boolean(p.includedInPlan) ||
+    p.otherAcquisition != null
+  )
+}
+
+/**
+ * Returns true if the user currently holds a physical copy of the game
+ * (acquired via purchase, gift, or ALREADY_OWNED, marked physical, and not sold/gifted away).
+ */
+export function hasPhysicalCopy(playthroughs: PlaythroughOwnershipInput[]): boolean {
+  return playthroughs.some((p) => {
+    if (p.includedInPlan) return false
+    const acquired = hasPurchaseInfo(p) || p.otherAcquisition === "ALREADY_OWNED"
+    const disposed = hasSaleInfo(p) || Boolean(p.saleGifted)
+    return acquired && p.isPhysical !== false && !disposed
+  })
+}
+
+/**
+ * Automatically derives the effective ownership status from playthrough acquisition data,
+ * falling back to any legacy `LibraryEntry.ownership` value when no acquisition data exists.
+ */
+export function deriveEffectiveOwnership(
+  playthroughs: PlaythroughOwnershipInput[],
+  legacyOwnership?: OwnershipStatus | null
+): OwnershipStatus | null {
+  if (hasPhysicalCopy(playthroughs)) return "OWNED"
+
+  if (playthroughs.some(hasSaleInfo)) return "SOLD"
+  if (playthroughs.some((p) => Boolean(p.saleGifted))) return "GIFTED"
+  if (playthroughs.some((p) => Boolean(p.includedInPlan))) return "SUBSCRIPTION"
+  if (playthroughs.some((p) => p.otherAcquisition === "BORROWED")) return "BORROWED"
+  if (
+    playthroughs.some(
+      (p) =>
+        p.otherAcquisition === "DOWNLOADED" ||
+        p.otherAcquisition === "FREE" ||
+        ((hasPurchaseInfo(p) || p.otherAcquisition === "ALREADY_OWNED") && p.isPhysical === false)
+    )
+  ) {
+    return "DOWNLOADED"
+  }
+
+  if (playthroughs.some(hasAcquisitionData)) return null
+  return legacyOwnership ?? null
+}
+
 export function extractYear(dateStr?: string | null): number | null {
   if (!dateStr) return null
   const match = dateStr.match(/\b(19|20)\d{2}\b/)

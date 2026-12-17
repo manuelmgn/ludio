@@ -17,6 +17,7 @@ import { useLanguage } from "@/contexts/LanguageContext"
 import type { OwnershipStatus } from "@generated/prisma/enums"
 import {
   OWNERSHIP_ORDER,
+  deriveEffectiveOwnership,
   getEffectiveStatus,
   getPrimaryPlaythrough,
   sortAlphabetically,
@@ -100,7 +101,8 @@ export function LibraryFilter({
     let hasAnyPlan = false
 
     for (const e of entries) {
-      if (e.ownership) ownerships.add(e.ownership)
+      const effectiveOwnership = deriveEffectiveOwnership(e.playthroughs, e.ownership)
+      if (effectiveOwnership) ownerships.add(effectiveOwnership)
       for (const p of e.playthroughs) {
         if (p.platform) platforms.add(p.platform)
         if (p.purchaseStore?.name) stores.add(p.purchaseStore.name)

@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest"
 import {
+  deriveEffectiveOwnership,
   formatPlaythroughDateLabel,
   formatPlaythroughYearRange,
   getShortPlatformName,
+  hasPhysicalCopy,
   igdbImageSize,
   STANDARD_PLATFORMS,
   sortAlphabetically,
@@ -250,5 +252,66 @@ describe("status taxonomy & derived values", () => {
     expect(normalizePlatformName(" android ")).toBe("iOS / Android")
     expect(normalizePlatformName("ios/android")).toBe("iOS / Android")
     expect(normalizePlatformName("Nintendo Switch")).toBe("Nintendo Switch")
+  })
+})
+
+describe("physical copy detection and derived ownership", () => {
+  it("detects a currently held physical copy from purchase, received gift or ALREADY_OWNED", () => {
+    expect(hasPhysicalCopy([])).toBe(false)
+    expect(hasPhysicalCopy([{ isPhysical: true, purchasePrice: 59.99 }])).toBe(true)
+    expect(hasPhysicalCopy([{ purchaseStoreId: "store-1" }])).toBe(true)
+    expect(hasPhysicalCopy([{ purchaseStore: { name: "Amazon" } }])).toBe(true)
+    expect(hasPhysicalCopy([{ purchaseGifted: true, purchaseDate: "2026-01-01" }])).toBe(true)
+    expect(hasPhysicalCopy([{ otherAcquisition: "ALREADY_OWNED" }])).toBe(true)
+    expect(hasPhysicalCopy([{ otherAcquisition: "ALREADY_OWNED", isPhysical: false }])).toBe(false)
+  })
+
+  it("does not count digital, sold, gifted-away or plan copies as physical", () => {
+    expect(hasPhysicalCopy([{ purchasePrice: 20, isPhysical: false }])).toBe(false)
+    expect(hasPhysicalCopy([{ purchasePrice: 20, salePrice: 10 }])).toBe(false)
+    expect(hasPhysicalCopy([{ purchasePrice: 20, saleStoreId: "store-1" }])).toBe(false)
+    expect(hasPhysicalCopy([{ purchasePrice: 20, saleStore: { name: "CeX" } }])).toBe(false)
+    expect(hasPhysicalCopy([{ purchasePrice: 20, saleDate: "2026-02-01" }])).toBe(false)
+    expect(hasPhysicalCopy([{ purchasePrice: 20, saleGifted: true }])).toBe(false)
+    expect(hasPhysicalCopy([{ purchasePrice: 20, includedInPlan: true }])).toBe(false)
+    expect(
+      hasPhysicalCopy([{ otherAcquisition: "BORROWED" }, { otherAcquisition: "DOWNLOADED" }])
+    ).toBe(false)
+  })
+
+  it("derives ownership in priority order: physical, sold, gifted, plan, borrowed, digital", () => {
+    // Physical copy wins over any other playthrough state
+    expect(
+      deriveEffectiveOwnership([
+        { purchasePrice: 30, salePrice: 15 },
+        { purchasePrice: 60 },
+      ])
+    ).toBe("OWNED")
+    expect(deriveEffectiveOwnership([{ purchasePrice: 30, salePrice: 15 }])).toBe("SOLD")
+    expect(deriveEffectiveOwnership([{ purchasePrice: 30, saleDate: "2026-03-01" }])).toBe("SOLD")
+    expect(deriveEffectiveOwnership([{ purchasePrice: 30, saleGifted: true }])).toBe("GIFTED")
+    expect(
+      deriveEffectiveOwnership([{ purchasePrice: 30, saleGifted: true }, { includedInPlan: true }])
+    ).toBe("GIFTED")
+    expect(deriveEffectiveOwnership([{ includedInPlan: true, isPhysical: true }])).toBe("SUBSCRIPTION")
+    expect(deriveEffectiveOwnership([{ otherAcquisition: "BORROWED" }])).toBe("BORROWED")
+    expect(deriveEffectiveOwnership([{ otherAcquisition: "DOWNLOADED" }])).toBe("DOWNLOADED")
+    expect(deriveEffectiveOwnership([{ otherAcquisition: "FREE" }])).toBe("DOWNLOADED")
+    expect(deriveEffectiveOwnership([{ purchasePrice: 20, isPhysical: false }])).toBe("DOWNLOADED")
+    expect(deriveEffectiveOwnership([{ purchaseGifted: true, isPhysical: false }])).toBe("DOWNLOADED")
+    expect(deriveEffectiveOwnership([{ otherAcquisition: "ALREADY_OWNED", isPhysical: false }])).toBe(
+      "DOWNLOADED"
+    )
+    expect(deriveEffectiveOwnership([{ otherAcquisition: "ALREADY_OWNED", isPhysical: true }])).toBe(
+      "OWNED"
+    )
+  })
+
+  it("falls back to legacy ownership only when playthroughs have no acquisition data", () => {
+    expect(deriveEffectiveOwnership([], "OWNED")).toBe("OWNED")
+    expect(deriveEffectiveOwnership([], null)).toBeNull()
+    expect(deriveEffectiveOwnership([{}], "BORROWED")).toBe("BORROWED")
+    expect(deriveEffectiveOwnership([{ includedInPlan: true }], "OWNED")).toBe("SUBSCRIPTION")
+    expect(deriveEffectiveOwnership([{ isPhysical: true, purchasePrice: 10 }], "SOLD")).toBe("OWNED")
   })
 })

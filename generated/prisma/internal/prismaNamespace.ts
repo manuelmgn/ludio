@@ -1960,6 +1960,7 @@ export const PlaythroughScalarFieldEnum = {
   endDate: 'endDate',
   rating: 'rating',
   review: 'review',
+  isPhysical: 'isPhysical',
   purchaseGifted: 'purchaseGifted',
   purchasePrice: 'purchasePrice',
   purchaseStoreId: 'purchaseStoreId',

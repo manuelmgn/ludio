@@ -4,6 +4,7 @@ import { useId, useState } from "react"
 import { Euro, Gift, Layers, Package, Plus } from "lucide-react"
 import type { OtherAcquisitionType } from "@generated/prisma/enums"
 import { useLanguage } from "@/contexts/LanguageContext"
+import { isDefaultDigitalStore } from "@/lib/default-data"
 import { OTHER_ACQUISITION_OPTIONS, sortByNameAlphabetically } from "@/lib/game-utils"
 import { SegmentedControl } from "@/components/ui/SegmentedControl"
 import { FieldLabel } from "@/components/ui/FieldLabel"
@@ -19,6 +20,7 @@ export interface NamedOption {
 export interface PlaythroughAcquisitionDefaults {
   planId?: string | null
   otherAcquisition?: OtherAcquisitionType | null
+  isPhysical?: boolean
   purchaseGifted?: boolean
   purchasePrice?: number | null
   purchaseStoreId?: string | null
@@ -32,6 +34,7 @@ export interface PlaythroughAcquisitionDefaults {
 export interface PlaythroughAcquisitionValues {
   planId: string
   otherAcquisition: OtherAcquisitionType | ""
+  isPhysical: boolean
   purchaseGifted: boolean
   purchasePrice: string
   purchaseStoreId: string
@@ -40,6 +43,16 @@ export interface PlaythroughAcquisitionValues {
   salePrice: string
   saleStoreId: string
   saleDate: string
+}
+
+export function resolvePhysicalForPurchaseStore(
+  stores: NamedOption[],
+  storeId: string
+): boolean | null {
+  if (!storeId) return null
+  const store = stores.find((s) => s.id === storeId)
+  if (!store) return null
+  return !isDefaultDigitalStore(store.name)
 }
 
 interface PlaythroughAcquisitionFieldsProps {
@@ -56,6 +69,8 @@ interface PlaythroughAcquisitionFieldsProps {
     field: K,
     value: PlaythroughAcquisitionValues[K]
   ) => void
+  /** Fired with multiple related field changes at once when controlled (e.g. store auto-adjusts isPhysical). */
+  onChangePatch?: (patch: Partial<PlaythroughAcquisitionValues>) => void
   /** Fired when text/number/date inputs blur (e.g. to flush debounced autosave). */
   onBlur?: () => void
   disabled?: boolean
@@ -79,6 +94,7 @@ export function PlaythroughAcquisitionFields({
   defaults,
   values,
   onChange,
+  onChangePatch,
   onBlur,
   disabled = false,
   layout = "inline",
@@ -91,6 +107,9 @@ export function PlaythroughAcquisitionFields({
   const isStacked = layout === "stacked"
   const isControlled = values !== undefined
 
+  const [uncontrolledIsPhysical, setUncontrolledIsPhysical] = useState(
+    defaults?.isPhysical !== false
+  )
   const [uncontrolledPurchaseGifted, setUncontrolledPurchaseGifted] = useState(
     Boolean(defaults?.purchaseGifted)
   )
@@ -98,8 +117,35 @@ export function PlaythroughAcquisitionFields({
     Boolean(defaults?.saleGifted)
   )
 
+  const isPhysical = isControlled ? values.isPhysical : uncontrolledIsPhysical
   const purchaseGifted = isControlled ? values.purchaseGifted : uncontrolledPurchaseGifted
   const saleGifted = isControlled ? values.saleGifted : uncontrolledSaleGifted
+
+  const toggleIsPhysical = () => {
+    const next = !isPhysical
+    if (isControlled) {
+      onChange?.("isPhysical", next)
+    } else {
+      setUncontrolledIsPhysical(next)
+    }
+  }
+
+  const handlePurchaseStoreChange = (storeId: string) => {
+    const nextPhysical = resolvePhysicalForPurchaseStore(stores, storeId)
+    if (isControlled) {
+      if (onChangePatch) {
+        onChangePatch({
+          purchaseStoreId: storeId,
+          ...(nextPhysical !== null ? { isPhysical: nextPhysical } : {}),
+        })
+      } else {
+        onChange?.("purchaseStoreId", storeId)
+        if (nextPhysical !== null) onChange?.("isPhysical", nextPhysical)
+      }
+    } else if (nextPhysical !== null) {
+      setUncontrolledIsPhysical(nextPhysical)
+    }
+  }
 
   const togglePurchaseGifted = () => {
     const next = !purchaseGifted
@@ -258,26 +304,45 @@ export function PlaythroughAcquisitionFields({
           {isPurchaseVisible ? (
             <div className="space-y-1.5">
               {!isControlled && (
-                <input type="hidden" name="purchaseGifted" value={purchaseGifted ? "true" : "false"} />
+                <>
+                  <input type="hidden" name="purchaseGifted" value={purchaseGifted ? "true" : "false"} />
+                  <input type="hidden" name="isPhysical" value={isPhysical ? "true" : "false"} />
+                </>
               )}
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] font-mono uppercase tracking-wider text-amber-300">
                   {t("purchase_label")}
                 </span>
-                <button
-                  type="button"
-                  disabled={disabled}
-                  aria-pressed={purchaseGifted}
-                  onClick={togglePurchaseGifted}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11px] font-medium transition-colors cursor-pointer disabled:opacity-50 ${
-                    purchaseGifted
-                      ? "bg-amber-300/15 border-amber-300/60 text-amber-300"
-                      : "border-separator text-muted hover:text-foreground hover:border-separator-strong"
-                  }`}
-                >
-                  <Gift className="w-3 h-3 shrink-0" aria-hidden="true" />
-                  <span>{t("gift_label")}</span>
-                </button>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    aria-pressed={isPhysical}
+                    onClick={toggleIsPhysical}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11px] font-medium transition-colors cursor-pointer disabled:opacity-50 ${
+                      isPhysical
+                        ? "bg-primary-tint border-primary-border text-primary-text"
+                        : "border-separator text-muted hover:text-foreground hover:border-separator-strong"
+                    }`}
+                  >
+                    <Package className="w-3 h-3 shrink-0" aria-hidden="true" />
+                    <span>{t("physical_label")}</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={disabled}
+                    aria-pressed={purchaseGifted}
+                    onClick={togglePurchaseGifted}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11px] font-medium transition-colors cursor-pointer disabled:opacity-50 ${
+                      purchaseGifted
+                        ? "bg-amber-300/15 border-amber-300/60 text-amber-300"
+                        : "border-separator text-muted hover:text-foreground hover:border-separator-strong"
+                    }`}
+                  >
+                    <Gift className="w-3 h-3 shrink-0" aria-hidden="true" />
+                    <span>{t("gift_label")}</span>
+                  </button>
+                </div>
               </div>
               {purchaseGifted ? (
                 <DateInput
@@ -320,9 +385,12 @@ export function PlaythroughAcquisitionFields({
                       {...(isControlled
                         ? {
                             value: values.purchaseStoreId,
-                            onChange: (e) => onChange?.("purchaseStoreId", e.target.value),
+                            onChange: (e) => handlePurchaseStoreChange(e.target.value),
                           }
-                        : { defaultValue: defaults?.purchaseStoreId || "" })}
+                        : {
+                            defaultValue: defaults?.purchaseStoreId || "",
+                            onChange: (e) => handlePurchaseStoreChange(e.target.value),
+                          })}
                       disabled={disabled}
                       className={inputClassName}
                     >
