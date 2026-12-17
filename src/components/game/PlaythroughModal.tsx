@@ -42,6 +42,7 @@ import { MarkdownEditor } from "@/components/markdown/MarkdownEditor"
 import { MarkdownRenderer } from "@/components/markdown/MarkdownRenderer"
 import {
   PlaythroughAcquisitionFields,
+  resolvePhysicalForPurchaseStore,
   type AcquisitionMode,
   type PlaythroughAcquisitionValues,
 } from "@/components/game/PlaythroughAcquisitionFields"
@@ -681,6 +682,12 @@ export function PlaythroughModal({
                 acquisitionMode: nextMode,
                 ...(nextMode === "other" && !draft.otherAcquisition
                   ? { otherAcquisition: "DOWNLOADED" as OtherAcquisitionType }
+                  : {}),
+                ...(nextMode === "price" && draft.acquisitionMode !== "price"
+                  ? {
+                      isPhysical:
+                        resolvePhysicalForPurchaseStore(stores, draft.purchaseStoreId) ?? true,
+                    }
                   : {}),
               },
               { immediate: true }

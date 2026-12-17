@@ -10,6 +10,7 @@ import {
   isOwnershipStatus,
   isPlaythroughStatus,
   MAX_ENTITY_NAME_LENGTH,
+  normalizeOtherAcquisition,
   normalizePartialDateString,
   normalizePrice,
   normalizeRating,
@@ -23,7 +24,7 @@ import {
   parseDefaultLibraryView,
   type DefaultLibraryView,
 } from "@/lib/library-filter"
-import { normalizePlatformName } from "@/lib/game-utils"
+import { deriveEffectiveOwnership, normalizePlatformName } from "@/lib/game-utils"
 
 // Default stores/plans are provisioned exclusively by `prisma/seed.ts`
 // (run via `npm run db:seed` locally or the dex-init container in Docker).
@@ -314,14 +315,18 @@ export async function exportUserData() {
                 },
                 rating: true,
                 review: true,
+                isPhysical: true,
+                purchaseGifted: true,
                 purchasePrice: true,
                 purchaseDate: true,
                 purchaseStore: { select: { name: true } },
+                saleGifted: true,
                 salePrice: true,
                 saleDate: true,
                 saleStore: { select: { name: true } },
                 includedInPlan: true,
                 plan: { select: { name: true } },
+                otherAcquisition: true,
                 journalEntries: {
                   select: {
                     title: true,
@@ -383,11 +388,18 @@ export async function exportUserCsv() {
             rating: true,
             startDate: true,
             endDate: true,
+            isPhysical: true,
+            purchaseGifted: true,
             purchasePrice: true,
+            purchaseDate: true,
             purchaseStore: { select: { name: true } },
+            saleGifted: true,
             salePrice: true,
+            saleDate: true,
+            saleStore: { select: { name: true } },
             includedInPlan: true,
             plan: { select: { name: true } },
+            otherAcquisition: true,
           },
         },
       },
@@ -412,6 +424,7 @@ export async function exportUserCsv() {
 
     const lines: string[] = [header]
     for (const entry of entries) {
+      const effectiveOwnership = deriveEffectiveOwnership(entry.playthroughs, entry.ownership)
       if (entry.playthroughs.length === 0) {
         lines.push(
           [
@@ -420,7 +433,7 @@ export async function exportUserCsv() {
             csvCell(""),
             csvCell(""),
             csvCell(entry.isFavorite ? "Si" : "Non"),
-            csvCell(entry.ownership ?? ""),
+            csvCell(effectiveOwnership ?? ""),
             csvCell(entry.rating ?? ""),
             csvCell(""),
             csvCell(""),
@@ -440,7 +453,7 @@ export async function exportUserCsv() {
             csvCell(p.platform),
             csvCell(p.companions.map(({ companion }) => companion.name).join(", ")),
             csvCell(entry.isFavorite ? "Si" : "Non"),
-            csvCell(entry.ownership ?? ""),
+            csvCell(effectiveOwnership ?? ""),
             csvCell(p.rating ?? entry.rating ?? ""),
             csvCell(p.startDate ?? ""),
             csvCell(p.endDate ?? ""),
@@ -468,14 +481,18 @@ interface BackupPlaythrough {
   endDate?: string | null
   rating?: number | null
   review?: string | null
+  isPhysical?: boolean
+  purchaseGifted?: boolean
   purchasePrice?: number | null
   purchaseDate?: string | null
   purchaseStore?: { name?: string } | null
+  saleGifted?: boolean
   salePrice?: number | null
   saleDate?: string | null
   saleStore?: { name?: string } | null
   includedInPlan?: boolean
   plan?: { name?: string } | null
+  otherAcquisition?: string | null
   journalEntries?: {
     title?: string | null
     content?: string
@@ -646,8 +663,17 @@ export async function importUserBackup(jsonString: string) {
         for (const pt of item.playthroughs ?? []) {
           const status: PlaythroughStatus = isPlaythroughStatus(pt.status) ? pt.status : "NOT_STARTED"
           const includedInPlan = Boolean(pt.includedInPlan)
-          const purchaseStoreId = includedInPlan ? null : await resolveStoreId(pt.purchaseStore?.name)
-          const saleStoreId = includedInPlan ? null : await resolveStoreId(pt.saleStore?.name)
+          const otherAcquisition = includedInPlan ? null : normalizeOtherAcquisition(pt.otherAcquisition)
+          const isNonPurchase = includedInPlan || otherAcquisition !== null
+          const isPhysical = isNonPurchase
+            ? otherAcquisition === "ALREADY_OWNED"
+            : pt.isPhysical !== false
+          const purchaseGifted = !isNonPurchase && Boolean(pt.purchaseGifted)
+          const saleGifted = !isNonPurchase && Boolean(pt.saleGifted)
+          const purchaseStoreId =
+            isNonPurchase || purchaseGifted ? null : await resolveStoreId(pt.purchaseStore?.name)
+          const saleStoreId =
+            isNonPurchase || saleGifted ? null : await resolveStoreId(pt.saleStore?.name)
           const planId = includedInPlan ? await resolvePlanId(pt.plan?.name) : null
           const companionNames = Array.isArray(pt.companions)
             ? pt.companions.map((item) => item?.companion?.name ?? "")
@@ -665,14 +691,18 @@ export async function importUserBackup(jsonString: string) {
               endDate: normalizePartialDateString(pt.endDate),
               rating: normalizeRating(pt.rating),
               review: normalizeTextInput(pt.review),
-              purchasePrice: includedInPlan ? null : normalizePrice(pt.purchasePrice),
+              isPhysical,
+              purchaseGifted,
+              purchasePrice: isNonPurchase || purchaseGifted ? null : normalizePrice(pt.purchasePrice),
               purchaseStoreId,
-              purchaseDate: includedInPlan ? null : normalizePartialDateString(pt.purchaseDate),
-              salePrice: includedInPlan ? null : normalizePrice(pt.salePrice),
+              purchaseDate: isNonPurchase ? null : normalizePartialDateString(pt.purchaseDate),
+              saleGifted,
+              salePrice: isNonPurchase || saleGifted ? null : normalizePrice(pt.salePrice),
               saleStoreId,
-              saleDate: includedInPlan ? null : normalizePartialDateString(pt.saleDate),
+              saleDate: isNonPurchase ? null : normalizePartialDateString(pt.saleDate),
               includedInPlan,
               planId,
+              otherAcquisition,
               ...(companionIds.length > 0
                 ? { companions: { create: companionConnections(companionIds) } }
                 : {}),

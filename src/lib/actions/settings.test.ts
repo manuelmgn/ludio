@@ -126,6 +126,59 @@ describe("playthrough companion backups", () => {
       ],
     })
   })
+
+  it("exports and restores isPhysical, gifted flags, and otherAcquisition in JSON backups", async () => {
+    prismaMock.user.findUnique.mockResolvedValue({ libraryEntries: [] })
+    const exportRes = await exportUserData()
+    expect(exportRes.success).toBe(true)
+    const ptSelect =
+      prismaMock.user.findUnique.mock.calls[0][0].select.libraryEntries.select.playthroughs.select
+    expect(ptSelect.isPhysical).toBe(true)
+    expect(ptSelect.purchaseGifted).toBe(true)
+    expect(ptSelect.saleGifted).toBe(true)
+    expect(ptSelect.otherAcquisition).toBe(true)
+
+    const importRes = await importUserBackup(
+      JSON.stringify({
+        libraryEntries: [
+          {
+            game: { id: "game-1", title: "Game" },
+            playthroughs: [
+              {
+                status: "COMPLETED",
+                platform: "PS5",
+                isPhysical: false,
+                purchaseGifted: true,
+                purchaseDate: "2026-02-01",
+                saleGifted: true,
+                saleDate: "2026-06-01",
+              },
+              {
+                status: "PLAYING",
+                platform: "Switch",
+                otherAcquisition: "BORROWED",
+              },
+            ],
+          },
+        ],
+      })
+    )
+
+    expect(importRes.success).toBe(true)
+    const firstPt = prismaMock.playthrough.create.mock.calls[0][0].data
+    expect(firstPt.isPhysical).toBe(false)
+    expect(firstPt.purchaseGifted).toBe(true)
+    expect(firstPt.purchasePrice).toBeNull()
+    expect(firstPt.purchaseDate).toBe("2026-02-01")
+    expect(firstPt.saleGifted).toBe(true)
+    expect(firstPt.salePrice).toBeNull()
+    expect(firstPt.saleDate).toBe("2026-06-01")
+    expect(firstPt.otherAcquisition).toBeNull()
+
+    const secondPt = prismaMock.playthrough.create.mock.calls[1][0].data
+    expect(secondPt.otherAcquisition).toBe("BORROWED")
+    expect(secondPt.isPhysical).toBe(false)
+  })
 })
 
 describe("saveDefaultLibraryView", () => {
