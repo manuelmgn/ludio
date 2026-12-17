@@ -47,6 +47,8 @@ function mockOwnedPlaythrough(
     isPhysical: boolean
     purchaseGifted: boolean
     saleGifted: boolean
+    startDate: string | null
+    endDate: string | null
   }> = {}
 ) {
   prismaMock.playthrough.findUnique.mockResolvedValue({
@@ -121,6 +123,28 @@ describe("addGameToLibrary", () => {
     })
     expect(res.success).toBe(false)
     expect(prismaMock.libraryEntry.upsert).not.toHaveBeenCalled()
+  })
+
+  it("rejects impossible dates without creating or clearing data", async () => {
+    const res = await addGameToLibrary("game-1", {
+      ...baseData,
+      startDate: "2026-02-31",
+      endDate: "2026-03-01",
+    })
+    expect(res.success).toBe(false)
+    expect(res.error).toContain("datas")
+    expect(prismaMock.libraryEntry.upsert).not.toHaveBeenCalled()
+    expect(prismaMock.playthrough.create).not.toHaveBeenCalled()
+  })
+
+  it("rejects an inverted playthrough date range", async () => {
+    const res = await addGameToLibrary("game-1", {
+      ...baseData,
+      startDate: "2026",
+      endDate: "2025-12",
+    })
+    expect(res.success).toBe(false)
+    expect(prismaMock.playthrough.create).not.toHaveBeenCalled()
   })
 
   it("creates a playthrough for non-wish statuses", async () => {
@@ -250,6 +274,27 @@ describe("updatePlaythrough", () => {
     expect(prismaMock.playthrough.update).toHaveBeenCalledOnce()
     expect(prismaMock.playthrough.update.mock.calls[0][0].data.companions).toBeUndefined()
     expect(prismaMock.companion.upsert).not.toHaveBeenCalled()
+  })
+
+  it("rejects invalid dates without overwriting the stored values", async () => {
+    mockOwnedPlaythrough({ startDate: "2025-01-01", endDate: "2025-02-01" })
+    const res = await updatePlaythrough("pt-1", "game-1", {
+      status: "COMPLETED",
+      platform: "PC",
+      startDate: "2026-02-31",
+    })
+    expect(res.success).toBe(false)
+    expect(prismaMock.playthrough.update).not.toHaveBeenCalled()
+  })
+
+  it("rejects an update whose effective start/end range is inverted", async () => {
+    mockOwnedPlaythrough({ startDate: "2025", endDate: "2024-12" })
+    const res = await updatePlaythrough("pt-1", "game-1", {
+      status: "COMPLETED",
+      platform: "PC",
+    })
+    expect(res.success).toBe(false)
+    expect(prismaMock.playthrough.update).not.toHaveBeenCalled()
   })
 
   it("replaces the companions when a list is supplied", async () => {

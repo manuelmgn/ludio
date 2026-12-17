@@ -74,6 +74,7 @@ import { DateInput } from "@/components/ui/DateInput"
 import { Modal } from "@/components/ui/Modal"
 import { CompanionInput } from "@/components/game/CompanionInput"
 import { cn } from "@/components/ui/GlassPanel"
+import { isValidDateInput, isValidDateRange } from "@/lib/validation"
 
 interface ImportLimboClientProps {
   customPlatforms: string[]
@@ -316,6 +317,7 @@ export function ImportLimboClient({
   const [importingProgress, setImportingProgress] = useState<{ done: number; total: number } | null>(null)
   const [isRollingBack, setIsRollingBack] = useState(false)
   const [feedback, setFeedback] = useState<{ tone: "success" | "error" | "info"; text: string } | null>(null)
+  const [invalidDateFields, setInvalidDateFields] = useState<ReadonlySet<string>>(() => new Set())
 
   const cancelMatchRef = useRef(false)
   const cancelImportRef = useRef(false)
@@ -563,6 +565,22 @@ export function ImportLimboClient({
     updateRow(rowId, (row) => ({ ...row, excludedImagePaths: [] }))
   }
 
+  const handleDateValidityChange = (
+    rowId: string,
+    ptIndex: number,
+    field: "startDate" | "endDate" | "purchaseDate" | "saleDate",
+    valid: boolean
+  ) => {
+    const key = `${rowId}:${ptIndex}:${field}`
+    setInvalidDateFields((prev) => {
+      if (valid === prev.has(key)) return prev
+      const next = new Set(prev)
+      if (valid) next.delete(key)
+      else next.add(key)
+      return next
+    })
+  }
+
   const updatePlaythrough = (
     rowId: string,
     ptIndex: number,
@@ -614,6 +632,25 @@ export function ImportLimboClient({
   const handleImportSelected = async () => {
     const selectedRows = rows.filter((r) => r.selected)
     if (selectedRows.length === 0) return
+
+    const invalidDateRow = selectedRows.find((row) =>
+      row.playthroughs.some(
+        (pt, ptIndex) =>
+          invalidDateFields.has(`${row.id}:${ptIndex}:startDate`) ||
+          invalidDateFields.has(`${row.id}:${ptIndex}:endDate`) ||
+          invalidDateFields.has(`${row.id}:${ptIndex}:purchaseDate`) ||
+          invalidDateFields.has(`${row.id}:${ptIndex}:saleDate`) ||
+          !isValidDateInput(pt.startDate, true) ||
+          !isValidDateInput(pt.endDate, true) ||
+          !isValidDateInput(pt.purchaseDate) ||
+          !isValidDateInput(pt.saleDate) ||
+          !isValidDateRange(pt.startDate, pt.endDate)
+      )
+    )
+    if (invalidDateRow) {
+      setFeedback({ tone: "error", text: "Hai datas inválidas ou fóra de orde. Corríxeas antes de importar." })
+      return
+    }
 
     cancelImportRef.current = false
     setFeedback(null)
@@ -1815,6 +1852,7 @@ export function ImportLimboClient({
                                 label={t("start_date_label")}
                                 allowPartial
                                 value={pt.startDate ?? ""}
+                                onValidityChange={(valid) => handleDateValidityChange(row.id, ptIdx, "startDate", valid)}
                                 onChange={(val) =>
                                   updatePlaythrough(row.id, ptIdx, {
                                     startDate: val || null,
@@ -1825,6 +1863,7 @@ export function ImportLimboClient({
                                 label={t("end_date_label")}
                                 allowPartial
                                 value={pt.endDate ?? ""}
+                                onValidityChange={(valid) => handleDateValidityChange(row.id, ptIdx, "endDate", valid)}
                                 onChange={(val) =>
                                   updatePlaythrough(row.id, ptIdx, {
                                     endDate: val || null,
@@ -1872,6 +1911,7 @@ export function ImportLimboClient({
                                 label="Data compra"
                                 disabled={pt.includedInPlan}
                                 value={pt.purchaseDate ?? ""}
+                                onValidityChange={(valid) => handleDateValidityChange(row.id, ptIdx, "purchaseDate", valid)}
                                 onChange={(val) =>
                                   updatePlaythrough(row.id, ptIdx, {
                                     purchaseDate: val || null,
@@ -1909,6 +1949,7 @@ export function ImportLimboClient({
                                 label="Data venda"
                                 disabled={pt.includedInPlan}
                                 value={pt.saleDate ?? ""}
+                                onValidityChange={(valid) => handleDateValidityChange(row.id, ptIdx, "saleDate", valid)}
                                 onChange={(val) =>
                                   updatePlaythrough(row.id, ptIdx, {
                                     saleDate: val || null,
