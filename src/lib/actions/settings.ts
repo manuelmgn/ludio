@@ -726,7 +726,7 @@ export async function importUserBackup(jsonString: string) {
                 isNonPurchase || saleGifted ? null : normalizeSharePercent(pt.saleSharePercent),
               saleStoreId,
               saleDate: isNonPurchase ? null : normalizePartialDateString(pt.saleDate),
-              extraExpenses: isNonPurchase ? [] : normalizeExtraExpenses(pt.extraExpenses),
+              extraExpenses: normalizeExtraExpenses(pt.extraExpenses),
               includedInPlan,
               planId,
               otherAcquisition,

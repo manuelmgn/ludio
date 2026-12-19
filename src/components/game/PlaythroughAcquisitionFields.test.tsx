@@ -142,7 +142,36 @@ describe("PlaythroughAcquisitionFields", () => {
     expect(html).toContain("Xogo gratuíto")
     expect(html).toContain('value="ALREADY_OWNED"')
     expect(html).toContain("Xa en propiedade")
+    expect(html).toContain("Gastos")
     expect(html).not.toContain('name="purchasePrice"')
+  })
+
+  it("shows Gastos inputs in plan and other acquisition modes when expenses exist", () => {
+    const planHtml = renderToStaticMarkup(
+      <LanguageProvider initialLanguage="gl">
+        <PlaythroughAcquisitionFields
+          {...baseProps}
+          mode="plan"
+          defaults={{ planId: "p1", extraExpenses: [9.99] }}
+        />
+      </LanguageProvider>
+    )
+    expect(planHtml).toContain('name="planId"')
+    expect(planHtml).toContain('name="extraExpenses"')
+    expect(planHtml).toContain('value="9.99"')
+
+    const otherHtml = renderToStaticMarkup(
+      <LanguageProvider initialLanguage="gl">
+        <PlaythroughAcquisitionFields
+          {...baseProps}
+          mode="other"
+          defaults={{ otherAcquisition: "FREE", extraExpenses: [4.99] }}
+        />
+      </LanguageProvider>
+    )
+    expect(otherHtml).toContain('name="otherAcquisition"')
+    expect(otherHtml).toContain('name="extraExpenses"')
+    expect(otherHtml).toContain('value="4.99"')
   })
 
   it("hides price and store inputs when purchaseGifted or saleGifted is active", () => {

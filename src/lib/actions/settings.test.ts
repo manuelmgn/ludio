@@ -161,6 +161,7 @@ describe("playthrough companion backups", () => {
                 status: "PLAYING",
                 platform: "Switch",
                 otherAcquisition: "BORROWED",
+                extraExpenses: [7.5],
               },
             ],
           },
@@ -183,6 +184,7 @@ describe("playthrough companion backups", () => {
     const secondPt = prismaMock.playthrough.create.mock.calls[1][0].data
     expect(secondPt.otherAcquisition).toBe("BORROWED")
     expect(secondPt.isPhysical).toBe(false)
+    expect(secondPt.extraExpenses).toEqual([7.5])
   })
 })
 

@@ -234,9 +234,7 @@ export function PlaythroughModal({
         isNonPurchase || target.saleGifted
           ? { valid: true as const, value: null }
           : parseOptionalSharePercent(target.saleSharePercent)
-      const parsedExpenses = isNonPurchase
-        ? { valid: true as const, values: [] as number[] }
-        : parseExtraExpenseInputs(target.extraExpenses)
+      const parsedExpenses = parseExtraExpenseInputs(target.extraExpenses)
 
       if (!parsedPurchase.valid || !parsedSale.valid || !parsedExpenses.valid) {
         showToast({
@@ -285,7 +283,7 @@ export function PlaythroughModal({
           saleSharePercent: isNonPurchase || target.saleGifted ? null : parsedSaleShare.value,
           saleStoreId: isNonPurchase || target.saleGifted ? null : target.saleStoreId || null,
           saleDate: isNonPurchase ? null : target.saleDate || null,
-          extraExpenses: isNonPurchase ? [] : parsedExpenses.values,
+          extraExpenses: parsedExpenses.values,
         })
 
         if (seq !== saveSeqRef.current) return

@@ -148,14 +148,15 @@ export function StatsClient({ entries }: { entries: StatsEntry[] }) {
 
         if (p.includedInPlan) {
           inPlanCount++
-        } else {
-          const cost = playthroughCost(p)
-          if (cost != null) {
-            invested += cost
-            paidCount++
-            const store = p.purchaseStoreName || t("stats_store_other")
-            storeTotals.set(store, (storeTotals.get(store) ?? 0) + cost)
-          }
+        }
+        const cost = playthroughCost(p)
+        if (cost != null) {
+          invested += cost
+          paidCount++
+          const store = p.purchaseStoreName || t("stats_store_other")
+          storeTotals.set(store, (storeTotals.get(store) ?? 0) + cost)
+        }
+        if (!p.includedInPlan) {
           const sale = playthroughSaleAmount(p)
           if (sale != null) {
             recovered += sale

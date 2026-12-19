@@ -369,6 +369,73 @@ export function PlaythroughAcquisitionFields({
     </button>
   )
 
+  const expensesSection = isExpensesVisible ? (
+    <div className="space-y-2 pt-2.5 border-t border-white/[0.06]">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11px] font-mono uppercase tracking-wider text-sky-300">
+          {t("expenses_label")}
+        </span>
+        <div className="flex items-center gap-2 text-[11px] font-mono tabular-nums text-muted">
+          {expensesTotal > 0 && (
+            <span className="text-sky-300 font-semibold">
+              {formatCurrency(Math.round(expensesTotal * 100) / 100, language)}
+            </span>
+          )}
+          {extraExpenses.length > 1 && (
+            <span>
+              {extraExpenses.length}/{MAX_EXTRA_EXPENSES_PER_PLAYTHROUGH}
+            </span>
+          )}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2">
+        {extraExpenses.map((expenseValue, idx) => (
+          <div key={idx} className="flex items-center gap-1.5">
+            <input
+              type="number"
+              step="0.01"
+              min="0"
+              name="extraExpenses"
+              placeholder={t("expense_amount_placeholder")}
+              aria-label={`${t("expenses_label")} ${idx + 1}`}
+              value={expenseValue}
+              onChange={(e) => handleExpenseChange(idx, e.target.value)}
+              onBlur={onBlur}
+              disabled={disabled}
+              className={inputClassName}
+            />
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={() => handleRemoveExpenseRow(idx)}
+              aria-label={`${t("expense_remove")} ${idx + 1}`}
+              className="inline-flex items-center justify-center w-8 h-10 shrink-0 rounded-xl bg-fill-tertiary text-muted hover:text-[#ff7d75] hover:bg-danger/10 transition-colors cursor-pointer disabled:opacity-50"
+            >
+              <X className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        ))}
+      </div>
+
+      {extraExpenses.length < MAX_EXTRA_EXPENSES_PER_PLAYTHROUGH ? (
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={handleAddExpenseRow}
+          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-sky-300/40 text-sky-300 hover:border-sky-300 hover:bg-sky-300/10 transition-colors text-xs font-medium cursor-pointer disabled:opacity-50"
+        >
+          <Plus className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          <span>{t("expense_add")}</span>
+        </button>
+      ) : (
+        <p className="text-[11px] text-muted">{t("expenses_limit_hint")}</p>
+      )}
+    </div>
+  ) : (
+    <div className="pt-2.5 border-t border-white/[0.06]">{expensesButton}</div>
+  )
+
   return (
     <div className="flex flex-col gap-3">
       <SegmentedControl
@@ -433,6 +500,7 @@ export function PlaythroughAcquisitionFields({
           <p className="text-[11px] text-zinc-400 leading-relaxed">
             {t("plan_included_hint")}
           </p>
+          {expensesSection}
         </div>
       ) : mode === "other" ? (
         <div className="flex flex-col gap-1.5">
@@ -459,6 +527,7 @@ export function PlaythroughAcquisitionFields({
           <p className="text-[11px] text-zinc-400 leading-relaxed">
             {t("other_acquisition_hint")}
           </p>
+          {expensesSection}
         </div>
       ) : !isPurchaseVisible && !isSaleVisible && !isExpensesVisible ? (
         <div className="grid grid-cols-3 gap-2">
@@ -802,72 +871,7 @@ export function PlaythroughAcquisitionFields({
             <div className="pt-2.5 border-t border-white/[0.06]">{saleButton}</div>
           )}
 
-          {isExpensesVisible ? (
-            <div className="space-y-2 pt-2.5 border-t border-white/[0.06]">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-mono uppercase tracking-wider text-sky-300">
-                  {t("expenses_label")}
-                </span>
-                <div className="flex items-center gap-2 text-[11px] font-mono tabular-nums text-muted">
-                  {expensesTotal > 0 && (
-                    <span className="text-sky-300 font-semibold">
-                      {formatCurrency(Math.round(expensesTotal * 100) / 100, language)}
-                    </span>
-                  )}
-                  {extraExpenses.length > 1 && (
-                    <span>
-                      {extraExpenses.length}/{MAX_EXTRA_EXPENSES_PER_PLAYTHROUGH}
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                {extraExpenses.map((expenseValue, idx) => (
-                  <div key={idx} className="flex items-center gap-1.5">
-                    <input
-                      type="number"
-                      step="0.01"
-                      min="0"
-                      name="extraExpenses"
-                      placeholder={t("expense_amount_placeholder")}
-                      aria-label={`${t("expenses_label")} ${idx + 1}`}
-                      value={expenseValue}
-                      onChange={(e) => handleExpenseChange(idx, e.target.value)}
-                      onBlur={onBlur}
-                      disabled={disabled}
-                      className={inputClassName}
-                    />
-                    <button
-                      type="button"
-                      disabled={disabled}
-                      onClick={() => handleRemoveExpenseRow(idx)}
-                      aria-label={`${t("expense_remove")} ${idx + 1}`}
-                      className="inline-flex items-center justify-center w-8 h-10 shrink-0 rounded-xl bg-fill-tertiary text-muted hover:text-[#ff7d75] hover:bg-danger/10 transition-colors cursor-pointer disabled:opacity-50"
-                    >
-                      <X className="w-3.5 h-3.5" aria-hidden="true" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-
-              {extraExpenses.length < MAX_EXTRA_EXPENSES_PER_PLAYTHROUGH ? (
-                <button
-                  type="button"
-                  disabled={disabled}
-                  onClick={handleAddExpenseRow}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-sky-300/40 text-sky-300 hover:border-sky-300 hover:bg-sky-300/10 transition-colors text-xs font-medium cursor-pointer disabled:opacity-50"
-                >
-                  <Plus className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  <span>{t("expense_add")}</span>
-                </button>
-              ) : (
-                <p className="text-[11px] text-muted">{t("expenses_limit_hint")}</p>
-              )}
-            </div>
-          ) : (
-            <div className="pt-2.5 border-t border-white/[0.06]">{expensesButton}</div>
-          )}
+          {expensesSection}
         </>
       )}
     </div>

@@ -146,7 +146,7 @@ export function AddToLibraryModal({
         ? { valid: true as const, value: null }
         : parseOptionalSharePercent(saleShareStr)
     const rawExpenses = formData.getAll("extraExpenses").map((v) => String(v))
-    const parsedExpenses = isNonPurchase
+    const parsedExpenses = isWishlist
       ? { valid: true as const, values: [] as number[] }
       : parseExtraExpenseInputs(rawExpenses)
 
@@ -179,7 +179,7 @@ export function AddToLibraryModal({
           saleSharePercent: parsedSaleShare.value ?? undefined,
           saleStoreId: !isNonPurchase && !saleGifted ? saleStoreId || undefined : undefined,
           saleDate: !isNonPurchase ? saleDate || undefined : undefined,
-          extraExpenses: !isNonPurchase && parsedExpenses.values.length > 0 ? parsedExpenses.values : undefined,
+          extraExpenses: !isWishlist && parsedExpenses.values.length > 0 ? parsedExpenses.values : undefined,
           includedInPlan: isPlan,
           planId: isPlan ? planId || undefined : undefined,
           otherAcquisition: isOther ? otherAcquisition : undefined,

@@ -76,13 +76,11 @@ export function EconomySection({ items }: { items: EconomyPlaythroughItem[] }) {
 
   const purchases = relevant.filter(
     (p) =>
-      !p.includedInPlan &&
-      p.otherAcquisition == null &&
-      (p.purchaseGifted ||
-        p.saleGifted ||
-        p.purchasePrice != null ||
-        p.salePrice != null ||
-        sumExtraExpenses(p.extraExpenses) > 0)
+      p.purchaseGifted ||
+      p.saleGifted ||
+      p.purchasePrice != null ||
+      p.salePrice != null ||
+      sumExtraExpenses(p.extraExpenses) > 0
   )
   const planOnly = purchases.length === 0 ? relevant.filter((p) => p.includedInPlan) : []
   const otherOnly =
@@ -152,6 +150,28 @@ export function EconomySection({ items }: { items: EconomyPlaythroughItem[] }) {
 
       {purchases.length === 1 && (
         <InsetList>
+          {purchases[0].includedInPlan && (
+            <InsetRow
+              label={t("acquisition_plan_tab")}
+              value={
+                <span className="inline-flex items-center justify-end gap-1.5 text-primary-text font-medium">
+                  <Layers className="w-3.5 h-3.5" aria-hidden="true" />
+                  {purchases[0].planName || t("included_in_plan_badge")}
+                </span>
+              }
+            />
+          )}
+          {!purchases[0].includedInPlan && purchases[0].otherAcquisition != null && (
+            <InsetRow
+              label={t("acquisition_other_tab")}
+              value={
+                <span className="inline-flex items-center justify-end gap-1.5 text-primary-text font-medium">
+                  <Package className="w-3.5 h-3.5" aria-hidden="true" />
+                  {t(OTHER_ACQUISITION_I18N_KEY[purchases[0].otherAcquisition])}
+                </span>
+              }
+            />
+          )}
           {purchases[0].purchaseGifted ? (
             <InsetRow
               label={t("game_economy_purchase")}
@@ -272,6 +292,28 @@ export function EconomySection({ items }: { items: EconomyPlaythroughItem[] }) {
                       </span>
                       {p.purchaseDate && <span>{formatDisplayDate(p.purchaseDate, true)}</span>}
                     </div>
+                    {p.includedInPlan && (
+                      <InsetRow
+                        label={t("acquisition_plan_tab")}
+                        value={
+                          <span className="inline-flex items-center justify-end gap-1.5 text-primary-text font-medium">
+                            <Layers className="w-3.5 h-3.5" aria-hidden="true" />
+                            {p.planName || t("included_in_plan_badge")}
+                          </span>
+                        }
+                      />
+                    )}
+                    {!p.includedInPlan && p.otherAcquisition != null && (
+                      <InsetRow
+                        label={t("acquisition_other_tab")}
+                        value={
+                          <span className="inline-flex items-center justify-end gap-1.5 text-primary-text font-medium">
+                            <Package className="w-3.5 h-3.5" aria-hidden="true" />
+                            {t(OTHER_ACQUISITION_I18N_KEY[p.otherAcquisition])}
+                          </span>
+                        }
+                      />
+                    )}
                     {p.purchaseGifted ? (
                       <InsetRow
                         label={t("game_economy_purchase")}

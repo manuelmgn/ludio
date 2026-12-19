@@ -233,7 +233,7 @@ export async function addGameToLibrary(gameId: string, data: AddGameData): Promi
             isNonPurchase || saleGifted ? null : normalizeSharePercent(data.saleSharePercent),
           saleStoreId,
           saleDate: isNonPurchase ? null : normalizePartialDateString(data.saleDate),
-          extraExpenses: isNonPurchase ? [] : normalizeExtraExpenses(data.extraExpenses),
+          extraExpenses: normalizeExtraExpenses(data.extraExpenses),
           includedInPlan,
           planId,
           otherAcquisition,
@@ -564,9 +564,8 @@ export async function updatePlaythrough(
           : data.saleDate !== undefined
             ? normalizePartialDateString(data.saleDate)
             : playthrough.saleDate,
-        extraExpenses: isNonPurchase
-          ? []
-          : data.extraExpenses !== undefined
+        extraExpenses:
+          data.extraExpenses !== undefined
             ? normalizeExtraExpenses(data.extraExpenses)
             : playthrough.extraExpenses,
         ...(companionIds !== null
